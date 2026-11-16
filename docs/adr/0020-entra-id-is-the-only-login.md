@@ -6,7 +6,7 @@ Instances run on Azure, and companies that use Headroom use Microsoft Entra ID. 
 
 - **Keep the Login code and Passkeys as a fallback:** it keeps the Email server, a recovery path that bypasses the company's account policy, and two more login surfaces to secure. Offboarding in Entra ID would not stop a Login code.
 - **Keep generic OpenID Connect beside Entra ID:** other providers work, but each Instance needs settings in the database, a test login, and rules for two identity kinds. Companies on Azure do not need it.
-- **A client secret in the environment only:** simple, but the Operator must rotate the secret. A federated credential on the managed identity needs no secret. A secret stays possible for local development and the mock provider.
+- **A client secret in the environment only:** simple, but the Operator must rotate the secret. A federated credential on the managed identity needs no secret, so it is the default. It works only when the managed identity and the app registration are in the same Entra tenant. When the Instance runs in another Entra tenant, the Operator uses a client secret in Key Vault. A secret is also used for local development and the mock provider.
 - **MSAL in the browser:** it moves the login into the WebAssembly app and makes the cookie session and the server rules harder to keep.
 
 ## Consequences

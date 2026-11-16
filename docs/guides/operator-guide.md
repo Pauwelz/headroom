@@ -52,7 +52,7 @@ ASP.NET Core reads `__` in an environment variable name as `:`.
 | `EntraId__TenantId` | Required. The tenant (directory) ID, a GUID. Headroom refuses a login from another tenant. The app does not start without it |
 | `EntraId__ClientId` | Required. The application (client) ID of the app registration |
 | `EntraId__ManagedIdentityClientId` | Optional. The client ID of a user-assigned managed identity. Empty means the system-assigned managed identity |
-| `EntraId__ClientSecret` | Optional. When set, Headroom sends this secret and does not use the managed identity. Use it for local development only. Keep it secret |
+| `EntraId__ClientSecret` | Optional. When set, Headroom sends this secret and does not use the managed identity. Use it when the Instance runs in another Entra tenant than the app registration, and for local development. Store it in Key Vault |
 | `EntraId__Authority` | Optional. The default is `https://login.microsoftonline.com/{TenantId}/v2.0`. Only a local mock provider needs another value |
 | `BaseUri` | The public URL of the Instance, with `https://` and without a path |
 | `ASPNETCORE_FORWARDEDHEADERS_ENABLED` | `true`. TLS ends in front of the app, so it must trust `X-Forwarded-Proto` |
@@ -107,13 +107,19 @@ Entra ID is the only login. Set it up before the first start.
 2. Under **Redirect URI**, choose the type **Web**. Enter the URL of the Instance followed by `/signin-oidc`, for example `https://headroom.company.be/signin-oidc`.
 3. Copy the **Application (client) ID** and the **Directory (tenant) ID** from the overview page.
    Set them as `EntraId__ClientId` and `EntraId__TenantId`.
-4. Give the Container App a managed identity. Use the system-assigned identity, or a user-assigned identity and its client ID in `EntraId__ManagedIdentityClientId`.
-5. In the app registration, open **Certificates & secrets**, then **Federated credentials**, and select **Add credential**. Choose **Other issuer** and enter:
-   - Issuer: `https://login.microsoftonline.com/{tenant id}/v2.0`
-   - Subject identifier: the principal ID (object ID) of the managed identity
-   - Audience: `api://AzureADTokenExchange`
-
-   Headroom then logs in without a client secret. Set `EntraId__ClientSecret` only for local development.
+4. Choose how Headroom proves itself to Entra ID:
+   - **Managed identity (no secret).** Use this only when the subscription of the Instance is in the same Entra tenant as the app registration. Entra ID refuses a managed identity from another tenant.
+     1. Give the Container App a user-assigned managed identity. Set its client ID as `EntraId__ManagedIdentityClientId`.
+     2. In the app registration, open **Certificates & secrets**, then **Federated credentials**, and select **Add credential**. Choose **Other issuer** and enter:
+        - Issuer: `https://login.microsoftonline.com/{tenant id}/v2.0`
+        - Subject identifier: the principal ID (object ID) of the managed identity
+        - Audience: `api://AzureADTokenExchange`
+   - **Client secret.** Use this when the Instance runs in another Entra tenant.
+     1. In the app registration, open **Certificates & secrets** and add a client secret.
+     2. Store it in Key Vault. Set `EntraId__ClientSecret` as a Key Vault reference.
+     3. Note the expiry date. Replace the secret before it expires, or nobody can log in.
+5. In **Enterprise applications**, open the app. Under **Properties**, set **Assignment required?** to **Yes**. Under **Users and groups**, assign the group of the people who may log in.
+   Do this before the first start. On an empty Instance, the first person who logs in becomes the first Planner.
 
 Headroom matches a login with a Person who is already in the Instance. It uses the `tid` and `oid` claims of the token.
 The first time, a Person without a stored identifier matches on the `preferred_username` claim, without case.
