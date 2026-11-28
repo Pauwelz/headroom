@@ -41,6 +41,9 @@ public static class AccessTokenAuth
     public static bool HasAccessTokenSecret(HttpRequest request) =>
         HasBearerHeader(request) && request.Headers.Authorization.ToString()[BearerPrefix.Length..].TrimStart().StartsWith(Prefix, StringComparison.Ordinal);
 
+    // The token after "Bearer ". Call it only when HasBearerHeader is true.
+    public static string BearerToken(HttpRequest request) => request.Headers.Authorization.ToString()[BearerPrefix.Length..].Trim();
+
     internal sealed class Handler(
         IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder, HeadroomDbContext db, TimeProvider time)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
@@ -48,7 +51,7 @@ public static class AccessTokenAuth
         protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             if (!HasBearerHeader(Request)) return AuthenticateResult.NoResult();
-            var secret = Request.Headers.Authorization.ToString()[BearerPrefix.Length..].Trim();
+            var secret = BearerToken(Request);
             var hash = Hash(secret);
             var token = await db.AccessTokens.AsNoTracking().FirstOrDefaultAsync(t => t.TokenHash == hash);
             if (token is null) return AuthenticateResult.Fail("Unknown or revoked Access token.");

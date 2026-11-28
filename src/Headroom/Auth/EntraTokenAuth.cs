@@ -18,7 +18,7 @@ public static class EntraTokenAuth
     public const string ReadScope = "mcp.read";
     public const string WriteScope = "mcp.write";
 
-    // Entra ID checks the RFC 8707 resource against the scope (AADSTS9010010), so the app ID URI must be the /mcp URL.
+    // Entra ID compares the RFC 8707 resource with the scope (AADSTS9010010). So the app ID URI must be the /mcp URL.
     // Clients ask for these full scope names. Entra ID puts only the short name in scp.
     public static string[] ScopeUris(OAuthSetup.Resources r) => [$"{r.Mcp}/{ReadScope}", $"{r.Mcp}/{WriteScope}"];
 
@@ -38,7 +38,7 @@ public static class EntraTokenAuth
         protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             if (!AccessTokenAuth.HasBearerHeader(Request)) return AuthenticateResult.NoResult();
-            var token = Request.Headers.Authorization.ToString()["Bearer ".Length..].Trim();
+            var token = AccessTokenAuth.BearerToken(Request);
             var config = await oidc.Get(CompanyLogin.Scheme).ConfigurationManager!.GetConfigurationAsync(Context.RequestAborted);
             var result = await new JsonWebTokenHandler().ValidateTokenAsync(token, new TokenValidationParameters
             {
