@@ -2,11 +2,14 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Headroom.Auth;
 using Headroom.Data;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
@@ -53,7 +56,12 @@ public class EntraMcpTests(EntraMcpApp app) : IClassFixture<EntraMcpApp>, IAsync
         return http;
     }
 
-    private string Token(params (string, string)[] claims) => app.Provider.AccessToken([("oid", AnnOid), .. claims]);
+    private string Token(params (string, string)[] claims)
+    {
+        // The fake provider learns its issuer when the app builds the login options. A test that runs first must force that.
+        _factory.Services.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(CompanyLogin.Scheme);
+        return app.Provider.AccessToken([("oid", AnnOid), .. claims]);
+    }
 
     private Task<HttpResponseMessage> PostAsync(string token) => Http(token).PostAsync("/mcp", new StringContent("{}", Encoding.UTF8, "application/json"), Ct);
 
