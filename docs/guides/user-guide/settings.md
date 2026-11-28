@@ -10,8 +10,8 @@ The page has three groups: **Company**, **Instance** and **Access and integratio
 - **Company name** and **Connected apps** start collapsed. Click the arrow to show them.
   Connected apps stays open while it shows a new secret, an error or an Edit row.
 
-- **Company name.** The first-run screen sets it. Enter a new name and click **Save**.
-  The login page, the app bar and the sender of the login email show the new name.
+- **Company name.** It is empty until a Planner sets it. Enter a name and click **Save**.
+  The login page and the app bar show the name.
 - **Company days off.** A Company day off is a day on which nobody works.
   It reduces Capacity like a public holiday.
   Use the arrows to change the year.
@@ -23,13 +23,6 @@ The page has three groups: **Company**, **Instance** and **Access and integratio
     **Add** stays disabled until the date and the name are filled in.
   - Each date can have one Company day off.
     A note warns if the date is a public holiday (no effect) or a weekend.
-- **Email server.** This section sets the server that sends the Login codes.
-  - Fill in **Host**, **Port**, **User name**, **Password** and **From address**.
-  - Click **Save**. Headroom sends a test email to you first. It saves the settings only if the test succeeds.
-    If it fails, the page shows "Could not connect to the email server." and the old settings stay.
-  - Headroom never shows the password again. The field says "Stored. Leave empty to keep it." Leave it empty to keep the password.
-    If you change the host, the port or the user name, enter the password again.
-  - The line under the heading shows the host, "The Operator's server" when the Operator set the server in the environment, or "Not set".
 - **Telemetry.** This section sets which personal data Headroom adds to the telemetry of the Operator.
   - **Send Person id** lets the Operator count active users and trace a fault of one Person.
   - **Send client IP address** shows the real client address instead of the proxy.
@@ -80,5 +73,5 @@ For example, a Power Automate flow can post to Teams.
   After 24 hours Headroom stops retrying.
   Settings lists the newest 50 failed Events per Webhook, with the last error.
 - An Event can arrive more than once. Receivers must use `webhook-id` to ignore repeats.
-- Events that Headroom sent before **Erase personal details** keep the name at the receiver.
+- Events that Headroom sent before a **Delete** keep the name at the receiver.
   Headroom cannot recall them.

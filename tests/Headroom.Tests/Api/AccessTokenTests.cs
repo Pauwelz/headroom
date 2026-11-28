@@ -4,7 +4,6 @@ using System.Net.Http.Json;
 using Headroom.Auth;
 using Headroom.Client.Api;
 using Headroom.Data;
-using Headroom.Email;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,13 +14,11 @@ public class AccessTokenTests : IClassFixture<HeadroomApp>, IAsyncLifetime
 {
     private const string Url = "/api/settings/access-tokens";
     private const string OwnUrl = "/api/me/access-tokens";
-    private readonly FakeEmailSender _mail;
     private readonly WebApplicationFactory<Program> _factory;
 
     public AccessTokenTests(HeadroomApp app)
     {
         _factory = app.Factory;
-        _mail = app.Mail;
     }
 
     public async ValueTask InitializeAsync()
@@ -210,13 +207,13 @@ public class AccessTokenTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task ErasingAPersonDeletesTheirTokens()
+    public async Task DeletingAPersonDeletesTheirTokens()
     {
         var secret = await SeedTokenAsync("token-hal@example.com");
         var (ann, xsrf) = await PlannerAsync();
         var hal = (await ann.GetFromJsonAsync<List<PersonResponse>>("/api/people", cancellationToken: TestContext.Current.CancellationToken))!.Single(p => p.Name == "Hal");
 
-        Assert.Equal(HttpStatusCode.OK, (await Send(ann, xsrf, HttpMethod.Post, $"/api/people/{hal.Id}/erase", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Send(ann, xsrf, HttpMethod.Delete, $"/api/people/{hal.Id}", null)).StatusCode);
 
         using var scope = _factory.Services.CreateScope();
         Assert.False(await scope.ServiceProvider.GetRequiredService<HeadroomDbContext>().AccessTokens.AnyAsync(t => t.PersonId == hal.Id, TestContext.Current.CancellationToken));
@@ -384,7 +381,7 @@ public class AccessTokenTests : IClassFixture<HeadroomApp>, IAsyncLifetime
 
     private async Task<(HttpClient Client, string Xsrf)> SignInAsync(string email)
     {
-        var client = await TestLogin.SignInAsync(_factory, _mail, email);
+        var client = await TestLogin.SignInAsync(_factory, email);
         return (client, await TestLogin.ApiTokenAsync(client));
     }
 

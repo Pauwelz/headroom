@@ -1,7 +1,6 @@
 using Headroom.Auth;
 using Headroom.Components;
 using Headroom.Data;
-using Headroom.Email;
 using Headroom.Endpoints;
 using Headroom.Mcp;
 using Headroom.People;
@@ -24,13 +23,9 @@ builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<TelemetryPrivacy>();
 builder.Services.AddHeadroomAuth();
 builder.Services.AddHeadroomOAuth(builder.Configuration);
-PasskeyCeremony.AddPasskeys(builder.Services);
 builder.Services.AddApiAntiforgery();
 builder.Services.AddHeadroomMcp();
-builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
-builder.Services.AddSingleton<ErasureCheck>();
-builder.Services.AddScoped<IEmailSender, EmailSender>();
-builder.Services.AddSingleton(new EmailTestTimeout(TimeSpan.FromSeconds(15)));
+builder.Services.AddSingleton<DailyDeleteCheck>();
 builder.Services.AddScoped<Headroom.Dev.DevSeed>();
 builder.Services.AddHttpClient(Headroom.Events.EventSender.ClientName, c => c.Timeout = TimeSpan.FromSeconds(30))
     .ConfigurePrimaryHttpMessageHandler(() => Headroom.Events.WebhookGuard.CreateHandler(allowInternal: builder.Environment.IsDevelopment()));
@@ -45,7 +40,7 @@ if (!EF.IsDesignTime)
 {
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<HeadroomDbContext>().Database.Migrate();
-    await app.Services.GetRequiredService<ErasureCheck>().RunIfDueAsync();
+    await app.Services.GetRequiredService<DailyDeleteCheck>().RunIfDueAsync();
     var seedPlannerEmail = app.Configuration["Seed:PlannerEmail"];
     if (args.Contains("--seed") || !string.IsNullOrEmpty(seedPlannerEmail))
         await scope.ServiceProvider.GetRequiredService<Headroom.Dev.DevSeed>().RunAsync(app.Environment.EnvironmentName, seedPlannerEmail);
@@ -68,7 +63,7 @@ app.UseWhen(http => !http.Request.Path.StartsWithSegments("/api") && !http.Reque
 app.UseHttpsRedirection();
 app.Use(async (_, next) =>
 {
-    await app.Services.GetRequiredService<ErasureCheck>().RunIfDueAsync();
+    await app.Services.GetRequiredService<DailyDeleteCheck>().RunIfDueAsync();
     await next();
 });
 
@@ -86,7 +81,6 @@ app.MapStaticAssets().ShortCircuit();
 app.MapHealthChecks("/health");
 app.MapApi();
 app.MapHeadroomMcp();
-app.MapFirstRunEndpoints();
 app.MapLoginEndpoints();
 app.MapOAuthEndpoints();
 // The server redirects a logged-out visitor to /login before it sends the app shell.

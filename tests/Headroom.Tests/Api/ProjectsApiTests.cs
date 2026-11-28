@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using Headroom.Client.Api;
 using Headroom.Data;
-using Headroom.Email;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,7 +9,6 @@ namespace Headroom.Tests.Api;
 
 public class ProjectsApiTests : IClassFixture<HeadroomApp>, IAsyncLifetime
 {
-    private readonly FakeEmailSender _mail;
     private readonly WebApplicationFactory<Program> _factory;
     private HttpClient _planner = null!;
     private HttpClient _viewer = null!;
@@ -18,7 +16,6 @@ public class ProjectsApiTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     public ProjectsApiTests(HeadroomApp app)
     {
         _factory = app.Factory;
-        _mail = app.Mail;
     }
 
     public async ValueTask InitializeAsync()
@@ -36,9 +33,9 @@ public class ProjectsApiTests : IClassFixture<HeadroomApp>, IAsyncLifetime
                 await db.SaveChangesAsync();
             }
         }
-        _planner = await TestLogin.SignInAsync(_factory, _mail, "ann@example.com");
+        _planner = await TestLogin.SignInAsync(_factory, "ann@example.com");
         _planner.DefaultRequestHeaders.Add(AntiforgeryToken.HeaderName, await TestLogin.ApiTokenAsync(_planner));
-        _viewer = await TestLogin.SignInAsync(_factory, _mail, "flo@example.com");
+        _viewer = await TestLogin.SignInAsync(_factory, "flo@example.com");
         _viewer.DefaultRequestHeaders.Add(AntiforgeryToken.HeaderName, await TestLogin.ApiTokenAsync(_viewer));
     }
 
@@ -194,28 +191,6 @@ public class ProjectsApiTests : IClassFixture<HeadroomApp>, IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, (await _viewer.PostAsJsonAsync($"/api/clients/{client.Id}/projects", new CreateProjectRequest("X", "tentative"), cancellationToken: TestContext.Current.CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _viewer.PutAsJsonAsync($"/api/projects/{project.Id}", new UpdateProjectRequest("X", client.Id, "tentative"), cancellationToken: TestContext.Current.CancellationToken)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await _viewer.DeleteAsync($"/api/projects/{project.Id}", TestContext.Current.CancellationToken)).StatusCode);
-    }
-
-    [Fact]
-    public async Task TheProjectViewShowsAnErasedPersonAsFormerPersonN()
-    {
-        var client = await NewClient();
-        var project = await NewProject(client.Id);
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
-            var erased = new Person { Name = "", ErasedNumber = 42, EndDate = new DateOnly(2025, 1, 1) };
-            db.People.Add(erased);
-            db.Allocations.Add(new Allocation
-            {
-                PersonId = erased.Id, ProjectId = project.Id, StartDate = new DateOnly(2024, 1, 1), EndDate = new DateOnly(2024, 2, 1), Percentage = 50,
-            });
-            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
-        }
-
-        var people = (await _viewer.GetFromJsonAsync<List<ProjectPersonResponse>>($"/api/projects/{project.Id}/people", cancellationToken: TestContext.Current.CancellationToken))!;
-
-        Assert.Equal("Former Person 42", Assert.Single(people).Name);
     }
 
     private async Task<ProjectResponse> Update(ProjectResponse project, string? name = null, Guid? clientId = null, string? status = null)
