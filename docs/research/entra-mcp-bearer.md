@@ -135,3 +135,18 @@ Setup:
 The sign-in failures of #506 and #632 did not occur. The tests do not show which setting prevents them.
 
 The checklist above says to register each client separately. For Claude, the shared registration also works.
+
+## Consent and "Can change" (2026-11-28)
+
+Observed:
+
+- The member saw no consent screen when they connected Claude.
+- Entra ID holds no consent grant for `mcp.read` or `mcp.write`. The only grant is for Microsoft Graph scopes.
+- The token holds `mcp.write`: a write from claude.ai worked.
+- The app has "Assignment required" on.
+
+Not verified: the likely reason is that one app is both client and API, so Entra ID asks for no consent.
+
+Effect: the triage decision "Entra consent shows them" is not met. A member does not see or choose "Change Headroom". Every member who connects gets `mcp.write`. The Headroom rights of the Person still limit what they can change.
+
+Decision (2026-11-28): keep the shared registration. Assignment to the app in Entra ID is the only gate to connect. The ADR must say that "Can change" is no longer a choice of the member.
