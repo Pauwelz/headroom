@@ -18,12 +18,10 @@ public static class McpSetup
         // The MCP scheme publishes the RFC 9728 metadata and challenges with it. It checks the token through the bearer selector.
         services.AddAuthentication().AddMcp(o => o.ForwardAuthenticate = OAuthAuth.BearerScheme);
         services.AddOptions<McpAuthenticationOptions>(McpAuthenticationDefaults.AuthenticationScheme).Configure<OAuthSetup.Resources, IOptions<EntraIdOptions>>((o, r, entra) =>
-            o.ResourceMetadata = new ProtectedResourceMetadata
-            {
-                Resource = r.Mcp,
-                AuthorizationServers = [entra.Value.McpTokens ? entra.Value.AuthorityUrl : r.Issuer],
-                ScopesSupported = entra.Value.McpTokens ? [.. EntraTokenAuth.ScopeUris(r)] : [],
-            });
+        {
+            o.ResourceMetadata = new ProtectedResourceMetadata { Resource = r.Mcp, AuthorizationServers = [entra.Value.McpTokens ? entra.Value.AuthorityUrl : r.Issuer] };
+            if (entra.Value.McpTokens) o.ResourceMetadata.ScopesSupported = [.. EntraTokenAuth.ScopeUris(r)];
+        });
         services.AddMcpServer()
             .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
             .WithTools<ScheduleTools>()

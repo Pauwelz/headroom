@@ -43,17 +43,24 @@ public static class EntraTokenAuth
             var result = await new JsonWebTokenHandler().ValidateTokenAsync(token, new TokenValidationParameters
             {
                 ValidIssuer = config.Issuer,
-                // A v2 token carries the client id as aud, a v1 token the app ID URI.
+                // A v2 token carries the client id as aud. The app ID URI is also allowed in case Entra ID sends it.
                 ValidAudiences = [entra.Value.ClientId, resources.Mcp],
                 IssuerSigningKeys = config.SigningKeys,
             });
-            if (!result.IsValid) return AuthenticateResult.Fail("Invalid Entra ID token.");
+            if (!result.IsValid)
+            {
+                // The spike needs the reason: issuer, audience, signature or lifetime.
+                Logger.LogInformation(result.Exception, "Entra ID token refused.");
+                return AuthenticateResult.Fail("Invalid Entra ID token.");
+            }
             string? Claim(string type) => result.Claims.TryGetValue(type, out var value) ? value?.ToString() : null;
             var scopes = (Claim("scp") ?? "").Split(' ');
             if (!scopes.Contains(ReadScope) && !scopes.Contains(WriteScope)) return AuthenticateResult.Fail("This token has no MCP scope.");
-            if (Claim("tid") != entra.Value.TenantId) return AuthenticateResult.Fail("This token is from another tenant.");
+            // Compare as GUIDs, like CompanyLoginCallback. Look up with the tid as Entra ID sends it, as the login stores it.
+            var tid = Claim("tid");
+            if (!(Guid.TryParse(tid, out var tenant) && tenant == Guid.Parse(entra.Value.TenantId))) return AuthenticateResult.Fail("This token is from another tenant.");
             var oid = Claim("oid");
-            var person = await db.People.AsNoTracking().FirstOrDefaultAsync(p => p.CompanyLoginIssuer == entra.Value.TenantId && p.CompanyLoginSubject == oid);
+            var person = await db.People.AsNoTracking().FirstOrDefaultAsync(p => p.CompanyLoginIssuer == tid && p.CompanyLoginSubject == oid);
             if (person is null)
             {
                 Logger.LogInformation("Entra ID token for oid {Oid} has no linked Person. Log in to Headroom once first.", oid);
