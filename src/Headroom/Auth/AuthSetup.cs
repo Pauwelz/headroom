@@ -28,6 +28,7 @@ public static class AuthSetup
         .AddPolicyScheme(OAuthAuth.BearerScheme, null, o => o.ForwardDefaultSelector = ctx => OAuthAuth.SelectBearerScheme(ctx.Request))
         .AddScheme<AuthenticationSchemeOptions, OAuthAuth.Handler>(OAuthAuth.Scheme, null)
         .AddScheme<AuthenticationSchemeOptions, AccessTokenAuth.Handler>(AccessTokenAuth.Scheme, null)
+        .AddScheme<AuthenticationSchemeOptions, EntraTokenAuth.Handler>(EntraTokenAuth.Scheme, null)
         .AddCookie(o =>
         {
             o.Cookie.Name = "headroom.auth";

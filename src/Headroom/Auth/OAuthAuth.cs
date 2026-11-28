@@ -19,7 +19,9 @@ public static class OAuthAuth
     public const string ChangeScope = "headroom:change";
 
     public static string SelectBearerScheme(HttpRequest request) =>
-        AccessTokenAuth.HasAccessTokenSecret(request) ? AccessTokenAuth.Scheme : Scheme;
+        AccessTokenAuth.HasAccessTokenSecret(request) ? AccessTokenAuth.Scheme
+        : EntraTokenAuth.Applies(request) ? EntraTokenAuth.Scheme
+        : Scheme;
 
     // The Person of an OAuth subject, or null when the Person is unknown or past their end date.
     // The token ticket (authorize, code exchange) and every call use this one rule, like AccessTokenAuth.Handler.

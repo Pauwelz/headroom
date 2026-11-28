@@ -17,6 +17,7 @@ public sealed class FakeProvider : HttpMessageHandler, IDisposable
     private readonly RSA _rsa = RSA.Create(2048);
     private readonly SigningCredentials _credentials;
     private string? _idToken;
+    private string _issuer = "";
 
     public FakeProvider() => _credentials = new(new RsaSecurityKey(_rsa) { KeyId = "test" }, SecurityAlgorithms.RsaSha256);
 
@@ -29,7 +30,7 @@ public sealed class FakeProvider : HttpMessageHandler, IDisposable
     // Called for the options of the Company login scheme, after all other setup.
     public void Configure(OpenIdConnectOptions options)
     {
-        var issuer = options.Authority!;
+        var issuer = _issuer = options.Authority!;
         var configuration = new OpenIdConnectConfiguration
         {
             Issuer = issuer, AuthorizationEndpoint = issuer.TrimEnd('/') + "/authorize", TokenEndpoint = issuer.TrimEnd('/') + "/token",
@@ -61,6 +62,15 @@ public sealed class FakeProvider : HttpMessageHandler, IDisposable
         };
         _idToken = new JsonWebTokenHandler().CreateToken(descriptor);
         return await client.GetAsync($"/signin-oidc?code=abc&state={Uri.EscapeDataString(query["state"]!)}", TestContext.Current.CancellationToken);
+    }
+
+    // An Entra ID access token for Headroom, signed with the provider key. Each claim can be overridden.
+    public string AccessToken(params (string Name, string Value)[] claims)
+    {
+        var all = new Dictionary<string, object> { ["iss"] = _issuer, ["tid"] = HeadroomApp.TenantId, ["scp"] = "mcp.read", ["aud"] = "headroom" };
+        foreach (var (name, value) in claims) all[name] = value;
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+            { Issuer = (string)all["iss"], Expires = DateTime.UtcNow.AddMinutes(5), SigningCredentials = _credentials, Claims = all });
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

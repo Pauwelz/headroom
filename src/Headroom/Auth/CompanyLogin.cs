@@ -21,6 +21,9 @@ public class EntraIdOptions
     // When set, the login sends this secret and no managed identity is used.
     public string? ClientSecret { get; set; }
 
+    // Spike of issue #100: /mcp accepts Entra ID access tokens and its metadata names Entra ID. Off by default.
+    public bool McpTokens { get; set; }
+
     // Only a local provider needs this.
     public string? Authority { get; set; }
 

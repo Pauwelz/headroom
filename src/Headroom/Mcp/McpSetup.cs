@@ -1,5 +1,6 @@
 using Headroom.Auth;
-using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.AspNetCore;
 using ModelContextProtocol.AspNetCore.Authentication;
 using ModelContextProtocol.Authentication;
@@ -16,8 +17,10 @@ public static class McpSetup
         services.AddHttpContextAccessor(); // get_me reads the caller
         // The MCP scheme publishes the RFC 9728 metadata and challenges with it. It checks the token through the bearer selector.
         services.AddAuthentication().AddMcp(o => o.ForwardAuthenticate = OAuthAuth.BearerScheme);
-        services.AddOptions<McpAuthenticationOptions>(McpAuthenticationDefaults.AuthenticationScheme).Configure<OAuthSetup.Resources>((o, r) =>
-            o.ResourceMetadata = new ProtectedResourceMetadata { Resource = r.Mcp, AuthorizationServers = [r.Issuer] });
+        services.AddOptions<McpAuthenticationOptions>(McpAuthenticationDefaults.AuthenticationScheme).Configure<OAuthSetup.Resources, IOptions<EntraIdOptions>>((o, r, entra) =>
+            o.ResourceMetadata = entra.Value.McpTokens
+                ? new ProtectedResourceMetadata { Resource = r.Mcp, AuthorizationServers = [entra.Value.AuthorityUrl], ScopesSupported = [.. EntraTokenAuth.ScopeUris(r)] }
+                : new ProtectedResourceMetadata { Resource = r.Mcp, AuthorizationServers = [r.Issuer] });
         services.AddMcpServer()
             .WithHttpTransport(o => o.SessionMode = HttpServerSessionMode.Stateless)
             .WithTools<ScheduleTools>()
@@ -28,8 +31,9 @@ public static class McpSetup
             .WithTools<CompanyDayOffTools>();
     }
 
+    // A token needs a Person: an Entra ID token of a Person who never logged in has none and gets 403.
     public static void MapHeadroomMcp(this IEndpointRouteBuilder app) => app.MapMcp(Path)
-        .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = McpAuthenticationDefaults.AuthenticationScheme });
+        .RequireAuthorization(p => p.AddAuthenticationSchemes(McpAuthenticationDefaults.AuthenticationScheme).RequireClaim(ClaimTypes.NameIdentifier));
 
     // A browser sends Origin. Only the Headroom origin may call /mcp, which stops DNS rebinding.
     // Claude calls from a server and sends no Origin.

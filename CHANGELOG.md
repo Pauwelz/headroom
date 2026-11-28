@@ -12,6 +12,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A Planner switches "Send Person id" and "Send client IP address" in Settings (Instance, Telemetry). A change applies to the next request, with no restart.
 - The Operator sets Microsoft Entra ID in the environment: `EntraId__TenantId` and `EntraId__ClientId` are required. Headroom does not start without them. Without `EntraId__ClientSecret`, Headroom proves itself to Entra ID with the managed identity of the Container App (optional `EntraId__ManagedIdentityClientId`). See ADR 0020 and the Operator guide.
 - On an empty Instance, the first person of the tenant who logs in becomes the first Planner. The company name stays empty until the Planner sets it in Settings.
+- Spike (issue #100): with `EntraId__McpTokens=true`, `/mcp` accepts Microsoft Entra ID access tokens with the scope `mcp.read` or `mcp.write`, and its resource metadata names Entra ID. A token maps to a Person by `tid` and `oid` only. Off by default.
 - `scripts/preview.sh` starts a mock OpenID Connect provider. The developer enters the `tid`, `oid` and `preferred_username` claims at its login form.
 
 ### Changed
