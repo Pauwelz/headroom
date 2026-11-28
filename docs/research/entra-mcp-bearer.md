@@ -79,7 +79,7 @@ Tags: [docs] = from Microsoft/MCP docs or source. [users] = reported by users. [
 2. `/v2.0` issuer fails strict 2025-11-25 discovery (no RFC 8414, no `code_challenge_methods_supported`). Try `oauth21/2026-08` as `authorization_servers` entry.
 3. #506 and #632 are open: Claude may not complete /token against Entra. Plan B is a thin token broker or keeping OpenIddict as the AS and federating to Entra.
 4. Redirect URIs: `https://claude.ai/api/mcp/auth_callback` and `https://claude.com/api/mcp/auth_callback`. Platform type (Web with secret vs public client) affects the result in the reports.
-5. No live end-to-end test has run yet.
+5. The desk research ran no live end-to-end test. See "Observed results" for the live tests.
 
 ## Spike code on this branch
 
@@ -109,3 +109,29 @@ Tags: [docs] = from Microsoft/MCP docs or source. [users] = reported by users. [
 - Discovery: the `/v2.0` issuer has no RFC 8414 document and no `code_challenge_methods_supported`. A strict MCP 2025-11-25 client stops there. The `oauth21/2026-08` issuer is a probe result only, not tested with a tenant GUID or with tokens.
 - An app ID URI equal to the `/mcp` URL sits badly with one registration that also carries `api.read` and `api.write` for `/api`.
 - `offline_access` in `scopes_supported` may be needed for refresh tokens (#1077). Untested.
+
+## Observed results (2026-11-28, test instance with the PR #107 image)
+
+Setup:
+
+- One app registration: the Login app. It is the resource and also the client of both Claude tests.
+- Identifier URI `<BaseUri>/mcp`, `requestedAccessTokenVersion` 2, user-consent scopes `mcp.read` and `mcp.write`.
+- Web platform with a second client secret. Redirect URIs for claude.ai, claude.com and `http://localhost:8765/callback` (Claude Code).
+- Entra ID accepted the identifier URI on `azurecontainerapps.io`, which is not a verified domain of the tenant.
+- The authorization server in the metadata is the `/v2.0` issuer.
+
+| Check | Result |
+|---|---|
+| Claude Code: sign-in and `get_me` | Works. The Person is the member who signed in. |
+| claude.ai custom connector: sign-in and `get_me` | Works. Same Person. |
+| claude.ai: add and delete a Company day off | Works. The token holds `mcp.write`. |
+| Shared registration (AADSTS90009) | No error. |
+| AADSTS9010010 | No error. |
+| A second member acts as themselves | Not tested. |
+| A token with `mcp.read` only cannot write | Not tested live. Local tests cover it. |
+| Refresh after 1 hour | Not tested. |
+| Copilot Studio | Not tested. |
+
+The sign-in failures of #506 and #632 did not occur. The tests do not show which setting prevents them.
+
+The checklist above says to register each client separately. For Claude, the shared registration also works.
