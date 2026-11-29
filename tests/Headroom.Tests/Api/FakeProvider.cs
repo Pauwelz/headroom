@@ -26,6 +26,7 @@ public sealed class FakeProvider : HttpMessageHandler, IDisposable
     // The scope and response_mode of the last authorization request.
     public string? LastScope { get; private set; }
     public string? LastResponseMode { get; private set; }
+    public string? LastLoginHint { get; private set; }
 
     // The form of the last token request: it shows the PKCE verifier and the client secret.
     public Dictionary<string, string> LastTokenRequest { get; private set; } = [];
@@ -56,6 +57,7 @@ public sealed class FakeProvider : HttpMessageHandler, IDisposable
         Assert.Equal("code", query["response_type"]);
         LastScope = query["scope"];
         LastResponseMode = query["response_mode"];
+        LastLoginHint = query["login_hint"];
         Assert.Equal("S256", query["code_challenge_method"]);
         Assert.Equal("https://localhost/signin-oidc", query["redirect_uri"]);
 

@@ -84,7 +84,7 @@ public static class CompanyLogin
                 context.TokenEndpointRequest.ClientAssertion = await context.HttpContext.RequestServices
                     .GetRequiredService<IClientAssertionProvider>().GetAsync(context.HttpContext.RequestAborted);
             };
-            o.Events.OnRedirectToIdentityProvider = GraphChallenge.ReturnWithGet;
+            o.Events.OnRedirectToIdentityProvider = GraphChallenge.PrepareRedirect;
             o.Events.OnTokenResponseReceived = GraphChallenge.KeepToken;
             o.Events.OnTicketReceived = CompanyLoginCallback.TicketReceived;
             o.Events.OnRemoteFailure = CompanyLoginCallback.RemoteFailure;
