@@ -6,12 +6,16 @@ A Planner typed each Person and their email, and that email had to equal the use
 
 - The import uses delegated Microsoft Graph permissions only: `GroupMember.Read.All` and `User.ReadBasic.All`. An administrator consents to them once.
 - Headroom calls Graph only when a Planner chooses the group or runs the import. It keeps no Graph token. The Planner may see a short redirect to Entra ID.
+- The import takes direct members only. An app assignment does not reach nested groups.
+- The imported email is the `userPrincipalName`, and matching by email uses it, never `mail` alone.
+- Headroom does not check that the chosen group is the group assigned to the app. The Operator guide says so.
+- The login still links a Person who has an email and is not linked yet, as [ADR 0020](0020-entra-id-is-the-only-login.md) says.
 - The import shows the new members before the Planner confirms. The Planner can say that a member is an existing Unlinked Person. Headroom then links them, and the Person keeps all records. An existing Person with the same email is linked too.
 - An imported Person is linked at once by `tid` and `oid`. They get a Contract of 8 hours, Monday to Friday, from the date of the import.
 - Manual add, in the app and in the MCP tool `add_person`, asks for a name and no email.
 - The name and email of a linked Person come from Entra ID and are read only. Headroom updates them at each login and at each import.
 - The import stores profile photos. Photos refresh only at an import.
-- The import flags each linked Person who is no longer in the group. A Planner decides on the end date. Headroom never sets an end date or deletes a Person because of the group.
+- The import flags each linked Person who is no longer in the group. A Planner decides on the end date. The flag shows in the import result only and is not stored. Headroom never sets an end date or deletes a Person because of the group.
 
 ## Considered Options
 
@@ -30,5 +34,4 @@ A Planner typed each Person and their email, and that email had to equal the use
 - With "Assignment required" on, Microsoft states that users cannot consent. Each new Graph permission needs an administrator.
 - A Test Instance and a production Instance may share one app registration. An Instance that accepts Entra ID access tokens then also accepts a token that was issued for the other one. A faulty or hostile Test build could replay such a token. We accept this risk for our own Instances.
 - The Operator guide must name the Graph permissions.
-- Not decided: whether the login still links an Unlinked Person by email, as [ADR 0020](0020-entra-id-is-the-only-login.md) says.
 - Not tested: the Graph calls with these permissions, and one app registration with an identifier URI for each Instance.
