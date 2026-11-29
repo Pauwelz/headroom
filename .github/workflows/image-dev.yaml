@@ -34,10 +34,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # The dev builds moved here from the workflow deploy-test, whose last build was dev.48. The offset keeps the number unique.
+      # A UTC timestamp numbers the build. It always increases and is higher than the old run numbers.
       - name: Number the build
         id: build
-        run: echo "number=$((GITHUB_RUN_NUMBER + 48))" >> "$GITHUB_OUTPUT"
+        run: echo "number=$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/publish-image
         with:
           prerelease: dev.${{ steps.build.outputs.number }}

@@ -22,7 +22,7 @@ All images are in one public package: `ghcr.io/<owner>/headroom`.
 | --- | --- | --- |
 | `X.Y.Z`, `X.Y.Z-rc.N` | the workflow `release`, for each tag | A release. Never moves |
 | `latest` | the workflow `release`, for a final version only | A pointer for people. A deploy never uses it |
-| `dev`, `<version>-dev.<run>` | the workflow `image-dev`, for each push to `main` that changes the app | `dev` moves to the newest build. The other tag never moves |
+| `dev`, `<version>-dev.<yyyyMMddHHmmss>` | the workflow `image-dev`, for each push to `main` that changes the app | `dev` moves to the newest build. The other tag never moves |
 | `pr-<number>`, `<version>-pr.<number>.<run>` | the `image` job of the workflow `ci`, for each PR of this repo that is not a draft | `pr-<number>` moves to the newest build. The other tag never moves |
 
 `<version>` is the latest tag on `main`, without `v` (`0.0.0` without a tag).
