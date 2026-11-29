@@ -24,6 +24,10 @@ _Avoid_: Preview, staging build, integration build
 Someone who works for the company, as an employee or a freelancer, and can be scheduled. Only humans are scheduled, never rooms or equipment.
 _Avoid_: Resource, employee, user
 
+**Unlinked Person**:
+A Person who is not yet linked to an Entra ID account, such as a future hire. A Planner can schedule them.
+_Avoid_: Placeholder, temporary Person
+
 **Planner**:
 A Person who can create and change Allocations, the Time off of every Person, and the Settings of the Instance, such as the company name. Usually a managing partner. Other People view the schedule and manage only their own Time off.
 _Avoid_: Resource manager, scheduler, admin
