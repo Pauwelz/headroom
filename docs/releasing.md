@@ -22,13 +22,16 @@ All images are in one public package: `ghcr.io/<owner>/headroom`.
 | --- | --- | --- |
 | `X.Y.Z`, `X.Y.Z-rc.N` | the workflow `release`, for each tag | A release. Never moves |
 | `latest` | the workflow `release`, for a final version only | A pointer for people. A deploy never uses it |
-| `dev`, `<version>-dev.<yyyyMMddHHmmss>` | the workflow `image-dev`, for each push to `main` that changes the app | `dev` moves to the newest build. The other tag never moves |
-| `pr-<number>`, `<version>-pr.<number>.<run>` | the `image` job of the workflow `ci`, for each PR of this repo that is not a draft | `pr-<number>` moves to the newest build. The other tag never moves |
+| `dev` | the workflow `image-dev`, for each push to `main` that changes the app | Moves to the newest build |
+| `pr-<number>` | the `image` job of the workflow `ci`, for each PR of this repo that is not a draft | Moves to the newest build of the PR |
 
-`<version>` is the latest tag on `main`, without `v` (`0.0.0` without a tag).
+A `dev` or PR build has no fixed tag. Pin it by digest. The job summary shows the digest.
+The app shows its version on the Help page: `<tag>-dev.<yyyyMMddHHmmss>` or `<tag>-pr.<number>.<run>`.
+`<tag>` is the latest tag on `main`, without `v` (`0.0.0` without a tag).
 Forks get no image: their token is read-only.
-The workflow `cleanup-test-images` runs every week. It deletes untagged versions and old PR and dev builds.
-It never deletes a release, `dev`, `latest`, the image of an open PR, or the 10 newest dev builds.
+A new `dev` or PR build takes the tag from the previous build, which stays untagged.
+The workflow `cleanup-test-images` runs every week. It deletes untagged versions and the images of closed PRs.
+It never deletes a release, `dev`, `latest` or the image of an open PR.
 All three workflows build with the composite action `.github/actions/publish-image`.
 A draft PR gets no image: mark the PR ready for review. A PR or a push that does not change the app gets no image.
 

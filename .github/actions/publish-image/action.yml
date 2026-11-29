@@ -10,8 +10,8 @@ inputs:
     description: 'The pre-release part after the latest tag, for example dev.49. The version becomes <latest tag>-<prerelease>.'
     default: ''
   tags:
-    description: 'More tags, separated by spaces, for example dev. The version is always a tag too, and it never moves.'
-    default: ''
+    description: 'The tags, separated by spaces, for example dev. The version goes into the app, not into a tag.'
+    required: true
   token:
     description: 'The token that pushes to GHCR. A composite action cannot read secrets, so the default is github.token.'
     default: ${{ github.token }}
@@ -44,7 +44,7 @@ runs:
           VERSION="${base#v}-$PRERELEASE"
         fi
         # shellcheck disable=SC2086 # TAGS is a list separated by spaces.
-        digest=$(.github/scripts/publish-image.sh "$VERSION" "$VERSION" $TAGS)
+        digest=$(.github/scripts/publish-image.sh "$VERSION" $TAGS)
         name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/headroom"
         { echo "digest=$digest"; echo "name=$name"; } >> "$GITHUB_OUTPUT"
-        echo "Image $name, tags $VERSION $TAGS, digest $digest" >> "$GITHUB_STEP_SUMMARY"
+        echo "Image $name, version $VERSION, tags $TAGS, digest $digest" >> "$GITHUB_STEP_SUMMARY"
