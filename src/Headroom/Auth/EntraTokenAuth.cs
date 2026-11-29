@@ -20,7 +20,8 @@ public static class EntraTokenAuth
 
     // Entra ID compares the RFC 8707 resource with the scope (AADSTS9010010). So the app ID URI must be the /mcp URL.
     // Clients ask for these full scope names. Entra ID puts only the short name in scp.
-    public static string[] ScopeUris(OAuthSetup.Resources r) => [$"{r.Mcp}/{ReadScope}", $"{r.Mcp}/{WriteScope}"];
+    // Entra ID gives a refresh token only when the client asks for offline_access. Without it, a member signs in again each hour.
+    public static string[] ScopeUris(OAuthSetup.Resources r) => [$"{r.Mcp}/{ReadScope}", $"{r.Mcp}/{WriteScope}", "offline_access"];
 
     // A JWT on /mcp while the switch is on. OpenIddict tokens are Data Protection blobs without dots, so they never match.
     public static bool Applies(HttpRequest request) =>

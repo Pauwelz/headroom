@@ -113,6 +113,6 @@ public class EntraMcpTests(EntraMcpApp app) : IClassFixture<EntraMcpApp>, IAsync
         var metadata = JsonDocument.Parse(await _factory.CreateClient().GetStringAsync("/.well-known/oauth-protected-resource/mcp", Ct)).RootElement;
 
         Assert.Equal($"https://login.microsoftonline.com/{TenantId}/v2.0", metadata.GetProperty("authorization_servers")[0].GetString());
-        Assert.Equal(["https://localhost/mcp/mcp.read", "https://localhost/mcp/mcp.write"], metadata.GetProperty("scopes_supported").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal(["https://localhost/mcp/mcp.read", "https://localhost/mcp/mcp.write", "offline_access"], metadata.GetProperty("scopes_supported").EnumerateArray().Select(s => s.GetString()));
     }
 }

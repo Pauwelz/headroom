@@ -129,7 +129,7 @@ Setup:
 | AADSTS9010010 | No error. |
 | A second member acts as themselves | Not tested. |
 | A token with `mcp.read` only cannot write | Not tested live. Local tests cover it. |
-| Refresh after 1 hour | Not tested. |
+| Refresh after 1 hour | Failed: Claude asked to sign in again. `scopes_supported` had no `offline_access`. Added after this test. Not retested. |
 | Copilot Studio | Out of scope. We will not use it (decided 2026-11-28). Skip its steps in the checklist. |
 
 The sign-in failures of #506 and #632 did not occur. The tests do not show which setting prevents them.
