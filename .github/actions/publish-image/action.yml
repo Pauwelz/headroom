@@ -1,0 +1,53 @@
+name: publish-image
+description: Builds the image with the .NET SDK, pushes it to ghcr.io/<owner>/headroom and writes the job summary.
+# The caller checks out with fetch-depth 0, so git describe finds the latest tag.
+# The caller job needs the permission packages write.
+inputs:
+  version:
+    description: 'The full version, for example 1.2.3. Leave empty to use prerelease.'
+    default: ''
+  prerelease:
+    description: 'The pre-release part after the latest tag, for example dev.49. The version becomes <latest tag>-<prerelease>.'
+    default: ''
+  tags:
+    description: 'More tags, separated by spaces, for example dev. The version is always a tag too, and it never moves.'
+    default: ''
+  token:
+    description: 'The GITHUB_TOKEN of the caller. A composite action cannot read secrets.'
+    required: true
+outputs:
+  version:
+    description: 'The version of the image.'
+    value: ${{ steps.publish.outputs.version }}
+  digest:
+    description: 'The digest of the image.'
+    value: ${{ steps.publish.outputs.digest }}
+  name:
+    description: 'The image name without a tag: ghcr.io/<owner>/headroom.'
+    value: ${{ steps.publish.outputs.name }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: 10.0.x
+    - name: Build and push the image
+      id: publish
+      shell: bash
+      env:
+        SDK_CONTAINER_REGISTRY_UNAME: ${{ github.actor }}
+        SDK_CONTAINER_REGISTRY_PWORD: ${{ inputs.token }}
+        VERSION: ${{ inputs.version }}
+        PRERELEASE: ${{ inputs.prerelease }}
+        TAGS: ${{ inputs.tags }}
+      run: |
+        if [ -z "$VERSION" ]; then
+          [ -n "$PRERELEASE" ] || { echo "Set the input version or prerelease." >&2; exit 1; }
+          base=$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)
+          VERSION="${base#v}-$PRERELEASE"
+        fi
+        # shellcheck disable=SC2086 # TAGS is a list separated by spaces.
+        digest=$(.github/scripts/publish-image.sh "$VERSION" "$VERSION" $TAGS)
+        name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/headroom"
+        { echo "version=$VERSION"; echo "digest=$digest"; echo "name=$name"; } >> "$GITHUB_OUTPUT"
+        echo "Image $name, tags $VERSION $TAGS, digest $digest" >> "$GITHUB_STEP_SUMMARY"
