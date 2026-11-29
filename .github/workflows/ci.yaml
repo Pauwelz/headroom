@@ -95,8 +95,7 @@ jobs:
           dotnet ef migrations has-pending-model-changes --project src/Headroom --no-build
 
   image:
-    # Builds an image of each PR for the Test Instance. Deploy it with the workflow deploy-test (image pr)
-    # only after the checks of the PR are green. Forks get a read-only token and cannot push.
+    # Builds the image headroom:pr-<number> of each PR. Forks get a read-only token and cannot push.
     # A draft PR gets no image, and a label change does not rebuild it. A PR that does not change the image gets none either.
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository
@@ -116,8 +115,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          # The same inputs as the push paths in deploy-test.yaml. Keep both lists equal.
-          pattern='^(src/|docs/guides/user-guide/|Headroom\.slnx$|global\.json$|Directory\.Build\.props$|\.github/scripts/|\.github/workflows/ci\.yaml$)'
+          # The same inputs as the push paths in image-dev.yaml, except the own workflow file. Keep both lists equal.
+          pattern='^(src/|docs/guides/user-guide/|Headroom\.slnx$|global\.json$|Directory\.Build\.props$|\.github/scripts/|\.github/actions/|\.github/workflows/ci\.yaml$)'
           if git diff --name-only "$BASE_SHA" HEAD | grep -qE "$pattern"; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
@@ -125,18 +124,8 @@ jobs:
             echo "No change to the image. No image built." >> "$GITHUB_STEP_SUMMARY"
           fi
       - if: steps.changes.outputs.run == 'true'
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        uses: ./.github/actions/publish-image
         with:
-          dotnet-version: 10.0.x
-      - name: Build and push the image
-        if: steps.changes.outputs.run == 'true'
-        env:
-          SDK_CONTAINER_REGISTRY_UNAME: ${{ github.actor }}
-          SDK_CONTAINER_REGISTRY_PWORD: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          base=$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)
-          VERSION="${base#v}-pr.$PR.$GITHUB_RUN_NUMBER"
-          # pr-<number> moves to the newest build. The version tag never moves.
-          digest=$(.github/scripts/publish-image.sh "$VERSION" "pr-$PR" "$VERSION")
-          echo "Image ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/headroom:pr-$PR, version $VERSION, digest $digest" >> "$GITHUB_STEP_SUMMARY"
+          prerelease: pr.${{ github.event.pull_request.number }}.${{ github.run_number }}
+          # pr-<number> moves to the newest build.
+          tags: pr-${{ github.event.pull_request.number }}

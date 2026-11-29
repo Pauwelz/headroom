@@ -1,0 +1,44 @@
+name: image-dev
+# Builds the image headroom:dev for each push to main that changes the image. It deploys nothing.
+# The PR image is built in ci.yaml and the release image in release.yaml. All three use .github/actions/publish-image.
+on:
+  push:
+    branches: [main]
+    # Only the inputs of the image. Add a new root build file here.
+    # The image job in ci.yaml has the same list, except the own workflow file. Keep both lists equal.
+    paths:
+      - 'src/**'
+      - 'docs/guides/user-guide/**'
+      - 'Headroom.slnx'
+      - 'global.json'
+      - 'Directory.Build.props'
+      - '.github/scripts/**'
+      - '.github/actions/**'
+      - '.github/workflows/image-dev.yaml'
+
+permissions:
+  contents: read
+
+# One build at a time, in push order, so dev always moves forward.
+concurrency:
+  group: dev-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # A UTC timestamp numbers the build. It always increases and is higher than the old run numbers.
+      - name: Number the build
+        id: build
+        run: echo "number=$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/publish-image
+        with:
+          prerelease: dev.${{ steps.build.outputs.number }}
+          tags: dev
