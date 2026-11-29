@@ -30,6 +30,11 @@ builder.Services.AddScoped<Headroom.Dev.DevSeed>();
 builder.Services.AddHttpClient(Headroom.Events.EventSender.ClientName, c => c.Timeout = TimeSpan.FromSeconds(30))
     .ConfigurePrimaryHttpMessageHandler(() => Headroom.Events.WebhookGuard.CreateHandler(allowInternal: builder.Environment.IsDevelopment()));
 builder.Services.AddScoped<Headroom.Events.EventSender>();
+builder.Services.AddHttpClient<Headroom.People.EntraDirectory>(c =>
+{
+    c.BaseAddress = Headroom.People.EntraDirectory.BaseAddress;
+    c.Timeout = TimeSpan.FromSeconds(30);
+});
 builder.Services.AddHostedService<Headroom.Events.EventSenderService>();
 builder.Services.AddHostedService<EventBacklogGauge>();
 
@@ -82,6 +87,7 @@ app.MapHealthChecks("/health");
 app.MapApi();
 app.MapHeadroomMcp();
 app.MapLoginEndpoints();
+app.MapEntraIdPages();
 app.MapOAuthEndpoints();
 // The server redirects a logged-out visitor to /login before it sends the app shell.
 app.MapRazorComponents<App>()

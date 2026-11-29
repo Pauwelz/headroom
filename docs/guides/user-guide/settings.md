@@ -23,6 +23,9 @@ The page has three groups: **Company**, **Instance** and **Access and integratio
     **Add** stays disabled until the date and the name are filled in.
   - Each date can have one Company day off.
     A note warns if the date is a public holiday (no effect) or a weekend.
+- **Entra ID group.** The import on the [People page](people.md) adds the members of this group.
+  Enter a part of the group name and select **Search**. Headroom may send you to Microsoft for a moment.
+  Select **Choose** next to the group. Ask the Operator which group to choose.
 - **Telemetry.** This section sets which personal data Headroom adds to the telemetry of the Operator.
   - **Send Person id** lets the Operator count active users and trace a fault of one Person.
   - **Send client IP address** shows the real client address instead of the proxy.

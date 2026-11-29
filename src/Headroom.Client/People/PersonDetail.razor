@@ -65,7 +65,7 @@
     [Parameter] public EventCallback Changed { get; set; }
 
     private string? PlannerLockReason => Person.Locks.PlannerFlag;
-    private string? NameLockReason => Person.IsLinked ? "The name comes from Entra ID. It changes at the next login." : null;
+    private string? NameLockReason => Person.IsLinked ? "The name comes from Entra ID. It changes at the next login or import." : null;
 
     private async Task EditAsync()
     {

@@ -1,0 +1,60 @@
+@inject SettingsApi Api
+@inject NavigationManager Navigation
+
+<SettingsSection Id="entra-group" Title="Entra ID group" Summary="@(_settings is null ? "…" : _settings.Chosen?.Name ?? "No group chosen")" @bind-Expanded="_open">
+    <MudText Typo="Typo.body2" Class="mb-2">The import on the People page adds the members of this group. Search for the group by name.</MudText>
+    @if (_error is not null)
+    {
+        <SettingsAlert OnClose="() => _error = null">@_error</SettingsAlert>
+    }
+    <div class="d-flex align-center gap-2">
+        <MudTextField @bind-Value="_text" Label="Group name" MaxLength="200" Immediate="true" OnKeyUp="@(e => e.Key == "Enter" ? Search() : Task.CompletedTask)" />
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Search" Disabled="@string.IsNullOrWhiteSpace(_text)">Search</MudButton>
+    </div>
+    @if (_settings is { Found.Count: > 0 })
+    {
+        <MudList T="string" Dense="true" Class="mt-2">
+            @foreach (var group in _settings.Found)
+            {
+                <MudListItem T="string">
+                    <div class="d-flex align-center gap-2">
+                        <span class="flex-grow-1">@group.Name</span>
+                        <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ChooseAsync(group.Id)">Choose</MudButton>
+                    </div>
+                </MudListItem>
+            }
+        </MudList>
+    }
+</SettingsSection>
+
+@code {
+    private bool _open;
+    private EntraGroupSettingsResponse? _settings;
+    private string _text = "";
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Navigation.Uri.Contains("entraId=failed")) _error = "Entra ID or Microsoft Graph refused the search. Ask the administrator to check the Graph permissions.";
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _settings = await Api.GetEntraGroupAsync();
+        _open = _open || _error is not null || _settings is { Found.Count: > 0 };
+    }
+
+    // A full page load: the search starts with a short visit to Entra ID.
+    private Task Search()
+    {
+        if (!string.IsNullOrWhiteSpace(_text)) Navigation.NavigateTo($"/entra-id/groups?text={Uri.EscapeDataString(_text.Trim())}", forceLoad: true);
+        return Task.CompletedTask;
+    }
+
+    private async Task ChooseAsync(string id)
+    {
+        _error = await Api.ChooseEntraGroupAsync(id);
+        await LoadAsync();
+    }
+}

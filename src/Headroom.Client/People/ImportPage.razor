@@ -1,0 +1,138 @@
+@page "/people/import"
+@inject PeopleApi Api
+@inject NavigationManager Navigation
+
+<PageTitle>Import People - Headroom</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Import People from Entra ID</MudText>
+
+@if (!Me.IsPlanner)
+{
+    <MudAlert Severity="Severity.Info">Only Planners can import People.</MudAlert>
+    return;
+}
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+}
+
+@if (_result is { } result)
+{
+    <MudPaper Class="pa-4">
+        <MudText>Added @result.Added, linked @result.Linked, updated @result.Updated.</MudText>
+        @LeftGroup(result.LeftGroup)
+        <MudButton Class="mt-3" Variant="Variant.Filled" Color="Color.Primary" Href="/people">Back to People</MudButton>
+    </MudPaper>
+}
+else if (_loading)
+{
+    <LoadingSkeleton />
+}
+else if (_preview is not { } preview)
+{
+    <MudPaper Class="pa-4">
+        <MudText Class="mb-3">The import reads the members of the Entra ID group that a Planner chose in Settings. Choose the group first.</MudText>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Start">Start the import</MudButton>
+        <MudButton Variant="Variant.Text" Href="/settings#entra-group">Choose the group</MudButton>
+    </MudPaper>
+}
+else
+{
+    <MudPaper Class="pa-4">
+        <MudText Typo="Typo.h6">@preview.GroupName</MudText>
+        <MudText Typo="Typo.body2" Class="mb-3">
+            @preview.LinkedMembers members are People already. The import updates their name, email and photo.
+        </MudText>
+        @if (preview.NewMembers.Count == 0)
+        {
+            <MudText>Every member is a Person already.</MudText>
+        }
+        else
+        {
+            <MudSimpleTable Dense="true">
+                <thead><tr><th>Member</th><th>User name</th><th>The import</th></tr></thead>
+                <tbody>
+                    @foreach (var member in preview.NewMembers)
+                    {
+                        <tr>
+                            <td>@member.Name</td>
+                            <td>@member.Email</td>
+                            <td>
+                                @if (member.LinksTo is { } same)
+                                {
+                                    <span>Links to @same.Name (same email)</span>
+                                }
+                                else
+                                {
+                                    <MudSelect T="Guid" Value="@Link(member.Id)" ValueChanged="@(id => SetLink(member.Id, id))" Dense="true"
+                                               Label="@($"Import of {member.Name}")" Margin="Margin.Dense">
+                                        <MudSelectItem Value="Guid.Empty">Add as a new Person</MudSelectItem>
+                                        @foreach (var person in preview.UnlinkedPeople)
+                                        {
+                                            <MudSelectItem Value="person.Id">Link to @person.Name</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        }
+        @LeftGroup(preview.LeftGroup)
+        <MudText Typo="Typo.body2" Class="mt-3">A new Person gets a Contract of 8 hours, Monday to Friday, from today.</MudText>
+        <MudButton Class="mt-3" Variant="Variant.Filled" Color="Color.Primary" OnClick="ConfirmAsync" Disabled="_saving">Import</MudButton>
+    </MudPaper>
+}
+
+@code {
+    [CascadingParameter] public MeResponse Me { get; set; } = default!;
+
+    private bool _loading = true;
+    private bool _saving;
+    private string? _error;
+    private ImportPreviewResponse? _preview;
+    private ImportResultResponse? _result;
+    private readonly Dictionary<string, Guid> _links = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Me.IsPlanner) return;
+        if (Navigation.Uri.Contains("entraId=failed")) _error = "Entra ID or Microsoft Graph refused the import. Ask the administrator to check the Graph permissions.";
+        _preview = await Api.ImportPreviewAsync();
+        _loading = false;
+    }
+
+    private Guid Link(string memberId) => _links.GetValueOrDefault(memberId);
+
+    private void SetLink(string memberId, Guid personId)
+    {
+        if (personId == Guid.Empty) _links.Remove(memberId);
+        else _links[memberId] = personId;
+    }
+
+    // A full page load: the import starts with a short visit to Entra ID.
+    private void Start() => Navigation.NavigateTo("/entra-id/import", forceLoad: true);
+
+    private async Task ConfirmAsync()
+    {
+        _saving = true;
+        try { _result = await Api.ImportAsync(new ImportRequest(_links)); }
+        catch (ApiException e) { _error = e.Message; }
+        finally { _saving = false; }
+    }
+
+    // Shown only: the Planner decides on an end date.
+    private static RenderFragment LeftGroup(IReadOnlyList<ImportPersonResponse> people) => people.Count == 0 ? _ => { } :
+        @<div class="mt-3">
+            <MudText Typo="Typo.subtitle2">No longer in the group</MudText>
+            <MudText Typo="Typo.body2">These linked People are not in the group now. The import does not change them. Set an end date if they left.</MudText>
+            <ul>
+                @foreach (var person in people)
+                {
+                    <li>@person.Name</li>
+                }
+            </ul>
+        </div>;
+}

@@ -34,9 +34,12 @@ public record ScheduleTimeOff(Guid Id, DateOnly StartDate, string StartPart, Dat
     public string Type => "TimeOff";
 }
 
-/// <summary>Days has one entry per day from <see cref="ScheduleResponse.StartDate"/> to <see cref="ScheduleResponse.EndDate"/>.</summary>
+/// <summary>
+/// Days has one entry per day from <see cref="ScheduleResponse.StartDate"/> to <see cref="ScheduleResponse.EndDate"/>.
+/// HasPhoto: /api/people/{Id}/photo has the Entra ID photo.
+/// </summary>
 public record SchedulePerson(
-    string Type, Guid Id, string Name, string Status,
+    string Type, Guid Id, string Name, string Status, bool HasPhoto,
     IReadOnlyList<ScheduleDay> Days, IReadOnlyList<ScheduleProject> Projects, IReadOnlyList<ScheduleTimeOff> TimeOff);
 
 /// <summary>StartDate and EndDate are inclusive. People are sorted by name.</summary>

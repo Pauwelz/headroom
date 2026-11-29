@@ -46,6 +46,16 @@ public class PeopleApi(HttpClient http)
     public async Task DeleteAsync(Guid personId) =>
         await Read<object>(await http.DeleteAsync($"api/people/{personId}"));
 
+    // Null when no import waits for a confirmation.
+    public async Task<ImportPreviewResponse?> ImportPreviewAsync()
+    {
+        var response = await http.GetAsync("api/people/import");
+        return response.StatusCode == HttpStatusCode.NotFound ? null : await Read<ImportPreviewResponse>(response);
+    }
+
+    public async Task<ImportResultResponse> ImportAsync(ImportRequest request) =>
+        (await Read<ImportResultResponse>(await http.PostAsJsonAsync("api/people/import", request)))!;
+
     private static async Task<T?> Read<T>(HttpResponseMessage response)
     {
         if (response.IsSuccessStatusCode)

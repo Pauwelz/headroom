@@ -2,6 +2,7 @@
 @inject PeopleApi Api
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
+@inject NavigationManager Navigation
 
 <PageTitle>People - Headroom</PageTitle>
 
@@ -20,6 +21,9 @@ else
                         <MudSpacer />
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
                                    OnClick="AddAsync">Person</MudButton>
+                        @* A full page load: the import starts with a short visit to Entra ID. *@
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CloudDownload"
+                                   OnClick="@(() => Navigation.NavigateTo("/entra-id/import", forceLoad: true))">Import</MudButton>
                     </MudStack>
                     <MudTextField @bind-Value="_search" Immediate="true" Placeholder="Search name or email" Clearable="true"
                                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"

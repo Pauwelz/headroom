@@ -12,7 +12,7 @@ public sealed record TimeOffInput(Guid Id, TimeOffTerm Term);
 /// <summary>A Person with all records the Schedule needs. EndDate is the last working day.</summary>
 public sealed record SchedulePersonInput(
     Guid Id, string Name, string Status, DateOnly? EndDate,
-    IReadOnlyList<ContractTerm> Contracts, IReadOnlyList<AllocationInput> Allocations, IReadOnlyList<TimeOffInput> TimeOff)
+    IReadOnlyList<ContractTerm> Contracts, IReadOnlyList<AllocationInput> Allocations, IReadOnlyList<TimeOffInput> TimeOff, bool HasPhoto)
 {
     public PersonRecords Records(IPublicHolidays holidays, IReadOnlySet<DateOnly> companyDaysOff) =>
         new(Contracts, holidays, companyDaysOff, TimeOff.Select(t => t.Term).ToList());
@@ -93,6 +93,6 @@ public static class ScheduleBuilder
             .OrderBy(t => t.Term.StartDate)
             .Select(t => new ScheduleTimeOff(t.Id, t.Term.StartDate, DayPartNames.ToApi(t.Term.StartPart), t.Term.EndDate, DayPartNames.ToApi(t.Term.EndPart)))
             .ToList();
-        return new SchedulePerson("Person", p.Id, p.Name, p.Status, rows, projects, off);
+        return new SchedulePerson("Person", p.Id, p.Name, p.Status, p.HasPhoto, rows, projects, off);
     }
 }
