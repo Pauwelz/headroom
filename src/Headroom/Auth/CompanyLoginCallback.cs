@@ -60,10 +60,9 @@ public static class CompanyLoginCallback
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({FirstPlannerLock})");
         if (await db.InstanceSettings.AnyAsync()) return null;
 
-        // The caller sets the name from the claim.
         var person = new Person
         {
-            Name = email, Email = email, IsPlanner = true,
+            Name = CompanyIdentity.Cut(identity.Name ?? email), Email = email, IsPlanner = true,
             CompanyLoginIssuer = identity.Issuer, CompanyLoginSubject = identity.Subject,
         };
         // The first Planner is the "last changed by" of every record of the first login.

@@ -1,6 +1,6 @@
 # Identity provisioning and Accounts apart from People
 
-Headroom does not let an identity provider create, change or block who can log in. It has no SCIM endpoint, no Account concept beside the Person, and no Planner right from provider roles or groups. Company login ([ADR 0018](../docs/adr/0018-company-login-uses-openid-connect-without-provisioning.md)) works only for People who are already in the Instance. [ADR 0022](../docs/adr/0022-people-come-from-an-entra-id-group.md) lets a Planner import People from one Entra ID group, or add an Unlinked Person by name.
+Headroom does not let an identity provider create, change or block who can log in. It has no SCIM endpoint, no Account concept beside the Person, and no Planner right from provider roles or groups. Company login ([ADR 0018](../docs/adr/0018-company-login-uses-openid-connect-without-provisioning.md)) works only for People who are already in the Instance. With [ADR 0022](../docs/adr/0022-people-come-from-an-entra-id-group.md), a Planner imports People from one Entra ID group. A Planner can also add an Unlinked Person by name.
 
 ## Why this is out of scope
 

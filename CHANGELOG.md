@@ -17,7 +17,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- A Planner adds a Person by name only, in the app, the REST API and the MCP tool `add_person`. Edit and `change_person` no longer set an email, and an email in a REST request is ignored. The name of a linked Person is read only. Each login updates their name and email from Entra ID. See ADR 0022. Until the Entra ID group import (#109) ships, a newly added Person cannot log in: do not release this change without it.
+- A Planner adds a Person by name only, in the app, the REST API and the MCP tool `add_person`. Edit and `change_person` no longer set an email. A REST request that sends an email is not refused, and Headroom ignores the email. The name of a linked Person is read only. Each login updates their name and email from Entra ID. See ADR 0022.
+- Until the Entra ID group import (#109) ships, a Person added by name cannot log in. Release this change only together with #109.
 - Headroom uses OpenIddict 8.0 preview 6 (was 7.9.0). The upgrade changes the database: back up before you update. A rollback to an earlier release needs a restore of that backup.
 - Microsoft Entra ID is the only way to log in. The login page has one button, "Log in with Microsoft". Every session lasts 12 hours and does not slide. Headroom refuses a login from another tenant. See ADR 0020.
 - Delete replaces Erase personal details. A Planner can delete a Person at any time. Delete removes the Person with their Contracts, Allocations, Time off, Access tokens and Connections. Headroom sends a deleted Event for each Allocation and Time off, with no name and no email. The dialog shows what goes. Past Utilisation and Project hours drop. "Last changed by" keeps the id and shows "a deleted Person". The daily check deletes a Person 12 months after the end date. See ADR 0019.
@@ -43,7 +44,6 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- A Planner adds a Person by name only, in the app, the REST API and the MCP tool `add_person`. Edit and `change_person` no longer set an email, and an email in a REST request is ignored. The name of a linked Person is read only. Each login updates their name and email from Entra ID. See ADR 0022. Until the Entra ID group import (#109) ships, a newly added Person cannot log in: do not release this change without it.
 - Logs: OpenIddict logs at `Warning` by default. It no longer logs each OAuth request. Set `Logging__LogLevel__OpenIddict` to change it.
 
 ## [0.4.0] - 2026-11-09
@@ -54,7 +54,6 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- A Planner adds a Person by name only, in the app, the REST API and the MCP tool `add_person`. Edit and `change_person` no longer set an email, and an email in a REST request is ignored. The name of a linked Person is read only. Each login updates their name and email from Entra ID. See ADR 0022. Until the Entra ID group import (#109) ships, a newly added Person cannot log in: do not release this change without it.
 - Schedule: the bars no longer have a "⋯" button. Right-click a bar, or focus it and press the Menu key or Shift+F10.
 
 ### Fixed
@@ -80,7 +79,6 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- A Planner adds a Person by name only, in the app, the REST API and the MCP tool `add_person`. Edit and `change_person` no longer set an email, and an email in a REST request is ignored. The name of a linked Person is read only. Each login updates their name and email from Entra ID. See ADR 0022. Until the Entra ID group import (#109) ships, a newly added Person cannot log in: do not release this change without it.
 - The Account page replaces the Access tokens page. It holds your Passkeys, Access tokens and Connections. The `/access-tokens` address is gone.
 - **Split here** now checks the same rules as the other Allocation changes. It refuses an Allocation that covers a day after the end date of the Person.
 
@@ -92,7 +90,6 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- A Planner adds a Person by name only, in the app, the REST API and the MCP tool `add_person`. Edit and `change_person` no longer set an email, and an email in a REST request is ignored. The name of a linked Person is read only. Each login updates their name and email from Entra ID. See ADR 0022. Until the Entra ID group import (#109) ships, a newly added Person cannot log in: do not release this change without it.
 - **Breaking:** Headroom now uses PostgreSQL instead of SQL Server. Databases of release 0.1.0 do not upgrade. Copy them once with the script in [Move from SQL Server](docs/guides/operator-guide.md#move-from-sql-server).
 - The privacy notice no longer promises a backup period. It says that the database host of the company sets it.
 

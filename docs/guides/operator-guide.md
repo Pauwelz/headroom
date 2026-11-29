@@ -126,7 +126,8 @@ The first time, a Person without a stored identifier matches on the `preferred_u
 Headroom never uses the `email` claim, because a user can change it.
 A Planner adds a Person by name only. Each login takes the name from the `name` claim and the email from the `preferred_username` claim.
 A missing or invalid claim keeps the stored value.
-When another Person already has the new email, Headroom keeps the old email, lets the login succeed and logs a warning with the Person id.
+Another Person can already have the new email. Then Headroom keeps the old email and the login succeeds.
+Headroom logs a warning with the Person id.
 Every session lasts 12 hours and does not extend.
 
 ## First run

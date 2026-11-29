@@ -26,11 +26,14 @@ public record CompanyIdentity(string Issuer, string Subject, string? Email, stri
         return person;
     }
 
+    // A Person name has at most 200 characters.
+    public static string Cut(string name) => name.Length > 200 ? name[..200] : name;
+
     // Entra ID owns the name and email of a linked Person. A missing or invalid claim keeps the stored value.
     // The caller saves, after it checks that the Person may log in.
     public async Task UpdatePersonAsync(HeadroomDbContext db, Person person, ILogger log)
     {
-        if (Name is { } name) person.Name = name.Length > 200 ? name[..200] : name;
+        if (Name is { } name) person.Name = Cut(name);
         if (Email is not { } email || !PeopleWrites.IsEmail(email)) return;
         // The database collation ignores case, so this compare ignores case too.
         if (await db.People.AnyAsync(p => p.Email == email && p.Id != person.Id))
