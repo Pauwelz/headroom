@@ -18,9 +18,6 @@ expect "untagged and PR builds go" "1 2 3" "" "$(v 1 01)" "$(v 2 02 pr-5 0.1.0-p
 expect "dev and latest stay" "" "" "$(v 1 01 dev 0.1.0-dev.9)" "$(v 2 02 latest)"
 expect "pr tag of an open PR stays" "3" "5 7" "$(v 1 01 pr-5 0.1.0-pr.5.7)" "$(v 2 02 pr-7)" "$(v 3 03 pr-8)"
 expect "a mixed version stays" "" "" "$(v 1 01 0.1.0-pr.5.7 1.0.0)"
-dev=""; ids=""
-for i in $(seq 1 12); do dev="$dev|$(v "$i" "$(printf '%02d' "$i")" "0.1.0-dev.$i")"; done
-IFS='|' read -r -a devs <<< "${dev#|}"
-expect "the 10 newest dev builds stay" "1 2" "" "${devs[@]}"
+expect "old dev builds go" "1 2" "" "$(v 1 01 0.1.0-dev.1)" "$(v 2 02 0.1.0-dev.2)" "$(v 3 03 dev)"
 [ "$fail" -eq 0 ] && echo "All selection checks passed."
 exit "$fail"
