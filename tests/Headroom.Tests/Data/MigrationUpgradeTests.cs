@@ -69,6 +69,40 @@ public sealed class MigrationUpgradeTests
         }
     }
 
+    // The old login left LoginCodes, Passkeys and the Smtp* columns. The upgrade drops them, and Down re-creates them empty.
+    [Fact]
+    public async Task UpgradeDropsTheOldLoginSchema()
+    {
+        var connectionString = await TestSql.NewDatabaseAsync();
+        var options = new DbContextOptionsBuilder<HeadroomDbContext>().UseNpgsql(connectionString).Options;
+        var ct = TestContext.Current.CancellationToken;
+        try
+        {
+            await using var db = new HeadroomDbContext(options, TimeProvider.System);
+            var migrator = db.GetService<IMigrator>();
+            async Task<List<string>> OldLoginSchema() => await db.Database.SqlQueryRaw<string>("""
+                SELECT table_name || '.' || column_name AS "Value" FROM information_schema.columns
+                WHERE table_name IN ('LoginCodes', 'Passkeys') OR (table_name = 'InstanceSettings' AND column_name LIKE 'Smtp%')
+                """).ToListAsync(ct);
+
+            await migrator.MigrateAsync("20261129182058_OpenIddict8", ct);
+            await db.Database.ExecuteSqlRawAsync("""UPDATE "InstanceSettings" SET "SmtpPassword" = 'secret';""", ct);
+            Assert.Contains("InstanceSettings.SmtpPassword", await OldLoginSchema());
+
+            await migrator.MigrateAsync(cancellationToken: ct);
+            Assert.Empty(await OldLoginSchema());
+
+            await migrator.MigrateAsync("20261129182058_OpenIddict8", ct);
+            Assert.Contains("LoginCodes.CodeHash", await OldLoginSchema());
+            Assert.Contains("Passkeys.PublicKey", await OldLoginSchema());
+            Assert.Contains("InstanceSettings.SmtpPort", await OldLoginSchema());
+        }
+        finally
+        {
+            await TestSql.DropDatabaseAsync(connectionString);
+        }
+    }
+
     private static async Task Upgrade(DbContextOptions<HeadroomDbContext> options)
     {
         await using var db = new HeadroomDbContext(options, TimeProvider.System);

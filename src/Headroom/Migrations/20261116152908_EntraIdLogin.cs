@@ -10,8 +10,7 @@ namespace Headroom.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Expand and contract (docs/migrations.md): 0.5.0 still reads LoginCodes, Passkeys and the Smtp* columns.
-            // shortcut: the model no longer maps them, so the next release drops them with a hand-written migration.
+            // LoginCodes, Passkeys and the Smtp* columns stay here; DropOldLogin drops them.
 
             // Sessions from a Login code or a Passkey must not outlive the switch to Entra ID.
             migrationBuilder.Sql("DELETE FROM \"Sessions\";");
