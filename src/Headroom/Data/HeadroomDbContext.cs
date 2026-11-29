@@ -11,6 +11,7 @@ public class HeadroomDbContext(DbContextOptions<HeadroomDbContext> options, Time
 {
     public DbSet<InstanceSettings> InstanceSettings => Set<InstanceSettings>();
     public DbSet<Person> People => Set<Person>();
+    public DbSet<PersonPhoto> PersonPhotos => Set<PersonPhoto>();
     public DbSet<Contract> Contracts => Set<Contract>();
     public DbSet<TimeOff> TimeOff => Set<TimeOff>();
     public DbSet<CompanyDayOff> CompanyDaysOff => Set<CompanyDayOff>();
@@ -38,6 +39,17 @@ public class HeadroomDbContext(DbContextOptions<HeadroomDbContext> options, Time
             person.Property(p => p.Email).HasMaxLength(254).UseCollation("case_insensitive");
             person.HasIndex(p => p.Email).IsUnique();
             person.HasIndex(p => new { p.CompanyLoginIssuer, p.CompanyLoginSubject }).IsUnique();
+        });
+        modelBuilder.Entity<PersonPhoto>(photo =>
+        {
+            photo.HasKey(p => p.PersonId);
+            photo.Property(p => p.ContentType).HasMaxLength(100);
+            photo.HasOne<Person>().WithOne().HasForeignKey<PersonPhoto>(p => p.PersonId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<InstanceSettings>(settings =>
+        {
+            settings.Property(s => s.EntraGroupId).HasMaxLength(100);
+            settings.Property(s => s.EntraGroupName).HasMaxLength(256);
         });
         modelBuilder.Entity<Contract>(contract =>
         {

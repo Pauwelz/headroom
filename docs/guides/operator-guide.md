@@ -130,6 +130,22 @@ Another Person can already have the new email. Then Headroom keeps the old email
 Headroom logs a warning with the Person id.
 Every session lasts 12 hours and does not extend.
 
+### Graph permissions for the import
+
+A Planner imports People from one Entra ID group (see ADR 0022). The import reads Microsoft Graph with delegated permissions.
+
+1. In the app registration, open **API permissions** and select **Add a permission**.
+2. Choose **Microsoft Graph**, then **Delegated permissions**.
+3. Add `GroupMember.Read.All` and `User.ReadBasic.All`.
+4. Select **Grant admin consent**. With "Assignment required" on, users cannot consent themselves.
+
+Headroom asks for these permissions only when a Planner searches for a group or starts the import.
+The Planner may see a short redirect to Entra ID. Headroom keeps no Graph token.
+The import uses the same redirect URI `/signin-oidc` as the login.
+
+Headroom does not check that the chosen group is the group that you assigned to the app.
+Tell the Planners which group to choose. A member who is not assigned to the app cannot log in.
+
 ## First run
 
 1. Deploy the Instance with the `EntraId__*` settings. The app does not start without `EntraId__TenantId` and `EntraId__ClientId`.

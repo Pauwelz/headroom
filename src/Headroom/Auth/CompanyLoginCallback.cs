@@ -18,6 +18,11 @@ public static class CompanyLoginCallback
 
     public static async Task TicketReceived(TicketReceivedContext context)
     {
+        if (GraphChallenge.PurposeOf(context.Properties) is { } purpose)
+        {
+            await GraphChallenge.CallbackAsync(context, purpose);
+            return;
+        }
         context.HandleResponse();
         var http = context.HttpContext;
         var db = http.RequestServices.GetRequiredService<HeadroomDbContext>();
@@ -47,7 +52,8 @@ public static class CompanyLoginCallback
     public static Task RemoteFailure(RemoteFailureContext context)
     {
         context.HandleResponse();
-        context.Response.Redirect($"/login?companyLogin={CompanyLoginOutcome.Provider}");
+        context.Response.Redirect(GraphChallenge.PurposeOf(context.Properties) is { } purpose
+            ? GraphChallenge.FailedUrl(purpose) : $"/login?companyLogin={CompanyLoginOutcome.Provider}");
         return Task.CompletedTask;
     }
 

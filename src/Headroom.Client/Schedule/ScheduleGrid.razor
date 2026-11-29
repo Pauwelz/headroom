@@ -48,6 +48,10 @@
                 <MudIconButton Icon="@(open ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)"
                                Size="Size.Small" aria-label="@($"{(open ? "Collapse" : "Expand")} {person.Name}")"
                                OnClick="@(() => Toggle(person.Id))" />
+                @if (person.HasPhoto)
+                {
+                    <img class="photo" src="@($"api/people/{person.Id}/photo")" alt="" />
+                }
                 <span class="name">@person.Name</span>
                 @if (person.Status != PersonStatus.Active)
                 {

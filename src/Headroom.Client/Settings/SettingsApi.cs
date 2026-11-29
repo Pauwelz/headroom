@@ -25,6 +25,12 @@ public class SettingsApi(HttpClient http)
     public Task<string?> ChangeCompanyNameAsync(string name) =>
         ApiCall.SendAsync(http.PutAsJsonAsync(CompanyNamePath, new CompanyNameRequest(name)));
 
+    public const string EntraGroupPath = "api/settings/entra-group";
+
+    public async Task<EntraGroupSettingsResponse?> GetEntraGroupAsync() => await http.GetFromJsonAsync<EntraGroupSettingsResponse>(EntraGroupPath);
+
+    public Task<string?> ChooseEntraGroupAsync(string id) => ApiCall.SendAsync(http.PutAsJsonAsync(EntraGroupPath, new ChooseEntraGroupRequest(id)));
+
     private const string TokenPath = "api/settings/access-tokens";
 
     public async Task<List<AccessTokenResponse>> GetTokensAsync() =>

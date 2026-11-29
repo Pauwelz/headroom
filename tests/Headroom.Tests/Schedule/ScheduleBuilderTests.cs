@@ -244,7 +244,7 @@ public class ScheduleGridRowsTests
     {
         var kept = Project("Website");
         var still = Project("App");
-        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", [], [still], []);
+        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", false, [], [still], []);
 
         var rows = ScheduleGrid.EmptiedRows([kept, still], now).ToList();
 

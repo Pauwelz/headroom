@@ -256,6 +256,14 @@ namespace Headroom.Migrations
                     b.Property<DateTimeOffset>("DateModified")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("EntraGroupId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("EntraGroupName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<int>("ErasedCount")
                         .HasColumnType("integer");
 
@@ -318,6 +326,25 @@ namespace Headroom.Migrations
                         .IsUnique();
 
                     b.ToTable("People");
+                });
+
+            modelBuilder.Entity("Headroom.Data.PersonPhoto", b =>
+                {
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Bytes")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("PersonId");
+
+                    b.ToTable("PersonPhotos");
                 });
 
             modelBuilder.Entity("Headroom.Data.Project", b =>
@@ -798,6 +825,15 @@ namespace Headroom.Migrations
                     b.HasOne("Headroom.Data.Webhook", null)
                         .WithMany()
                         .HasForeignKey("WebhookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Headroom.Data.PersonPhoto", b =>
+                {
+                    b.HasOne("Headroom.Data.Person", null)
+                        .WithOne()
+                        .HasForeignKey("Headroom.Data.PersonPhoto", "PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

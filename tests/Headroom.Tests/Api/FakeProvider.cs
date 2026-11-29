@@ -23,6 +23,9 @@ public sealed class FakeProvider : HttpMessageHandler, IDisposable
     // When set, the token endpoint refuses the code like a provider that rejects the client.
     public bool RefuseCode { get; set; }
 
+    // The scope of the last authorization request.
+    public string? LastScope { get; private set; }
+
     // The form of the last token request: it shows the PKCE verifier and the client secret.
     public Dictionary<string, string> LastTokenRequest { get; private set; } = [];
 
@@ -50,6 +53,7 @@ public sealed class FakeProvider : HttpMessageHandler, IDisposable
         var location = start.Headers.Location!;
         var query = HttpUtility.ParseQueryString(location.Query);
         Assert.Equal("code", query["response_type"]);
+        LastScope = query["scope"];
         Assert.Equal("S256", query["code_challenge_method"]);
         Assert.Equal("https://localhost/signin-oidc", query["redirect_uri"]);
 

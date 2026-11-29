@@ -20,10 +20,27 @@ Status values:
 | Leaving | The end date is today or later |
 | Left | The end date is before today |
 
+## Import from Entra ID
+
+The import adds the members of the Entra ID group that a Planner chose in [Settings](settings.md).
+
+1. Select **Import**. Headroom may send you to Microsoft for a moment, then shows the import page.
+2. The page lists each member who is not a linked Person yet.
+   - A member with the same email as an existing Person links to that Person.
+   - For every other member, choose **Add as a new Person** or **Link to** an Unlinked Person.
+     A linked Person keeps all their Contracts, Allocations and Time off.
+3. Select **Import**. The result shows how many People Headroom added, linked and updated.
+
+- A new Person gets their name, email and photo from Microsoft, and a Contract of 8 hours, Monday to Friday, from today.
+- The import also updates the name, email and photo of every linked member.
+- The import lists linked People who are no longer in the group. It does not change them. Set an end date if they left.
+- The import page is valid for 30 minutes. After that, select **Import** again.
+
 ## Add a Person
 
 1. Select **+ Person**.
-2. Enter the name. You do not enter an email. Headroom takes the email from Microsoft when the Person logs in.
+2. Enter the name. You do not enter an email. The Person is an Unlinked Person, for example a future hire.
+   They cannot log in until the import links them to their Microsoft account.
    **Add Person** stays disabled until the name and the start date are filled in.
 3. Tick **Planner** if the Person must be a Planner.
 4. Enter the first Contract: the start date (default today) and the hours from Monday to Sunday.

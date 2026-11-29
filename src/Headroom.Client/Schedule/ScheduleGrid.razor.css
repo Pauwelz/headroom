@@ -5,6 +5,7 @@
 
 /* The label stays in view while the days scroll. */
 .label { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 0 8px; min-height: 32px; background: var(--mud-palette-surface); border-right: 1px solid var(--mud-palette-lines-default); }
+.photo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; }
 .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub-label { padding-left: 40px; }
 .sub-label .name { display: flex; flex-direction: column; line-height: 1.2; }

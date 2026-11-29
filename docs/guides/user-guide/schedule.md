@@ -6,7 +6,7 @@ The Schedule view is the main screen.
 
 ## Read it
 
-- Each Person is a group. The group row is low. It shows the daily Utilisation as a bar that fills the whole day:
+- Each Person is a group. The group row shows the photo from Microsoft, if the import found one. The group row is low. It shows the daily Utilisation as a bar that fills the whole day:
   allocated hours divided by Capacity. The bar is red above 100%. A day with no Capacity shows a gap.
   Time off on a working day is hatched in the group row.
 - Expand a Person to see one row for each Project, and one row for Time off.

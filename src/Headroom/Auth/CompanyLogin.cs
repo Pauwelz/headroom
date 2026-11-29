@@ -24,6 +24,9 @@ public class EntraIdOptions
     // Only a local provider needs this.
     public string? Authority { get; set; }
 
+    // The tid as Entra ID sends it: lower case. Options validation reads it before the GUID check, so it must not throw.
+    public string Tenant => Guid.TryParse(TenantId, out var tenant) ? tenant.ToString() : TenantId;
+
     public string AuthorityUrl => string.IsNullOrWhiteSpace(Authority) ? $"https://login.microsoftonline.com/{TenantId}/v2.0" : Authority;
 }
 
@@ -81,6 +84,7 @@ public static class CompanyLogin
                 context.TokenEndpointRequest.ClientAssertion = await context.HttpContext.RequestServices
                     .GetRequiredService<IClientAssertionProvider>().GetAsync(context.HttpContext.RequestAborted);
             };
+            o.Events.OnTokenResponseReceived = GraphChallenge.KeepToken;
             o.Events.OnTicketReceived = CompanyLoginCallback.TicketReceived;
             o.Events.OnRemoteFailure = CompanyLoginCallback.RemoteFailure;
         });

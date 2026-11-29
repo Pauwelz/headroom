@@ -16,6 +16,7 @@ public static class ScheduleInputs
         var contracts = (await db.Contracts.AsNoTracking().ToListAsync()).ToLookup(c => c.PersonId);
         var allocations = await LoadAllocationsAsync(db, from, to);
         var timeOff = await LoadTimeOffAsync(db, from, to);
+        var photos = (await db.PersonPhotos.Select(p => p.PersonId).ToListAsync()).ToHashSet();
         var companyDays = await db.CompanyDaysOff.AsNoTracking()
             .Where(d => d.Date >= from && d.Date <= to)
             .ToDictionaryAsync(d => d.Date, d => d.Name);
@@ -26,7 +27,8 @@ public static class ScheduleInputs
             p.EndDate,
             contracts[p.Id].Select(ToTerm).ToList(),
             allocations[p.Id].ToList(),
-            timeOff[p.Id].ToList())).ToList();
+            timeOff[p.Id].ToList(),
+            photos.Contains(p.Id))).ToList();
         return (inputs, companyDays);
     }
 

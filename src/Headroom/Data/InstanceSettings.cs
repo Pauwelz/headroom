@@ -11,4 +11,8 @@ public class InstanceSettings : Record
     // The telemetry privacy values a Planner sets. Null means nothing is stored, and Telemetry__* applies.
     public bool? TelemetryEndUserId { get; set; }
     public bool? TelemetryClientAddress { get; set; }
+
+    // The Entra ID group that the import reads. A Planner chooses it in Settings. Null until then.
+    public string? EntraGroupId { get; set; }
+    public string? EntraGroupName { get; set; }
 }
