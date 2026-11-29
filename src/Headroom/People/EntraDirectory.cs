@@ -83,7 +83,9 @@ public class EntraDirectory(HttpClient http)
     private async Task<Page> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         using var response = await http.SendAsync(request, ct);
-        response.EnsureSuccessStatusCode();
+        // The body holds the Graph error code, such as Request_UnsupportedQuery or Authorization_RequestDenied. It has no user data.
+        if (!response.IsSuccessStatusCode)
+            throw new HttpRequestException(await response.Content.ReadAsStringAsync(ct), null, response.StatusCode);
         return await response.Content.ReadFromJsonAsync<Page>(ct) ?? new([], null);
     }
 }

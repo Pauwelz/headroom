@@ -57,12 +57,15 @@ public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
     public async Task A_login_asks_no_Graph_scope_and_a_group_search_asks_both()
     {
         Assert.DoesNotContain("graph.microsoft.com", _app.Provider.LastScope);
+        Assert.Equal("form_post", _app.Provider.LastResponseMode);
 
         _app.Graph.Groups.Add(("g-search", "Team Search"));
         await GraphAsync("/entra-id/groups?text=Team");
 
         Assert.Contains("https://graph.microsoft.com/GroupMember.Read.All", _app.Provider.LastScope);
         Assert.Contains("https://graph.microsoft.com/User.ReadBasic.All", _app.Provider.LastScope);
+        // A GET back from Entra ID carries the Lax login cookie. A cross-site form POST does not.
+        Assert.Equal("query", _app.Provider.LastResponseMode);
         Assert.Equal("Bearer at", _app.Graph.Requests.Single().Headers.Authorization!.ToString());
     }
 

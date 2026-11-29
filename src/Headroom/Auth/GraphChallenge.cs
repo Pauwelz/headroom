@@ -3,6 +3,7 @@ using Headroom.People;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.EntityFrameworkCore;
 
 namespace Headroom.Auth;
@@ -40,6 +41,14 @@ public static class GraphChallenge
     public static string? PurposeOf(AuthenticationProperties? properties) =>
         properties?.Items.TryGetValue(PurposeItem, out var purpose) == true ? purpose : null;
 
+    // The default form_post is a cross-site POST, and the browser does not send the Lax login cookie with it.
+    // A GET back from Entra ID is a top-level navigation, so the cookie comes along and the callback knows the Planner.
+    public static Task ReturnWithGet(RedirectContext context)
+    {
+        if (PurposeOf(context.Properties) is not null) context.ProtocolMessage.ResponseMode = OpenIdConnectResponseMode.Query;
+        return Task.CompletedTask;
+    }
+
     // The token lives in the request only. SaveTokens stays off, so it never reaches a cookie or the ticket.
     public static Task KeepToken(TokenResponseReceivedContext context)
     {
@@ -53,9 +62,10 @@ public static class GraphChallenge
         var http = context.HttpContext;
         var services = http.RequestServices;
         var log = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(GraphChallenge));
-        var planner = await PlannerAsync(context);
+        var planner = await PlannerAsync(context, log);
         if (planner is null || http.Items[TokenItem] is not string token)
         {
+            if (planner is not null) log.LogWarning("Graph sign-in returned no access token.");
             http.Response.Redirect(FailedUrl(purpose));
             return;
         }
@@ -80,20 +90,28 @@ public static class GraphChallenge
         // A timeout of HttpClient is a TaskCanceledException while the request itself goes on.
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !http.RequestAborted.IsCancellationRequested)
         {
-            log.LogError("Microsoft Graph failed on the {Purpose} request: {ExceptionType} {Status}", purpose, ex.GetType().Name, (ex as HttpRequestException)?.StatusCode);
+            log.LogError("Microsoft Graph failed on the {Purpose} request: {ExceptionType} {Status} {Error}",
+                purpose, ex.GetType().Name, (ex as HttpRequestException)?.StatusCode, ex.Message);
             http.Response.Redirect(FailedUrl(purpose));
         }
     }
 
     // The callback runs before the cookie is read, so read it here. The Planner must be the account that Entra ID sent back.
-    private static async Task<Person?> PlannerAsync(TicketReceivedContext context)
+    private static async Task<Person?> PlannerAsync(TicketReceivedContext context, ILogger log)
     {
         var http = context.HttpContext;
         var user = (await http.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme)).Principal;
-        if (user?.IsInRole(PersonPrincipal.PlannerRole) != true || user.PersonId() is not { } id) return null;
+        if (user?.IsInRole(PersonPrincipal.PlannerRole) != true || user.PersonId() is not { } id)
+        {
+            log.LogWarning("Graph sign-in came back without the login cookie of a Planner.");
+            return null;
+        }
         var person = await http.RequestServices.GetRequiredService<HeadroomDbContext>().People.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
         var identity = CompanyIdentity.FromClaims(claim => context.Principal?.FindFirst(claim)?.Value);
         // A linked Planner passed the tenant check at their login.
-        return person is not null && identity is not null && identity.Issuer == person.CompanyLoginIssuer && identity.Subject == person.CompanyLoginSubject ? person : null;
+        if (person is not null && identity is not null && identity.Issuer == person.CompanyLoginIssuer && identity.Subject == person.CompanyLoginSubject)
+            return person;
+        log.LogWarning("Graph sign-in of Person {PersonId} came back with another Entra ID account.", id);
+        return null;
     }
 }

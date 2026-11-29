@@ -52,8 +52,14 @@ public static class CompanyLoginCallback
     public static Task RemoteFailure(RemoteFailureContext context)
     {
         context.HandleResponse();
-        context.Response.Redirect(GraphChallenge.PurposeOf(context.Properties) is { } purpose
-            ? GraphChallenge.FailedUrl(purpose) : $"/login?companyLogin={CompanyLoginOutcome.Provider}");
+        if (GraphChallenge.PurposeOf(context.Properties) is { } purpose)
+        {
+            // The message holds the AADSTS code, for example a missing admin consent.
+            context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(GraphChallenge))
+                .LogWarning("Entra ID refused the Graph sign-in: {Error}", context.Failure?.Message);
+            context.Response.Redirect(GraphChallenge.FailedUrl(purpose));
+        }
+        else context.Response.Redirect($"/login?companyLogin={CompanyLoginOutcome.Provider}");
         return Task.CompletedTask;
     }
 
