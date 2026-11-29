@@ -34,4 +34,5 @@ A Planner typed each Person and their email, and that email had to equal the use
 - With "Assignment required" on, Microsoft states that users cannot consent. Each new Graph permission needs an administrator.
 - A Test Instance and a production Instance may share one app registration. An Instance that accepts Entra ID access tokens then also accepts a token that was issued for the other one. A faulty or hostile Test build could replay such a token. We accept this risk for our own Instances.
 - The Operator guide must name the Graph permissions.
-- Not tested: the Graph calls with these permissions, and one app registration with an identifier URI for each Instance.
+- Tested in [#112](https://github.com/Pauwelz/headroom/issues/112): the group search, the direct members and the photos work with these permissions, without a consent screen. The group search with `$search` needs the header `ConsistencyLevel: eventual`. The member list also returns nested groups, and the import skips them.
+- Not tested: the photo response for a member without a photo, the `userPrincipalName` of a guest, and one app registration with an identifier URI for each Instance.
