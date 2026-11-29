@@ -2,6 +2,7 @@ using Headroom.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using OpenIddict.EntityFrameworkCore.Models;
 
 namespace Headroom.Tests.Data;
 
@@ -44,6 +45,7 @@ public sealed class MigrationUpgradeTests
                 INSERT INTO "OpenIddictApplications" ("Id", "RedirectUris", "Permissions")
                 VALUES ('app', '["https://claude.ai/api/mcp/auth_callback","https://a.example/cb?x=1,2"]', '[]');
                 INSERT INTO "OpenIddictAuthorizations" ("Id", "ApplicationId", "Scopes") VALUES ('auth', 'app', '["offline_access","headroom:change"]');
+                INSERT INTO "OpenIddictTokens" ("Id", "ApplicationId", "AuthorizationId") VALUES ('token', 'app', 'auth');
                 """, ct);
 
             await migrator.MigrateAsync(cancellationToken: ct);
@@ -54,6 +56,12 @@ public sealed class MigrationUpgradeTests
             Assert.Equal(["offline_access", "headroom:change"],
                 (await Read("""SELECT array_to_string("Scopes", '|') AS "Value" FROM "OpenIddictAuthorizations" """))!);
             Assert.Null(await Read("""SELECT array_to_string("Requirements", '|') AS "Value" FROM "OpenIddictApplications" """));
+
+            // The OpenIddict 8 model reads the converted rows.
+            var token = await db.Set<OpenIddictEntityFrameworkCoreToken>().Include(t => t.Application).Include(t => t.Authorization).SingleAsync(ct);
+            Assert.Contains("https://claude.ai/api/mcp/auth_callback", token.Application!.RedirectUris!);
+            Assert.Empty(token.Application.Permissions!);
+            Assert.Contains("headroom:change", token.Authorization!.Scopes!);
         }
         finally
         {
