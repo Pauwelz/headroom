@@ -18,7 +18,7 @@ namespace Headroom.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("Npgsql:CollationDefinition:case_insensitive", "und-u-ks-level2,und-u-ks-level2,icu,False")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -461,7 +461,8 @@ namespace Headroom.Migrations
                 {
                     b.Property<string>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("ApplicationType")
                         .HasMaxLength(50)
@@ -496,20 +497,20 @@ namespace Headroom.Migrations
                     b.Property<string>("JsonWebKeySet")
                         .HasColumnType("text");
 
-                    b.Property<string>("Permissions")
-                        .HasColumnType("text");
+                    b.PrimitiveCollection<string[]>("Permissions")
+                        .HasColumnType("text[]");
 
-                    b.Property<string>("PostLogoutRedirectUris")
-                        .HasColumnType("text");
+                    b.PrimitiveCollection<string[]>("PostLogoutRedirectUris")
+                        .HasColumnType("text[]");
 
                     b.Property<string>("Properties")
                         .HasColumnType("text");
 
-                    b.Property<string>("RedirectUris")
-                        .HasColumnType("text");
+                    b.PrimitiveCollection<string[]>("RedirectUris")
+                        .HasColumnType("text[]");
 
-                    b.Property<string>("Requirements")
-                        .HasColumnType("text");
+                    b.PrimitiveCollection<string[]>("Requirements")
+                        .HasColumnType("text[]");
 
                     b.Property<string>("Settings")
                         .HasColumnType("text");
@@ -526,10 +527,11 @@ namespace Headroom.Migrations
                 {
                     b.Property<string>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("ApplicationId")
-                        .HasColumnType("text");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("ConcurrencyToken")
                         .IsConcurrencyToken()
@@ -542,8 +544,8 @@ namespace Headroom.Migrations
                     b.Property<string>("Properties")
                         .HasColumnType("text");
 
-                    b.Property<string>("Scopes")
-                        .HasColumnType("text");
+                    b.PrimitiveCollection<string[]>("Scopes")
+                        .HasColumnType("text[]");
 
                     b.Property<string>("Status")
                         .HasMaxLength(50)
@@ -564,11 +566,12 @@ namespace Headroom.Migrations
                     b.ToTable("OpenIddictAuthorizations", (string)null);
                 });
 
-            modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreScope", b =>
+            modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreResource", b =>
                 {
                     b.Property<string>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("ConcurrencyToken")
                         .IsConcurrencyToken()
@@ -594,8 +597,47 @@ namespace Headroom.Migrations
                     b.Property<string>("Properties")
                         .HasColumnType("text");
 
-                    b.Property<string>("Resources")
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("OpenIddictResources", (string)null);
+                });
+
+            modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreScope", b =>
+                {
+                    b.Property<string>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<string>("Descriptions")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DisplayName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DisplayNames")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Properties")
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("Resources")
+                        .HasColumnType("text[]");
 
                     b.HasKey("Id");
 
@@ -605,17 +647,65 @@ namespace Headroom.Migrations
                     b.ToTable("OpenIddictScopes", (string)null);
                 });
 
+            modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreSession", b =>
+                {
+                    b.Property<string>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ApplicationId")
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("AuthorizationId")
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ConcurrencyToken")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime?>("CreationDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LoginId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Properties")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Subject")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationId");
+
+                    b.HasIndex("AuthorizationId");
+
+                    b.HasIndex("LoginId");
+
+                    b.ToTable("OpenIddictSessions", (string)null);
+                });
+
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreToken", b =>
                 {
                     b.Property<string>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("text");
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("ApplicationId")
-                        .HasColumnType("text");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("AuthorizationId")
-                        .HasColumnType("text");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("ConcurrencyToken")
                         .IsConcurrencyToken()
@@ -641,6 +731,9 @@ namespace Headroom.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("SessionId")
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Status")
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
@@ -659,6 +752,8 @@ namespace Headroom.Migrations
 
                     b.HasIndex("ReferenceId")
                         .IsUnique();
+
+                    b.HasIndex("SessionId");
 
                     b.HasIndex("ApplicationId", "Status", "Subject", "Type");
 
@@ -734,6 +829,21 @@ namespace Headroom.Migrations
                     b.Navigation("Application");
                 });
 
+            modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreSession", b =>
+                {
+                    b.HasOne("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication", "Application")
+                        .WithMany("Sessions")
+                        .HasForeignKey("ApplicationId");
+
+                    b.HasOne("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreAuthorization", "Authorization")
+                        .WithMany("Sessions")
+                        .HasForeignKey("AuthorizationId");
+
+                    b.Navigation("Application");
+
+                    b.Navigation("Authorization");
+                });
+
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreToken", b =>
                 {
                     b.HasOne("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication", "Application")
@@ -744,19 +854,34 @@ namespace Headroom.Migrations
                         .WithMany("Tokens")
                         .HasForeignKey("AuthorizationId");
 
+                    b.HasOne("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreSession", "Session")
+                        .WithMany("Tokens")
+                        .HasForeignKey("SessionId");
+
                     b.Navigation("Application");
 
                     b.Navigation("Authorization");
+
+                    b.Navigation("Session");
                 });
 
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication", b =>
                 {
                     b.Navigation("Authorizations");
 
+                    b.Navigation("Sessions");
+
                     b.Navigation("Tokens");
                 });
 
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreAuthorization", b =>
+                {
+                    b.Navigation("Sessions");
+
+                    b.Navigation("Tokens");
+                });
+
+            modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreSession", b =>
                 {
                     b.Navigation("Tokens");
                 });

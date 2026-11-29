@@ -2,6 +2,7 @@ using Headroom.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using OpenIddict.EntityFrameworkCore.Models;
 
 namespace Headroom.Tests.Data;
 
@@ -21,6 +22,46 @@ public sealed class MigrationUpgradeTests
         try
         {
             await Upgrade(options);
+        }
+        finally
+        {
+            await TestSql.DropDatabaseAsync(connectionString);
+        }
+    }
+
+    // OpenIddict 8 turns JSON text lists into text[]. A Connected app and its Connection must keep their values.
+    [Fact]
+    public async Task OpenIddictListsSurviveTheUpgradeToVersion8()
+    {
+        var connectionString = await TestSql.NewDatabaseAsync();
+        var options = new DbContextOptionsBuilder<HeadroomDbContext>().UseNpgsql(connectionString).Options;
+        var ct = TestContext.Current.CancellationToken;
+        try
+        {
+            await using var db = new HeadroomDbContext(options, TimeProvider.System);
+            var migrator = db.GetService<IMigrator>();
+            await migrator.MigrateAsync("20261116152908_EntraIdLogin", ct);
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO "OpenIddictApplications" ("Id", "RedirectUris", "Permissions")
+                VALUES ('app', '["https://claude.ai/api/mcp/auth_callback","https://a.example/cb?x=1,2"]', '[]');
+                INSERT INTO "OpenIddictAuthorizations" ("Id", "ApplicationId", "Scopes") VALUES ('auth', 'app', '["offline_access","headroom:change"]');
+                INSERT INTO "OpenIddictTokens" ("Id", "ApplicationId", "AuthorizationId") VALUES ('token', 'app', 'auth');
+                """, ct);
+
+            await migrator.MigrateAsync(cancellationToken: ct);
+
+            async Task<string[]?> Read(string sql) => (await db.Database.SqlQueryRaw<string?>(sql).ToListAsync(ct)).Single()?.Split('|');
+            Assert.Equal(["https://claude.ai/api/mcp/auth_callback", "https://a.example/cb?x=1,2"],
+                (await Read("""SELECT array_to_string("RedirectUris", '|') AS "Value" FROM "OpenIddictApplications" """))!);
+            Assert.Equal(["offline_access", "headroom:change"],
+                (await Read("""SELECT array_to_string("Scopes", '|') AS "Value" FROM "OpenIddictAuthorizations" """))!);
+            Assert.Null(await Read("""SELECT array_to_string("Requirements", '|') AS "Value" FROM "OpenIddictApplications" """));
+
+            // The OpenIddict 8 model reads the converted rows.
+            var token = await db.Set<OpenIddictEntityFrameworkCoreToken>().Include(t => t.Application).Include(t => t.Authorization).SingleAsync(ct);
+            Assert.Contains("https://claude.ai/api/mcp/auth_callback", token.Application!.RedirectUris!);
+            Assert.Empty(token.Application.Permissions!);
+            Assert.Contains("headroom:change", token.Authorization!.Scopes!);
         }
         finally
         {

@@ -76,8 +76,16 @@ public static class OAuthEndpoints
         principal.SetScopes(scopes);
         principal.SetResources(resources);
         // One Connection per Person and Connected app: approving again reuses it, with the scopes of this approval.
-        var connection = await authorizations.FindAsync(subject, appId, Statuses.Valid, AuthorizationTypes.Permanent, []).FirstOrDefaultAsync();
-        if (connection is null) connection = await authorizations.CreateAsync(principal, subject, appId, AuthorizationTypes.Permanent, scopes);
+        var connection = await authorizations.FindAsync((subject, appId, Statuses.Valid, AuthorizationTypes.Permanent, null)).FirstOrDefaultAsync();
+        if (connection is null)
+        {
+            var created = new OpenIddictAuthorizationDescriptor
+            {
+                ApplicationId = appId, CreationDate = time.GetUtcNow(), Status = Statuses.Valid, Subject = subject, Type = AuthorizationTypes.Permanent,
+            };
+            created.Scopes.UnionWith(scopes);
+            connection = await authorizations.CreateAsync(created);
+        }
         else
         {
             var descriptor = new OpenIddictAuthorizationDescriptor();

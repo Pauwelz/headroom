@@ -35,8 +35,7 @@ public static class ConnectionEndpoints
         return Results.Ok(rows.OrderBy(r => r.CreationDate).Select(r =>
         {
             var owner = owners.GetValueOrDefault(r.Subject ?? "");
-            // Scopes is a JSON array; a scope never holds a quote, so a quoted match is exact.
-            var canChange = r.Scopes?.Contains($"\"{OAuthAuth.ChangeScope}\"") == true;
+            var canChange = r.Scopes?.Contains(OAuthAuth.ChangeScope) == true;
             return new ConnectionResponse(r.Id!, r.App!, owner?.Name ?? "", Utc(r.CreationDate), r.LastUsed is { } used ? Utc(used) : null, canChange);
         }));
     }
