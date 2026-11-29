@@ -1,4 +1,3 @@
-@using System.ComponentModel.DataAnnotations
 @inject PeopleApi Api
 
 <MudDialog>
@@ -10,8 +9,6 @@
                 <MudAlert Severity="Severity.Error">@_error</MudAlert>
             }
             <MudTextField @bind-Value="_name" Label="Name" Required="true" RequiredError="Enter a name." MaxLength="200" Variant="Variant.Outlined" />
-            <MudTextField @bind-Value="_email" Label="Email" Required="true" RequiredError="Enter an email address." MaxLength="254" InputType="InputType.Email"
-                          Variant="Variant.Outlined" Validation="_emailRule" />
             <MudCheckBox @bind-Value="_isPlanner" Label="Planner" />
             <MudText Typo="Typo.subtitle2">First Contract</MudText>
             <DateField @bind-Date="_start" Label="Starts on" Required="true" />
@@ -28,10 +25,9 @@
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
 
-    private string _name = "", _email = "";
+    private string _name = "";
     private string? _error;
     private bool _isPlanner, _busy, _valid;
-    private readonly EmailAddressAttribute _emailRule = new() { ErrorMessage = "Enter a valid email address." };
     private DateTime? _start = DateTime.Today;
     private readonly decimal[] _hours = WeekHours.FullTime.ToArray();
 
@@ -41,7 +37,7 @@
         _busy = true;
         try
         {
-            await Api.AddAsync(new AddPersonRequest(_name, _email, _isPlanner, DateOnly.FromDateTime(_start.Value), WeekHours.From(_hours)));
+            await Api.AddAsync(new AddPersonRequest(_name, _isPlanner, DateOnly.FromDateTime(_start.Value), WeekHours.From(_hours)));
             MudDialog.Close(DialogResult.Ok(true));
         }
         catch (ApiException e) { _error = e.Message; }

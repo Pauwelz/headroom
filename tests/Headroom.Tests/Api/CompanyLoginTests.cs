@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net;
 using Headroom.Data;
 using Microsoft.AspNetCore.Hosting;
@@ -5,6 +6,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Headroom.Tests.Api;
 
@@ -16,10 +18,25 @@ public class CompanyLoginApp : HeadroomApp
 
     public TestClock Time { get; }
 
+    public LogCapture Logs { get; } = new();
+
     public CompanyLoginApp() => Time = new(Start);
 
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(Time));
+        builder.ConfigureServices(services => services.AddSingleton<TimeProvider>(Time).AddSingleton<ILoggerProvider>(Logs));
+}
+
+// Keeps every log message, formatted.
+public sealed class LogCapture : ILoggerProvider, ILogger
+{
+    public ConcurrentQueue<string> Messages { get; } = new();
+
+    public ILogger CreateLogger(string categoryName) => this;
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel logLevel) => true;
+    public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+        Messages.Enqueue(formatter(state, exception));
+    public void Dispose() { }
 }
 
 public class CompanyLoginTests : IClassFixture<CompanyLoginApp>, IAsyncLifetime
@@ -69,11 +86,17 @@ public class CompanyLoginTests : IClassFixture<CompanyLoginApp>, IAsyncLifetime
         return await scope.ServiceProvider.GetRequiredService<HeadroomDbContext>().People.AsNoTracking().SingleAsync(p => p.Email == email);
     }
 
+    private async Task<Person> ReloadAsync(Guid id)
+    {
+        using var scope = _factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<HeadroomDbContext>().People.AsNoTracking().SingleAsync(p => p.Id == id);
+    }
+
     private static string NewEmail() => $"cl-{Guid.NewGuid():N}@example.com";
 
     // The claims of Entra ID: "id" is the object id.
-    private static (string, string)[] Claims(string id, string email, string tenant = HeadroomApp.TenantId) =>
-        [("sub", "entra-" + id), ("tid", tenant), ("oid", id), ("preferred_username", email), ("name", "Test Person")];
+    private static (string, string)[] Claims(string id, string email, string tenant = HeadroomApp.TenantId, string name = "Test Person") =>
+        [("sub", "entra-" + id), ("tid", tenant), ("oid", id), ("preferred_username", email), ("name", name)];
 
     private Task<HttpResponseMessage> LoginAsync(HttpClient client, params (string, string)[] claims) =>
         _app.Provider.LoginAsync(client, "/login/company", claims);
@@ -114,6 +137,54 @@ public class CompanyLoginTests : IClassFixture<CompanyLoginApp>, IAsyncLifetime
 
         Assert.Equal("/", callback.Headers.Location!.OriginalString);
         Assert.Equal(HttpStatusCode.OK, await MeAsync(client));
+    }
+
+    [Fact]
+    public async Task EachLoginTakesTheNameAndEmailFromEntraId()
+    {
+        var person = await AddPersonAsync(NewEmail());
+        await LoginAsync(NewClient(), Claims("id-10", person.Email!, name: "First Name"));
+        Assert.Equal("First Name", (await ReloadAsync(person.Id)).Name);
+
+        var newEmail = NewEmail();
+        var callback = await LoginAsync(NewClient(), Claims("id-10", newEmail, name: new string('n', 250)));
+
+        Assert.Equal("/", callback.Headers.Location!.OriginalString);
+        var updated = await ReloadAsync(person.Id);
+        Assert.Equal((new string('n', 200), newEmail), (updated.Name, updated.Email));
+    }
+
+    [Fact]
+    public async Task AMissingNameAndAnInvalidEmailKeepTheStoredValues()
+    {
+        var email = NewEmail();
+        var person = await AddPersonAsync(email);
+        await LoginAsync(NewClient(), Claims("id-11", email, name: "Kept Name"));
+
+        var client = NewClient();
+        var callback = await LoginAsync(client, ("sub", "s11"), ("tid", HeadroomApp.TenantId), ("oid", "id-11"), ("preferred_username", "not an email"));
+
+        Assert.Equal("/", callback.Headers.Location!.OriginalString);
+        var kept = await ReloadAsync(person.Id);
+        Assert.Equal(("Kept Name", email), (kept.Name, kept.Email));
+    }
+
+    [Fact]
+    public async Task ANewEmailThatAnotherPersonHasKeepsTheOldEmailAndLogsTheIdOnly()
+    {
+        var email = NewEmail();
+        var person = await AddPersonAsync(email);
+        var other = await AddPersonAsync(NewEmail());
+        await LoginAsync(NewClient(), Claims("id-12", email));
+
+        var client = NewClient();
+        var callback = await LoginAsync(client, Claims("id-12", other.Email!.ToUpperInvariant()));
+
+        Assert.Equal("/", callback.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, await MeAsync(client));
+        Assert.Equal(email, (await ReloadAsync(person.Id)).Email);
+        var warning = Assert.Single(_app.Logs.Messages, m => m.Contains(person.Id.ToString()));
+        Assert.DoesNotContain(other.Email, warning, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -124,7 +124,10 @@ Entra ID is the only login. Set it up before the first start.
 Headroom matches a login with a Person who is already in the Instance. It uses the `tid` and `oid` claims of the token.
 The first time, a Person without a stored identifier matches on the `preferred_username` claim, without case.
 Headroom never uses the `email` claim, because a user can change it.
-A Planner must enter the user principal name (UPN) of the person as the email.
+A Planner adds a Person by name only. Each login takes the name from the `name` claim and the email from the `preferred_username` claim.
+A missing or invalid claim keeps the stored value.
+Another Person can already have the new email. Then Headroom keeps the old email and the login succeeds.
+Headroom logs a warning with the Person id.
 Every session lasts 12 hours and does not extend.
 
 ## First run

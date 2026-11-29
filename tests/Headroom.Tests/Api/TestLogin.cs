@@ -27,10 +27,12 @@ public static class TestLogin
         });
 
     // The claims of Entra ID. The object id follows the email, so a Person keeps one identity.
+    // Without a name the claim is left out, so a login keeps the seeded name.
     public static (string, string)[] Claims(string email, string? name = null)
     {
         var oid = new Guid(MD5.HashData(Encoding.UTF8.GetBytes(email.ToLowerInvariant()))).ToString();
-        return [("sub", "entra-" + oid), ("tid", HeadroomApp.TenantId), ("oid", oid), ("preferred_username", email), ("name", name ?? "Test Person")];
+        (string, string)[] claims = [("sub", "entra-" + oid), ("tid", HeadroomApp.TenantId), ("oid", oid), ("preferred_username", email)];
+        return name is null ? claims : [.. claims, ("name", name)];
     }
 
     // The antiforgery token for writes under /api. /api/me returns it in a response header.

@@ -37,7 +37,9 @@ public static class CompanyLoginCallback
             http.Response.Redirect($"/login?companyLogin={CompanyLoginOutcome.Refused}");
             return;
         }
-        await db.SaveChangesAsync(); // keeps the identifier of a first login
+        var log = http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(CompanyLoginCallback));
+        await identity!.UpdatePersonAsync(db, person, log);
+        await db.SaveChangesAsync(); // keeps the identifier of a first login, and the new name and email
         await LoginEndpoints.SignInAsync(http, person);
         http.Response.Redirect(LoginEndpoints.SafeReturnUrl(context.ReturnUri));
     }
@@ -58,10 +60,9 @@ public static class CompanyLoginCallback
         await db.Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock({FirstPlannerLock})");
         if (await db.InstanceSettings.AnyAsync()) return null;
 
-        var name = identity.Name ?? email;
         var person = new Person
         {
-            Name = name.Length > 200 ? name[..200] : name, Email = email, IsPlanner = true,
+            Name = CompanyIdentity.Cut(identity.Name ?? email), Email = email, IsPlanner = true,
             CompanyLoginIssuer = identity.Issuer, CompanyLoginSubject = identity.Subject,
         };
         // The first Planner is the "last changed by" of every record of the first login.

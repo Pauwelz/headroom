@@ -23,15 +23,16 @@ Status values:
 ## Add a Person
 
 1. Select **+ Person**.
-2. Enter the name and email. The email is the login and must be unique.
-   **Add Person** stays disabled until the name, a valid email and the start date are filled in.
+2. Enter the name. You do not enter an email. Headroom takes the email from Microsoft when the Person logs in.
+   **Add Person** stays disabled until the name and the start date are filled in.
 3. Tick **Planner** if the Person must be a Planner.
 4. Enter the first Contract: the start date (default today) and the hours from Monday to Sunday.
    The default is 8 hours, Monday to Friday. Presets: 8 h Monday to Friday, 4 days, half time, 0 h.
 
 ## Details card
 
-- **Edit name or email** changes the name or email.
+- **Edit name** changes the name of an Unlinked Person.
+  A Person who has logged in is linked to Microsoft. Microsoft gives their name and email at each login, so the button is disabled.
 - The Planner checkbox gives or removes the Planner right. Any Planner can do this, also for themselves.
 - The last Planner who can log in cannot lose the flag, get an end date, or be deleted. Make another Person a Planner first.
 - The card shows the hours that apply now.

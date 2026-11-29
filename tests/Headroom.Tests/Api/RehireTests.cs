@@ -93,7 +93,7 @@ public class RehireTests : IClassFixture<ClockedHeadroomApp>, IAsyncLifetime
     public void RehireDefaultsToTheLastContractWithHours()
     {
         var zero = new WeekHours(0, 0, 0, 0, 0, 0, 0);
-        PersonResponse Person(params WeekHours[] hours) => new("person", Guid.NewGuid(), "Zed", null, false, End, PersonStatus.Left, false, 0, new PersonLocks(null, null, null, null),
+        PersonResponse Person(params WeekHours[] hours) => new("person", Guid.NewGuid(), "Zed", null, false, false, End, PersonStatus.Left, false, 0, new PersonLocks(null, null, null, null),
             hours.Select(h => new ContractResponse("contract", Guid.NewGuid(), Guid.Empty, Jan1, null, h, h.Total, null, default)).ToList(), null, default);
 
         Assert.Equal(Half, EmploymentText.DefaultRehireHours(Person(WeekHours.FullTime, Half, zero)));

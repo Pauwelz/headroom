@@ -151,11 +151,11 @@ public class TelemetryTests : IAsyncLifetime
         await using (var mcp = await McpClient.CreateAsync(transport, McpTests.ClientOptions(), cancellationToken: TestContext.Current.CancellationToken))
         {
             await mcp.CallToolAsync("get_me", cancellationToken: TestContext.Current.CancellationToken);
-            // A refused call sends a name and an email as arguments. Neither may reach a span, also on the error path.
+            // A refused call (bad hours) sends a name and an email as arguments. Neither may reach a span, also on the error path.
             var refused = await mcp.CallToolAsync("add_person", new Dictionary<string, object?>
             {
                 ["name"] = Name, ["email"] = Email, ["isPlanner"] = false, ["startDate"] = "2026-03-01",
-                ["hours"] = new Dictionary<string, object?> { ["monday"] = 8 },
+                ["hours"] = new Dictionary<string, object?> { ["monday"] = 25 },
             }, cancellationToken: TestContext.Current.CancellationToken);
             Assert.True(refused.IsError);
         }

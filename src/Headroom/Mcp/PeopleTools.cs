@@ -30,22 +30,22 @@ public sealed class PeopleTools
         return await PeopleEndpoints.ListAsync(db, time);
     }
 
-    [McpServerTool(Name = "add_person", Destructive = false), Description("Add a Person with their first Contract. Returns the Person id and the Contract id." + PlannerRights)]
+    [McpServerTool(Name = "add_person", Destructive = false), Description("Add a Person by name, with their first Contract. The Person has no email until they log in. Returns the Person id and the Contract id." + PlannerRights)]
     public static async Task<string> AddPerson(
-        [Description("Name, 1 to 200 characters")] string name, [Description("Email address")] string email,
+        [Description("Name, 1 to 200 characters")] string name,
         [Description("True when the Person is a Planner")] bool isPlanner,
         [Description("Start date of the first Contract, yyyy-MM-dd")] DateOnly startDate,
         [Description(HoursText)] WeekHours hours, HeadroomDbContext db, IHttpContextAccessor http)
     {
-        var (person, contract, refusal) = await PeopleWrites.AddPersonAsync(db, McpWriteGuard.PlannerId(http), new(name, email, isPlanner, startDate, hours));
+        var (person, contract, refusal) = await PeopleWrites.AddPersonAsync(db, McpWriteGuard.PlannerId(http), new(name, isPlanner, startDate, hours));
         return $"Person added. Person id: {Value((person, refusal)).Id}, Contract id: {contract!.Id}";
     }
 
-    [McpServerTool(Name = "change_person", Destructive = true), Description("Change the name, email and Planner role of a Person." + IdsInListPeople + PlannerRights)]
+    [McpServerTool(Name = "change_person", Destructive = true), Description("Change the name and Planner role of a Person. The name of a linked Person (isLinked in list_people) comes from Entra ID: send it unchanged." + IdsInListPeople + PlannerRights)]
     public static async Task<string> ChangePerson(
-        [Description(PersonIdText)] Guid id, [Description("Name, 1 to 200 characters")] string name, [Description("Email address")] string email,
+        [Description(PersonIdText)] Guid id, [Description("Name, 1 to 200 characters")] string name,
         [Description("True when the Person is a Planner")] bool isPlanner, HeadroomDbContext db, TimeProvider time, IHttpContextAccessor http) =>
-        Done((await PeopleWrites.EditPersonAsync(db, McpWriteGuard.PlannerId(http), id, new(name, email, isPlanner), BrusselsTime.Today(time))).Refusal, "Person changed.");
+        Done((await PeopleWrites.EditPersonAsync(db, McpWriteGuard.PlannerId(http), id, new(name, isPlanner), BrusselsTime.Today(time))).Refusal, "Person changed.");
 
     [McpServerTool(Name = "add_contract", Destructive = false), Description("Add a Contract to a Person from a start date. The hours count from that date. Returns the id of the new Contract." + IdsInListPeople + PlannerRights)]
     public static async Task<string> AddContract(

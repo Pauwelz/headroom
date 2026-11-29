@@ -1,4 +1,5 @@
 using Headroom.Data;
+using Headroom.People;
 using Microsoft.EntityFrameworkCore;
 
 namespace Headroom.Auth;
@@ -23,5 +24,20 @@ public record CompanyIdentity(string Issuer, string Subject, string? Email, stri
         var person = await db.People.FirstOrDefaultAsync(p => p.Email == Email && p.CompanyLoginSubject == null);
         if (person is not null) (person.CompanyLoginIssuer, person.CompanyLoginSubject) = (Issuer, Subject);
         return person;
+    }
+
+    // A Person name has at most 200 characters.
+    public static string Cut(string name) => name.Length > 200 ? name[..200] : name;
+
+    // Entra ID owns the name and email of a linked Person. A missing or invalid claim keeps the stored value.
+    // The caller saves, after it checks that the Person may log in.
+    public async Task UpdatePersonAsync(HeadroomDbContext db, Person person, ILogger log)
+    {
+        if (Name is { } name) person.Name = Cut(name);
+        if (Email is not { } email || !PeopleWrites.IsEmail(email)) return;
+        // The database collation ignores case, so this compare ignores case too.
+        if (await db.People.AnyAsync(p => p.Email == email && p.Id != person.Id))
+            log.LogWarning("Company login kept the old email of Person {PersonId}: another Person has the new email.", person.Id);
+        else person.Email = email;
     }
 }

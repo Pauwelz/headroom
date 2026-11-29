@@ -17,6 +17,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- A Planner adds a Person by name only, in the app, the REST API and the MCP tool `add_person`. Edit and `change_person` no longer set an email. A REST request that sends an email is not refused, and Headroom ignores the email. The name of a linked Person is read only. Each login updates their name and email from Entra ID. See ADR 0022.
+- Until the Entra ID group import (#109) ships, a Person added by name cannot log in. Release this change only together with #109.
 - Headroom uses OpenIddict 8.0 preview 6 (was 7.9.0). The upgrade changes the database: back up before you update. A rollback to an earlier release needs a restore of that backup.
 - Microsoft Entra ID is the only way to log in. The login page has one button, "Log in with Microsoft". Every session lasts 12 hours and does not slide. Headroom refuses a login from another tenant. See ADR 0020.
 - Delete replaces Erase personal details. A Planner can delete a Person at any time. Delete removes the Person with their Contracts, Allocations, Time off, Access tokens and Connections. Headroom sends a deleted Event for each Allocation and Time off, with no name and no email. The dialog shows what goes. Past Utilisation and Project hours drop. "Last changed by" keeps the id and shows "a deleted Person". The daily check deletes a Person 12 months after the end date. See ADR 0019.

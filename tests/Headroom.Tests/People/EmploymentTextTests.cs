@@ -6,7 +6,7 @@ namespace Headroom.Tests.People;
 public class EmploymentTextTests
 {
     private static PersonResponse Person(string status, DateOnly? end = null) =>
-        new("Person", Guid.NewGuid(), "Zed", "zed@example.com", false, end, status, true, 40,
+        new("Person", Guid.NewGuid(), "Zed", "zed@example.com", false, false, end, status, true, 40,
             new PersonLocks(null, null, null, null), [], null, default);
 
     [Fact]
