@@ -12,7 +12,7 @@ public sealed record TimeOffInput(Guid Id, TimeOffTerm Term);
 /// <summary>A Person with all records the Schedule needs. EndDate is the last working day.</summary>
 public sealed record SchedulePersonInput(
     Guid Id, string Name, string Status, DateOnly? EndDate,
-    IReadOnlyList<ContractTerm> Contracts, IReadOnlyList<AllocationInput> Allocations, IReadOnlyList<TimeOffInput> TimeOff, bool HasPhoto = false)
+    IReadOnlyList<ContractTerm> Contracts, IReadOnlyList<AllocationInput> Allocations, IReadOnlyList<TimeOffInput> TimeOff, bool HasPhoto)
 {
     public PersonRecords Records(IPublicHolidays holidays, IReadOnlySet<DateOnly> companyDaysOff) =>
         new(Contracts, holidays, companyDaysOff, TimeOff.Select(t => t.Term).ToList());

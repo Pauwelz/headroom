@@ -22,6 +22,15 @@ public class EntraDirectoryTests
     }
 
     [Fact]
+    public async Task A_throttled_photo_fails_the_member_list()
+    {
+        _graph.Members.Add(new("u1", "Ann", "ann@example.com"));
+        _graph.ThrottlePhotos = true;
+
+        await Assert.ThrowsAsync<HttpRequestException>(() => Directory().MembersAsync("token", "g1", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Members_follow_the_next_link_skip_groups_and_get_photos()
     {
         _graph.Members.AddRange([

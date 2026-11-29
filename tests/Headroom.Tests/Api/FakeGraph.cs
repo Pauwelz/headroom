@@ -15,6 +15,9 @@ public sealed class FakeGraph : HttpMessageHandler
     public List<Member> Members { get; } = [];
     public Dictionary<string, byte[]> Photos { get; } = [];
 
+    // When set, every photo request fails like a throttled Graph.
+    public bool ThrottlePhotos { get; set; }
+
     // Every request, in order. Tests check the bearer token and the headers.
     public List<HttpRequestMessage> Requests { get; } = [];
 
@@ -35,7 +38,7 @@ public sealed class FakeGraph : HttpMessageHandler
         }
         var parts = path.Split('/');
         if (parts is [_, "v1.0", "users", var id, "photos", "64x64", "$value"])
-            return Task.FromResult(Photos.TryGetValue(id, out var bytes)
+            return Task.FromResult(ThrottlePhotos ? new HttpResponseMessage(HttpStatusCode.TooManyRequests) : Photos.TryGetValue(id, out var bytes)
                 ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) { Headers = { ContentType = new("image/jpeg") } } }
                 : new HttpResponseMessage(HttpStatusCode.NotFound));
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest));

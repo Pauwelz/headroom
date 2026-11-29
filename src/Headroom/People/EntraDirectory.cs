@@ -55,12 +55,13 @@ public class EntraDirectory(HttpClient http)
         return members.ToList();
     }
 
-    // Any answer other than success means no photo: a user without a photo gets an error from Graph.
+    // Only 404 means no photo. Any other error stops the import, so throttling never removes a stored photo.
     private async Task<(byte[]?, string?)> PhotoAsync(string token, string userId, CancellationToken ct)
     {
         using var request = Get(token, $"users/{Uri.EscapeDataString(userId)}/photos/64x64/$value");
         using var response = await http.SendAsync(request, ct);
-        if (!response.IsSuccessStatusCode) return (null, null);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return (null, null);
+        response.EnsureSuccessStatusCode();
         return (await response.Content.ReadAsByteArrayAsync(ct), response.Content.Headers.ContentType?.MediaType ?? "image/jpeg");
     }
 

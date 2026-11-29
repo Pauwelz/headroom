@@ -29,7 +29,7 @@ public class UtilisationBuilderTests
 
     private static SchedulePersonInput Person(string name, decimal hours = 8, AllocationInput[]? allocations = null,
         TimeOffInput[]? timeOff = null) =>
-        new(Guid.NewGuid(), name, PersonStatus.Active, null, [Contract(hours)], allocations ?? [], timeOff ?? []);
+        new(Guid.NewGuid(), name, PersonStatus.Active, null, [Contract(hours)], allocations ?? [], timeOff ?? [], false);
 
     private static UtilisationResponse Build(string period, IPublicHolidays? holidays = null,
         IReadOnlyDictionary<DateOnly, string>? companyDays = null, params SchedulePersonInput[] people) =>

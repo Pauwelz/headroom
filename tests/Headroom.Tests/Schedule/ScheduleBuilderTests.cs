@@ -32,7 +32,7 @@ public class ScheduleBuilderTests
 
     private static SchedulePersonInput Person(string name, ContractTerm[]? contracts = null, AllocationInput[]? allocations = null,
         TimeOffInput[]? timeOff = null, DateOnly? end = null) =>
-        new(Guid.NewGuid(), name, PersonStatus.Active, end, contracts ?? [FullTime], allocations ?? [], timeOff ?? []);
+        new(Guid.NewGuid(), name, PersonStatus.Active, end, contracts ?? [FullTime], allocations ?? [], timeOff ?? [], false);
 
     private static ScheduleResponse Build(DateOnly from, DateOnly to, IPublicHolidays? holidays = null,
         IReadOnlyDictionary<DateOnly, string>? companyDays = null, params SchedulePersonInput[] people) =>
