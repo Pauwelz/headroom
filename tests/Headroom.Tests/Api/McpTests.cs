@@ -385,6 +385,98 @@ public class McpTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     }
 
     [Fact]
+    public async Task CreateAllocationInsideAnExistingAllocationReturnsTheIdOfTheRowWithTheRequestedDates()
+    {
+        await using var mcp = await ConnectAsync(secret: WriterSecret);
+        var (ann, project) = await IdsAsync();
+        var outer = IdIn(await WriteAsync(mcp, "create_allocation", new() { ["personId"] = ann, ["projectId"] = project, ["startDate"] = "2026-09-07", ["endDate"] = "2026-09-18", ["percentage"] = 30 }));
+
+        var inner = IdIn(await WriteAsync(mcp, "create_allocation", new() { ["personId"] = ann, ["projectId"] = project, ["startDate"] = "2026-09-09", ["endDate"] = "2026-09-10", ["percentage"] = 60 }));
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
+        var row = await db.Allocations.AsNoTracking().SingleAsync(a => a.Id == inner, TestContext.Current.CancellationToken);
+        Assert.Equal((new DateOnly(2026, 9, 9), new DateOnly(2026, 9, 10), 60), (row.StartDate, row.EndDate, row.Percentage));
+        Assert.Equal(new DateOnly(2026, 9, 8), (await db.Allocations.AsNoTracking().SingleAsync(a => a.Id == outer, TestContext.Current.CancellationToken)).EndDate);
+        await WriteAsync(mcp, "delete_allocation", new() { ["id"] = inner });
+        await db.Allocations.Where(a => a.PersonId == ann && a.StartDate >= new DateOnly(2026, 9, 7) && a.StartDate <= new DateOnly(2026, 9, 18))
+            .ExecuteDeleteAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task SplitAllocationReturnsTheIdOfTheSecondPart()
+    {
+        await using var mcp = await ConnectAsync(secret: WriterSecret);
+        var (ann, project) = await IdsAsync();
+        var first = IdIn(await WriteAsync(mcp, "create_allocation", new() { ["personId"] = ann, ["projectId"] = project, ["startDate"] = "2026-09-21", ["endDate"] = "2026-09-25", ["percentage"] = 30 }));
+
+        var second = IdIn(await WriteAsync(mcp, "split_allocation", new() { ["id"] = first, ["date"] = "2026-09-23" }));
+
+        using var scope = _factory.Services.CreateScope();
+        var row = await scope.ServiceProvider.GetRequiredService<HeadroomDbContext>().Allocations.AsNoTracking().SingleAsync(a => a.Id == second, TestContext.Current.CancellationToken);
+        Assert.Equal((new DateOnly(2026, 9, 23), new DateOnly(2026, 9, 25)), (row.StartDate, row.EndDate));
+        await WriteAsync(mcp, "delete_allocation", new() { ["id"] = second });
+        await WriteAsync(mcp, "delete_allocation", new() { ["id"] = first });
+    }
+
+    [Fact]
+    public async Task AddTimeOffReturnsTheMergedDatesAndAnIdThatWorks()
+    {
+        await using var mcp = await ConnectAsync(secret: WriterSecret);
+        var (ann, _) = await IdsAsync();
+        var range = new Dictionary<string, object?> { ["from"] = "2026-10-05", ["to"] = "2026-10-09", ["person"] = "ann" };
+        await WriteAsync(mcp, "add_time_off", new() { ["personId"] = ann, ["startDate"] = "2026-10-05", ["startPart"] = "morning", ["endDate"] = "2026-10-06", ["endPart"] = "afternoon" });
+
+        var text = await WriteAsync(mcp, "add_time_off", new() { ["personId"] = ann, ["startDate"] = "2026-10-07", ["startPart"] = "morning", ["endDate"] = "2026-10-07", ["endPart"] = "morning" });
+
+        Assert.Contains("2026-10-05 morning to 2026-10-07 morning", text);
+        await WriteAsync(mcp, "delete_time_off", new() { ["id"] = IdIn(text) });
+        Assert.Empty(TimeOffIds(await CallAsync(mcp, "get_schedule", range)));
+    }
+
+    [Fact]
+    public async Task AddPersonReturnsThePersonIdAndTheContractIdAndAddContractReturnsItsId()
+    {
+        await using var mcp = await ConnectAsync(secret: WriterSecret);
+
+        var text = await WriteAsync(mcp, "add_person", NewPerson("mcp-ids@example.com"));
+        var (person, contract) = (IdIn(text, "Person id"), IdIn(text, "Contract id"));
+        await WriteAsync(mcp, "change_contract", new() { ["personId"] = person, ["contractId"] = contract, ["startDate"] = "2026-03-02", ["hours"] = FullWeek });
+        var second = IdIn(await WriteAsync(mcp, "add_contract", new() { ["personId"] = person, ["startDate"] = "2026-06-01", ["hours"] = FullWeek }));
+        await WriteAsync(mcp, "delete_contract", new() { ["personId"] = person, ["contractId"] = second });
+
+        var only = (await PersonAsync(mcp, "mcp-ids@example.com")).GetProperty("contracts").EnumerateArray().Single();
+        Assert.Equal((contract, "2026-03-02"), (only.GetProperty("id").GetGuid(), only.GetProperty("startDate").GetString()));
+    }
+
+    [Fact]
+    public async Task CreateClientAndCreateProjectReturnIdsThatWork()
+    {
+        await using var mcp = await ConnectAsync(secret: WriterSecret);
+        try
+        {
+            var client = IdIn(await WriteAsync(mcp, "create_client", new() { ["name"] = "Ids-mcp" }));
+            var project = IdIn(await WriteAsync(mcp, "create_project", new() { ["clientId"] = client, ["name"] = "Ids project", ["status"] = "tentative" }));
+            await WriteAsync(mcp, "change_project", new() { ["id"] = project, ["name"] = "Ids project", ["clientId"] = client, ["status"] = "confirmed" });
+
+            Assert.Equal(project, await ProjectIdAsync(mcp, "Ids project"));
+            Assert.Equal(client, await ClientIdAsync(mcp, "Ids-mcp"));
+        }
+        finally { await RemoveClientsAsync("Ids-mcp"); }
+    }
+
+    [Fact]
+    public async Task AddCompanyDayOffReturnsAnIdThatWorks()
+    {
+        await using var mcp = await ConnectAsync(secret: WriterSecret);
+
+        var id = IdIn(await WriteAsync(mcp, "add_company_day_off", new() { ["date"] = "2033-05-03", ["name"] = "Ids day" }));
+        await WriteAsync(mcp, "delete_company_day_off", new() { ["id"] = id });
+
+        Assert.DoesNotContain((await CallAsync(mcp, "list_company_days_off", new() { ["year"] = 2033 })).EnumerateArray(), d => d.TryGetProperty("id", out var x) && x.GetGuid() == id);
+    }
+
+    [Fact]
     public async Task SplitAllocationNeedsCanChangeAndAPlanner()
     {
         await using var readOnly = await ConnectAsync();
@@ -857,11 +949,17 @@ public class McpTests : IClassFixture<HeadroomApp>, IAsyncLifetime
         .SelectMany(p => p.GetProperty("projects").EnumerateArray()).SelectMany(p => p.GetProperty("allocations").EnumerateArray())
         .Select(a => a.GetProperty("id").GetGuid()).ToList();
 
-    private static async Task WriteAsync(McpClient mcp, string tool, Dictionary<string, object?> args)
+    private static async Task<string> WriteAsync(McpClient mcp, string tool, Dictionary<string, object?> args)
     {
         var result = await mcp.CallToolAsync(tool, args);
-        Assert.True(result.IsError != true, string.Join(" ", result.Content.OfType<TextContentBlock>().Select(c => c.Text)));
+        var text = string.Join(" ", result.Content.OfType<TextContentBlock>().Select(c => c.Text));
+        Assert.True(result.IsError != true, text);
+        return text;
     }
+
+    // The id after the label in the text of a write tool, for example "Client created. Id: <guid>".
+    private static Guid IdIn(string text, string label = "Id") =>
+        Guid.Parse(System.Text.RegularExpressions.Regex.Match(text, $@"\b{label}: ([0-9a-f-]{{36}})").Groups[1].Value);
 
     private static async Task<string> ErrorAsync(McpClient mcp, string tool, Dictionary<string, object?> args)
     {

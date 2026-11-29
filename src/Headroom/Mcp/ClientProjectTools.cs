@@ -30,19 +30,19 @@ public sealed class ClientProjectTools
     [McpServerTool(Name = "list_clients", ReadOnly = true), Description("The Clients with their Projects. Gives the Client ids and Project ids that the Client and Project tools need.")]
     public static Task<List<ClientResponse>> ListClients(HeadroomDbContext db) => ProjectEndpoints.ListClientsAsync(db);
 
-    [McpServerTool(Name = "create_client", Destructive = false), Description("Create a Client." + PlannerRights)]
+    [McpServerTool(Name = "create_client", Destructive = false), Description("Create a Client. Returns the id of the new Client." + PlannerRights)]
     public static async Task<string> CreateClient([Description(ClientName)] string name, HeadroomDbContext db, IHttpContextAccessor http) =>
-        Done((await ClientWrites.CreateAsync(db, McpWriteGuard.PlannerId(http), new(name))).Refusal, "Client created.");
+        Created("Client created.", Value(await ClientWrites.CreateAsync(db, McpWriteGuard.PlannerId(http), new(name))).Id);
 
     [McpServerTool(Name = "rename_client", Destructive = true), Description("Rename a Client. The Client id is in list_clients." + PlannerRights)]
     public static async Task<string> RenameClient([Description("Id of the Client")] Guid id, [Description(ClientName)] string name, HeadroomDbContext db, IHttpContextAccessor http) =>
         Done((await ClientWrites.RenameAsync(db, McpWriteGuard.PlannerId(http), id, new(name))).Refusal, "Client renamed.");
 
-    [McpServerTool(Name = "create_project", Destructive = false), Description("Create a Project for a Client. A new Project is Tentative or Confirmed. The Client id is in list_clients." + PlannerRights)]
+    [McpServerTool(Name = "create_project", Destructive = false), Description("Create a Project for a Client. A new Project is Tentative or Confirmed. The Client id is in list_clients. Returns the id of the new Project." + PlannerRights)]
     public static async Task<string> CreateProject(
         [Description("Id of the Client")] Guid clientId, [Description("Name of the Project, unique for the Client")] string name,
         [Description("\"tentative\" or \"confirmed\"")] string status, HeadroomDbContext db, IHttpContextAccessor http) =>
-        Done((await ProjectWrites.CreateAsync(db, McpWriteGuard.PlannerId(http), clientId, new(name, status))).Refusal, "Project created.");
+        Created("Project created.", Value(await ProjectWrites.CreateAsync(db, McpWriteGuard.PlannerId(http), clientId, new(name, status))).Id);
 
     [McpServerTool(Name = "change_project", Destructive = true), Description("Change the name, Client and status of a Project. Give all three. The Project id is in list_projects. An Archived Project cannot become Tentative." + PlannerRights)]
     public static async Task<string> ChangeProject(

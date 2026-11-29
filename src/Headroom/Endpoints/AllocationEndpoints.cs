@@ -19,13 +19,13 @@ public static class AllocationEndpoints
     }
 
     private static async Task<IResult> Create(CreateAllocationRequest request, HeadroomDbContext db, HttpContext http) =>
-        Result(await AllocationWrites.CreateAsync(db, http.User.PersonId(), request));
+        Result((await AllocationWrites.CreateAsync(db, http.User.PersonId(), request)).Refusal);
 
     private static async Task<IResult> Update(Guid id, UpdateAllocationRequest request, HeadroomDbContext db, HttpContext http) =>
         Result(await AllocationWrites.UpdateAsync(db, http.User.PersonId(), id, request));
 
     private static async Task<IResult> Split(Guid id, SplitAllocationRequest request, HeadroomDbContext db, HttpContext http) =>
-        Result(await AllocationWrites.SplitAsync(db, http.User.PersonId(), id, request));
+        Result((await AllocationWrites.SplitAsync(db, http.User.PersonId(), id, request)).Refusal);
 
     private static async Task<IResult> Delete(Guid id, HeadroomDbContext db) => Result(await AllocationWrites.DeleteAsync(db, id));
 
