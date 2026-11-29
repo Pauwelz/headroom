@@ -31,9 +31,9 @@ public sealed class CompanyDayOffTools
         return Value(await SettingsEndpoints.ListYearAsync(year, db, holidays));
     }
 
-    [McpServerTool(Name = "add_company_day_off", Destructive = false), Description("Add a Company day off. The Capacity of every Person is zero on that date. Only one Company day off per date." + CompanyDayOffRights)]
+    [McpServerTool(Name = "add_company_day_off", Destructive = false), Description("Add a Company day off. The Capacity of every Person is zero on that date. Only one Company day off per date. Returns the id of the new Company day off." + CompanyDayOffRights)]
     public static async Task<string> AddCompanyDayOff([Description(CompanyDayOffDate)] DateOnly date, [Description(CompanyDayOffName)] string name, HeadroomDbContext db, IHttpContextAccessor http) =>
-        Done((await CompanyDaysOffWrites.AddAsync(db, McpWriteGuard.PlannerId(http), new(date, name))).Refusal, "Company day off added.");
+        Created("Company day off added.", Value(await CompanyDaysOffWrites.AddAsync(db, McpWriteGuard.PlannerId(http), new(date, name))).Id!.Value);
 
     [McpServerTool(Name = "change_company_day_off", Destructive = true), Description("Change the date and name of a Company day off. The id is in list_company_days_off." + CompanyDayOffRights)]
     public static async Task<string> ChangeCompanyDayOff([Description(CompanyDayOffId)] Guid id, [Description(CompanyDayOffDate)] DateOnly date, [Description(CompanyDayOffName)] string name, HeadroomDbContext db, IHttpContextAccessor http) =>
