@@ -21,3 +21,7 @@ Instances run on Azure, and companies that use Headroom use Microsoft Entra ID. 
 - The Login code table, the Passkey table and the SMTP columns stay unused for one release, by the expand and contract rule in `docs/migrations.md`. A later release drops them. The migration deletes all open sessions, so every Person logs in again with Entra ID.
 - Access tokens and OpenIddict stay for now. They do not depend on the login. A follow-up decides whether `/mcp` accepts Entra ID bearer tokens. Claude connectors against Entra ID are unproven.
 - This supersedes [ADR 0015](0015-passkeys-sit-beside-the-login-code-with-fido2netlib.md) and [ADR 0018](0018-company-login-uses-openid-connect-without-provisioning.md). It replaces the Email server part of [ADR 0017](0017-planners-configure-the-instance-in-the-app.md).
+
+## Update
+
+[ADR 0022](0022-people-come-from-an-entra-id-group.md) replaces the rule that a Planner types the email of a Person. A Person with an email from Entra ID now comes from an import.
