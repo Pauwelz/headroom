@@ -8,7 +8,9 @@
         <MudStack Row="true" AlignItems="AlignItems.Center">
             <MudText Typo="Typo.h6">Details</MudText>
             <MudSpacer />
-            <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="EditAsync">Edit name or email</MudButton>
+            <ReasonTooltip Reason="@NameLockReason">
+                <MudButton Size="Size.Small" Variant="Variant.Outlined" Disabled="@(NameLockReason is not null)" OnClick="EditAsync">Edit name</MudButton>
+            </ReasonTooltip>
         </MudStack>
         <MudText Typo="Typo.body1" Class="mt-2">@Person.Name</MudText>
         <MudText Typo="Typo.body2">@(Person.Email ?? "No email")</MudText>
@@ -63,16 +65,17 @@
     [Parameter] public EventCallback Changed { get; set; }
 
     private string? PlannerLockReason => Person.Locks.PlannerFlag;
+    private string? NameLockReason => Person.IsLinked ? "The name comes from Entra ID. It changes at the next login." : null;
 
     private async Task EditAsync()
     {
-        var dialog = await Dialogs.ShowAsync<EditPersonDialog>("Edit name or email",
+        var dialog = await Dialogs.ShowAsync<EditPersonDialog>("Edit name",
             new DialogParameters<EditPersonDialog> { { x => x.Person, Person } });
         if (!(await dialog.Result)!.Canceled) await Changed.InvokeAsync();
     }
 
     private Task SetPlannerAsync(bool isPlanner) =>
-        TryAsync(() => Api.EditAsync(Person.Id, new EditPersonRequest(Person.Name, Person.Email ?? "", isPlanner)));
+        TryAsync(() => Api.EditAsync(Person.Id, new EditPersonRequest(Person.Name, isPlanner)));
 
     private async Task ContractAsync(ContractResponse? contract)
     {

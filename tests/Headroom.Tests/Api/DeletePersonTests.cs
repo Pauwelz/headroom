@@ -101,16 +101,15 @@ public class DeletePersonTests : IClassFixture<ClockedHeadroomApp>, IAsyncLifeti
     }
 
     [Fact]
-    public async Task TheEmailOfADeletedPersonIsFreeForANewPerson()
+    public async Task APersonAddedWithoutEmailCanBeDeletedWithAllocationsAndTimeOff()
     {
-        var zed = await Leaver(new(2026, 11, 1));
-        var email = await Run(db => db.People.Single(p => p.Id == zed).Email!);
-        await Delete(zed);
-
         var added = await Send(HttpMethod.Post, "/api/people", JsonContent.Create(
-            new AddPersonRequest("New Zed", email, false, Jan1, new WeekHours(8, 0, 0, 0, 0, 0, 0))));
+            new AddPersonRequest("New Zed", false, Jan1, new WeekHours(8, 0, 0, 0, 0, 0, 0))));
+        var zed = (await added.Content.ReadFromJsonAsync<PersonResponse>(TestContext.Current.CancellationToken))!.Id;
+        await AddAllocationAndTimeOff(zed);
 
-        Assert.Equal(HttpStatusCode.Created, added.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Delete(zed)).StatusCode);
+        Assert.Equal(0, await Run(db => db.People.Count(p => p.Id == zed)));
     }
 
     [Fact]

@@ -94,7 +94,7 @@ public static class PeopleEndpoints
         var now = rows.LastOrDefault(c => c.StartDate <= today);
         var status = PersonStatus.Of(p.EndDate, rows.FirstOrDefault()?.StartDate, today);
         var locks = PersonLockRules.Of(p, await LastPlanner.IsAsync(db, p, today), today);
-        return new PersonResponse("Person", p.Id, p.Name, p.Email, p.IsPlanner, p.EndDate, status,
+        return new PersonResponse("Person", p.Id, p.Name, p.Email, p.IsLinked, p.IsPlanner, p.EndDate, status,
             p.CanLogIn(today), now?.HoursPerWeek ?? 0, locks, rows, p.LastChangedBy, p.DateModified);
     }
 }

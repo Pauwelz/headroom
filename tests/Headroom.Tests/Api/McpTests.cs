@@ -439,13 +439,13 @@ public class McpTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     {
         await using var mcp = await ConnectAsync(secret: WriterSecret);
 
-        var text = await WriteAsync(mcp, "add_person", NewPerson("mcp-ids@example.com"));
+        var text = await WriteAsync(mcp, "add_person", NewPerson("Mcp Ids"));
         var (person, contract) = (IdIn(text, "Person id"), IdIn(text, "Contract id"));
         await WriteAsync(mcp, "change_contract", new() { ["personId"] = person, ["contractId"] = contract, ["startDate"] = "2026-03-02", ["hours"] = FullWeek });
         var second = IdIn(await WriteAsync(mcp, "add_contract", new() { ["personId"] = person, ["startDate"] = "2026-06-01", ["hours"] = FullWeek }));
         await WriteAsync(mcp, "delete_contract", new() { ["personId"] = person, ["contractId"] = second });
 
-        var only = (await PersonAsync(mcp, "mcp-ids@example.com")).GetProperty("contracts").EnumerateArray().Single();
+        var only = (await PersonAsync(mcp, "Mcp Ids")).GetProperty("contracts").EnumerateArray().Single();
         Assert.Equal((contract, "2026-03-02"), (only.GetProperty("id").GetGuid(), only.GetProperty("startDate").GetString()));
     }
 
@@ -830,20 +830,20 @@ public class McpTests : IClassFixture<HeadroomApp>, IAsyncLifetime
 
     private static readonly object FullWeek = new Dictionary<string, object?> { ["monday"] = 8, ["tuesday"] = 8, ["wednesday"] = 8, ["thursday"] = 8, ["friday"] = 0, ["saturday"] = 0, ["sunday"] = 0 };
 
-    private static Dictionary<string, object?> NewPerson(string email, object? hours = null) =>
-        new() { ["name"] = "Eva", ["email"] = email, ["isPlanner"] = false, ["startDate"] = "2026-03-01", ["hours"] = hours ?? FullWeek };
+    private static Dictionary<string, object?> NewPerson(string name, object? hours = null) =>
+        new() { ["name"] = name, ["isPlanner"] = false, ["startDate"] = "2026-03-01", ["hours"] = hours ?? FullWeek };
 
-    private static async Task<JsonElement> PersonAsync(McpClient mcp, string email) =>
-        (await CallAsync(mcp, "list_people", [])).EnumerateArray().Single(x => x.TryGetProperty("email", out var e) && e.GetString() == email);
+    private static async Task<JsonElement> PersonAsync(McpClient mcp, string name) =>
+        (await CallAsync(mcp, "list_people", [])).EnumerateArray().Single(x => x.GetProperty("name").GetString() == name);
 
     [Fact]
     public async Task APlannerAddsAPersonWithAFirstContractAndTheChangeNamesThePlanner()
     {
         await using var mcp = await ConnectAsync(secret: WriterSecret);
 
-        await WriteAsync(mcp, "add_person", NewPerson("mcp-eva@example.com"));
+        await WriteAsync(mcp, "add_person", NewPerson("Mcp Eva"));
 
-        var eva = await PersonAsync(mcp, "mcp-eva@example.com");
+        var eva = await PersonAsync(mcp, "Mcp Eva");
         var contract = eva.GetProperty("contracts").EnumerateArray().Single();
         Assert.Equal("2026-03-01", contract.GetProperty("startDate").GetString());
         Assert.Equal(32m, contract.GetProperty("hoursPerWeek").GetDecimal());
@@ -852,52 +852,70 @@ public class McpTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task AddPersonRefusesABadEmailADuplicateEmailAndBadHoursWithTheRestMessage()
+    public async Task AddPersonAddsTwoPeopleWithoutEmailAndRefusesBadHoursWithTheRestMessage()
     {
         await using var mcp = await ConnectAsync(secret: WriterSecret);
 
-        Assert.Contains("Enter a valid email address.", await ErrorAsync(mcp, "add_person", NewPerson("nope")));
-        Assert.Contains("Another Person already has this email.", await ErrorAsync(mcp, "add_person", NewPerson("mcp-bob@example.com")));
+        await WriteAsync(mcp, "add_person", NewPerson("Mcp One"));
+        await WriteAsync(mcp, "add_person", NewPerson("Mcp Two"));
+
+        foreach (var name in new[] { "Mcp One", "Mcp Two" })
+            Assert.False((await PersonAsync(mcp, name)).TryGetProperty("email", out var email) && email.ValueKind != JsonValueKind.Null);
         var bad = new Dictionary<string, object?> { ["monday"] = 24.1, ["tuesday"] = 0, ["wednesday"] = 0, ["thursday"] = 0, ["friday"] = 0, ["saturday"] = 0, ["sunday"] = 0 };
-        Assert.Contains("Hours are 0 to 24 per day", await ErrorAsync(mcp, "add_person", NewPerson("mcp-bad@example.com", bad)));
+        Assert.Contains("Hours are 0 to 24 per day", await ErrorAsync(mcp, "add_person", NewPerson("Mcp Bad", bad)));
     }
 
     [Fact]
-    public async Task ChangePersonChangesNameEmailAndRoleAndRefusesTheLastPlanner()
+    public async Task ChangePersonChangesNameAndRoleAndRefusesTheLastPlanner()
     {
         await using var mcp = await ConnectAsync(secret: WriterSecret);
-        await WriteAsync(mcp, "add_person", NewPerson("mcp-chg@example.com"));
-        var id = (await PersonAsync(mcp, "mcp-chg@example.com")).GetProperty("id").GetGuid();
+        var id = IdIn(await WriteAsync(mcp, "add_person", NewPerson("Mcp Chg")), "Person id");
 
-        await WriteAsync(mcp, "change_person", new() { ["id"] = id, ["name"] = "Eva Two", ["email"] = "mcp-chg2@example.com", ["isPlanner"] = true });
-        var changed = await PersonAsync(mcp, "mcp-chg2@example.com");
+        await WriteAsync(mcp, "change_person", new() { ["id"] = id, ["name"] = "Eva Two", ["isPlanner"] = true });
+        var changed = await PersonAsync(mcp, "Eva Two");
 
-        Assert.Equal("Eva Two", changed.GetProperty("name").GetString());
         Assert.True(changed.GetProperty("isPlanner").GetBoolean());
         // Eva is a second Planner now and can lose the flag again. Ann is the last Planner then.
-        await WriteAsync(mcp, "change_person", new() { ["id"] = id, ["name"] = "Eva Two", ["email"] = "mcp-chg2@example.com", ["isPlanner"] = false });
+        await WriteAsync(mcp, "change_person", new() { ["id"] = id, ["name"] = "Eva Two", ["isPlanner"] = false });
         var (ann, _) = await IdsAsync();
-        Assert.Contains("last Planner", await ErrorAsync(mcp, "change_person", new() { ["id"] = ann, ["name"] = "Ann Planner", ["email"] = "mcp-ann@example.com", ["isPlanner"] = false }));
+        Assert.Contains("last Planner", await ErrorAsync(mcp, "change_person", new() { ["id"] = ann, ["name"] = "Ann Planner", ["isPlanner"] = false }));
+    }
+
+    [Fact]
+    public async Task ChangePersonRefusesANewNameForALinkedPersonButChangesTheRole()
+    {
+        await using var mcp = await ConnectAsync(secret: WriterSecret);
+        var id = IdIn(await WriteAsync(mcp, "add_person", NewPerson("Mcp Linked")), "Person id");
+        using (var scope = _factory.Services.CreateScope())
+            await scope.ServiceProvider.GetRequiredService<HeadroomDbContext>().People.Where(p => p.Id == id).ExecuteUpdateAsync(s => s
+                .SetProperty(p => p.CompanyLoginIssuer, HeadroomApp.TenantId).SetProperty(p => p.CompanyLoginSubject, "mcp-linked"), TestContext.Current.CancellationToken);
+
+        Assert.Contains("comes from Entra ID", await ErrorAsync(mcp, "change_person", new() { ["id"] = id, ["name"] = "Other", ["isPlanner"] = false }));
+        await WriteAsync(mcp, "change_person", new() { ["id"] = id, ["name"] = "Mcp Linked", ["isPlanner"] = true });
+
+        var linked = await PersonAsync(mcp, "Mcp Linked");
+        Assert.True(linked.GetProperty("isPlanner").GetBoolean());
+        Assert.True(linked.GetProperty("isLinked").GetBoolean());
     }
 
     [Fact]
     public async Task ContractToolsAddChangeAndDeleteAndRefuseTheLastContractAndADuplicateStartDate()
     {
         await using var mcp = await ConnectAsync(secret: WriterSecret);
-        await WriteAsync(mcp, "add_person", NewPerson("mcp-con@example.com"));
-        var eva = await PersonAsync(mcp, "mcp-con@example.com");
+        await WriteAsync(mcp, "add_person", NewPerson("Mcp Con"));
+        var eva = await PersonAsync(mcp, "Mcp Con");
         var person = eva.GetProperty("id").GetGuid();
         var first = eva.GetProperty("contracts")[0].GetProperty("id").GetGuid();
         Assert.Contains("at least one Contract", await ErrorAsync(mcp, "delete_contract", new() { ["personId"] = person, ["contractId"] = first }));
 
         await WriteAsync(mcp, "add_contract", new() { ["personId"] = person, ["startDate"] = "2026-06-01", ["hours"] = FullWeek });
         Assert.Contains("already has a Contract", await ErrorAsync(mcp, "add_contract", new() { ["personId"] = person, ["startDate"] = "2026-06-01", ["hours"] = FullWeek }));
-        var second = (await PersonAsync(mcp, "mcp-con@example.com")).GetProperty("contracts")[1].GetProperty("id").GetGuid();
+        var second = (await PersonAsync(mcp, "Mcp Con")).GetProperty("contracts")[1].GetProperty("id").GetGuid();
         await WriteAsync(mcp, "change_contract", new() { ["personId"] = person, ["contractId"] = second, ["startDate"] = "2026-07-01", ["hours"] = FullWeek });
-        Assert.Equal("2026-07-01", (await PersonAsync(mcp, "mcp-con@example.com")).GetProperty("contracts")[1].GetProperty("startDate").GetString());
+        Assert.Equal("2026-07-01", (await PersonAsync(mcp, "Mcp Con")).GetProperty("contracts")[1].GetProperty("startDate").GetString());
         await WriteAsync(mcp, "delete_contract", new() { ["personId"] = person, ["contractId"] = second });
 
-        Assert.Single((await PersonAsync(mcp, "mcp-con@example.com")).GetProperty("contracts").EnumerateArray());
+        Assert.Single((await PersonAsync(mcp, "Mcp Con")).GetProperty("contracts").EnumerateArray());
     }
 
     [Fact]
@@ -906,8 +924,8 @@ public class McpTests : IClassFixture<HeadroomApp>, IAsyncLifetime
         var id = Guid.NewGuid();
         var calls = new Dictionary<string, Dictionary<string, object?>>
         {
-            ["add_person"] = NewPerson("mcp-no@example.com"),
-            ["change_person"] = new() { ["id"] = id, ["name"] = "X", ["email"] = "x@example.com", ["isPlanner"] = false },
+            ["add_person"] = NewPerson("Mcp No"),
+            ["change_person"] = new() { ["id"] = id, ["name"] = "X", ["isPlanner"] = false },
             ["add_contract"] = new() { ["personId"] = id, ["startDate"] = "2026-06-01", ["hours"] = FullWeek },
             ["change_contract"] = new() { ["personId"] = id, ["contractId"] = id, ["startDate"] = "2026-06-01", ["hours"] = FullWeek },
             ["delete_contract"] = new() { ["personId"] = id, ["contractId"] = id },

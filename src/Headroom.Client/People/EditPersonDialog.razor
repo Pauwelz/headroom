@@ -8,8 +8,6 @@
                 <MudAlert Severity="Severity.Error">@_error</MudAlert>
             }
             <MudTextField @bind-Value="_name" Label="Name" Required="true" MaxLength="200" Variant="Variant.Outlined" />
-            <MudTextField @bind-Value="_email" Label="Email" Required="true" MaxLength="254" InputType="InputType.Email"
-                          Variant="Variant.Outlined" />
         </MudStack>
     </DialogContent>
     <DialogActions>
@@ -22,18 +20,18 @@
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter, EditorRequired] public PersonResponse Person { get; set; } = default!;
 
-    private string _name = "", _email = "";
+    private string _name = "";
     private string? _error;
     private bool _busy;
 
-    protected override void OnInitialized() => (_name, _email) = (Person.Name, Person.Email ?? "");
+    protected override void OnInitialized() => _name = Person.Name;
 
     private async Task SaveAsync()
     {
         _busy = true;
         try
         {
-            await Api.EditAsync(Person.Id, new EditPersonRequest(_name, _email, Person.IsPlanner));
+            await Api.EditAsync(Person.Id, new EditPersonRequest(_name, Person.IsPlanner));
             MudDialog.Close(DialogResult.Ok(true));
         }
         catch (ApiException e) { _error = e.Message; }

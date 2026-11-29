@@ -11,23 +11,20 @@ namespace Headroom.People;
 public static class PeopleWrites
 {
     private const string HoursMessage = "Hours are 0 to 24 per day, in steps of 0.25 hour.";
-    private const string EmailMessage = "Enter a valid email address.";
-    private const string EmailTakenMessage = "Another Person already has this email.";
+    private const string LinkedNameMessage = "The name of this Person comes from Entra ID. It changes at their next login.";
 
     // REST sends an empty 404 body. MCP sends this text.
     private static readonly Refusal PersonNotFound = new(404, "The Person does not exist.");
     private static readonly Refusal ContractNotFound = new(404, "The Contract does not exist.");
 
+    // A new Person has no email. Entra ID gives it at the login.
     public static async Task<(Person? Person, Contract? Contract, Refusal? Refusal)> AddPersonAsync(HeadroomDbContext db, Guid? by, AddPersonRequest request)
     {
         var name = request.Name?.Trim() ?? "";
-        var email = request.Email?.Trim() ?? "";
         if (name.Length is 0 or > 200) return (null, null, new(400, ApiProblem.NameDetail));
-        if (!IsEmail(email)) return (null, null, new(400, EmailMessage));
         if (request.Hours is not { IsValid: true }) return (null, null, new(400, HoursMessage));
-        if (await EmailTaken(db, email, null)) return (null, null, new(409, EmailTakenMessage));
 
-        var person = new Person { Name = name, Email = email, IsPlanner = request.IsPlanner, LastChangedBy = by };
+        var person = new Person { Name = name, IsPlanner = request.IsPlanner, LastChangedBy = by };
         var contract = NewContract(person.Id, request.StartDate, request.Hours, by);
         db.People.Add(person);
         db.Contracts.Add(contract);
@@ -35,18 +32,16 @@ public static class PeopleWrites
         return (person, contract, null);
     }
 
+    // The email never changes here. A login sets it, and so does the name of a linked Person.
     public static async Task<(Person? Person, Refusal? Refusal)> EditPersonAsync(HeadroomDbContext db, Guid? by, Guid id, EditPersonRequest request, DateOnly today)
     {
         if (await db.People.FindAsync(id) is not { } person) return (null, PersonNotFound);
         var name = request.Name?.Trim() ?? "";
-        var email = request.Email?.Trim() ?? "";
         if (name.Length is 0 or > 200) return (null, new(400, ApiProblem.NameDetail));
-        if (!IsEmail(email)) return (null, new(400, EmailMessage));
-        if (await EmailTaken(db, email, id)) return (null, new(409, EmailTakenMessage));
+        if (person.IsLinked && name != person.Name) return (null, new(409, LinkedNameMessage));
         if (!request.IsPlanner && await LastPlanner.IsAsync(db, person, today)) return (null, new(409, LastPlanner.Message));
 
         person.Name = name;
-        person.Email = email;
         person.IsPlanner = request.IsPlanner;
         person.LastChangedBy = by;
         await db.SaveChangesAsync();
@@ -109,12 +104,8 @@ public static class PeopleWrites
         c.HoursSunday = h.Sunday;
     }
 
-    // The database collation ignores case, so this compare ignores case too.
     internal static bool IsEmail(string email) =>
         email.Length <= 254 && MailAddress.TryCreate(email, out var parsed) && parsed.Address == email;
-
-    private static Task<bool> EmailTaken(HeadroomDbContext db, string email, Guid? exceptId) =>
-        db.People.AnyAsync(p => p.Email == email && p.Id != exceptId);
 
     private static async Task<Refusal?> ContractRefusal(HeadroomDbContext db, Person person, Guid? contractId, ContractRequest request)
     {

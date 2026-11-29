@@ -65,7 +65,7 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     [Fact]
     public async Task AddingAPersonCreatesTheFirstContractAndShowsInTheList()
     {
-        var created = await Add("New One", "new.one@example.com");
+        var created = await Add("New One");
 
         var person = (await List()).Single(p => p.Id == created.Id);
         Assert.Equal(PersonStatus.Active, person.Status);
@@ -76,14 +76,15 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task AnEmailIsUniqueWithoutCase()
+    public async Task TwoPeopleWithoutEmailCanBeAddedAndAnEmailInTheRequestIsIgnored()
     {
-        await Add("Dup One", "dup@example.com");
+        var first = await Add("No Mail One");
+        var response = await Send(_planner, HttpMethod.Post, "/api/people", Raw(
+            """{"name":"No Mail Two","email":"ignored@example.com","isPlanner":false,"startDate":"2026-01-01","hours":{"monday":8,"tuesday":8,"wednesday":8,"thursday":8,"friday":8,"saturday":0,"sunday":0}}"""));
 
-        var response = await Send(_planner, HttpMethod.Post, "/api/people", Json(new AddPersonRequest(
-            "Dup Two", "DUP@Example.com", false, Jan1, WeekHours.FullTime)));
-
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var second = (await response.Content.ReadFromJsonAsync<PersonResponse>(TestContext.Current.CancellationToken))!;
+        Assert.Equal((null, null, false), (first.Email, second.Email, second.IsLinked));
     }
 
     [Theory]
@@ -95,22 +96,36 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
         var hours = WeekHours.FullTime with { Monday = (decimal)monday };
 
         var response = await Send(_planner, HttpMethod.Post, "/api/people", Json(new AddPersonRequest(
-            "Bad Hours", "bad.hours@example.com", false, Jan1, hours)));
+            "Bad Hours", false, Jan1, hours)));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
-    public async Task EditChangesNameAndEmail()
+    public async Task AnEditChangesTheNameOfAnUnlinkedPersonAndKeepsTheEmail()
     {
-        var created = await Add("Edit Me", "edit.me@example.com");
+        var id = await SeedAsync("Edit Me", "edit.me@example.com");
 
-        var response = await Send(_planner, HttpMethod.Put, $"/api/people/{created.Id}", Json(new EditPersonRequest(
-            "Edited", "edited@example.com", false)));
+        var response = await Send(_planner, HttpMethod.Put, $"/api/people/{id}", Raw("""{"name":"Edited","email":"edited@example.com","isPlanner":false}"""));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var person = (await List()).Single(p => p.Id == created.Id);
-        Assert.Equal(("Edited", "edited@example.com"), (person.Name, person.Email));
+        var person = (await List()).Single(p => p.Id == id);
+        Assert.Equal(("Edited", "edit.me@example.com"), (person.Name, person.Email));
+    }
+
+    [Fact]
+    public async Task TheNameOfALinkedPersonIsRefusedButThePlannerRoleChanges()
+    {
+        var id = await SeedAsync("Linked Lou", "linked.lou@example.com", linked: true, isPlanner: true);
+
+        var renamed = await Send(_planner, HttpMethod.Put, $"/api/people/{id}", Json(new EditPersonRequest("Other Name", true)));
+        var demoted = await Send(_planner, HttpMethod.Put, $"/api/people/{id}", Json(new EditPersonRequest(" Linked Lou ", false)));
+
+        Assert.Equal(HttpStatusCode.Conflict, renamed.StatusCode);
+        Assert.Contains("comes from Entra ID", await renamed.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.OK, demoted.StatusCode);
+        var lou = (await List()).Single(p => p.Id == id);
+        Assert.Equal(("Linked Lou", false, true), (lou.Name, lou.IsPlanner, lou.IsLinked));
     }
 
     [Fact]
@@ -129,8 +144,7 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
         // Ann is the only Planner at this point of the class. Another test adds none.
         var ann = (await List()).Single(p => p.Email == "ann@example.com");
 
-        var response = await Send(_planner, HttpMethod.Put, $"/api/people/{ann.Id}", Json(new EditPersonRequest(
-            ann.Name, ann.Email!, false)));
+        var response = await Send(_planner, HttpMethod.Put, $"/api/people/{ann.Id}", Json(new EditPersonRequest(ann.Name, false)));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Contains("last Planner", await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
@@ -139,11 +153,10 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     [Fact]
     public async Task AnotherLoginPlannerLetsAPlannerLoseTheFlag()
     {
-        var other = await Add("Second Planner", "second.planner@example.com", isPlanner: true);
+        var other = await Add("Second Planner", isPlanner: true);
         var ann = (await List()).Single(p => p.Email == "ann@example.com");
 
-        var response = await Send(_planner, HttpMethod.Put, $"/api/people/{other.Id}", Json(new EditPersonRequest(
-            other.Name, other.Email!, false)));
+        var response = await Send(_planner, HttpMethod.Put, $"/api/people/{other.Id}", Json(new EditPersonRequest(other.Name, false)));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.True(ann.IsPlanner);
@@ -152,7 +165,7 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     [Fact]
     public async Task ContractsCanBeAddedEditedAndDeletedWithDerivedEndDates()
     {
-        var created = await Add("Contract Person", "contract.person@example.com");
+        var created = await Add("Contract Person");
         var url = $"/api/people/{created.Id}/contracts";
         var second = new ContractRequest(new DateOnly(2026, 7, 1), WeekHours.Presets[2].Hours);
 
@@ -171,7 +184,7 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     [Fact]
     public async Task TwoContractsCannotStartOnTheSameDate()
     {
-        var created = await Add("Same Date", "same.date@example.com");
+        var created = await Add("Same Date");
 
         var response = await Send(_planner, HttpMethod.Post, $"/api/people/{created.Id}/contracts",
             Json(new ContractRequest(Jan1, WeekHours.FullTime)));
@@ -182,7 +195,7 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     [Fact]
     public async Task APersonKeepsAtLeastOneContract()
     {
-        var created = await Add("Only Contract", "only.contract@example.com");
+        var created = await Add("Only Contract");
 
         var response = await Send(_planner, HttpMethod.Delete,
             $"/api/people/{created.Id}/contracts/{created.Contracts.Single().Id}", null);
@@ -193,7 +206,7 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     [Fact]
     public async Task AnEndedPersonCannotGetAContractAfterTheEndDate()
     {
-        var created = await Add("Leaver", "leaver@example.com");
+        var created = await Add("Leaver");
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
@@ -217,10 +230,10 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
         Assert.Equal(expected, PersonStatus.Of(
             end is null ? null : DateOnly.Parse(end), DateOnly.Parse(start), DateOnly.Parse(today)));
 
-    private async Task<PersonResponse> Add(string name, string email, bool isPlanner = false)
+    private async Task<PersonResponse> Add(string name, bool isPlanner = false)
     {
         var response = await Send(_planner, HttpMethod.Post, "/api/people", Json(new AddPersonRequest(
-            name, email, isPlanner, Jan1, WeekHours.FullTime)));
+            name, isPlanner, Jan1, WeekHours.FullTime)));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<PersonResponse>())!;
     }
@@ -228,7 +241,23 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     private async Task<List<PersonResponse>> List() =>
         (await _planner.GetFromJsonAsync<List<PersonResponse>>("/api/people"))!;
 
+    // A Person added straight in the database, with an email. Linked: as after a login.
+    // A Planner here must lose the flag again: TheLastLoginPlannerKeepsTheFlag needs Ann as the only Planner.
+    private async Task<Guid> SeedAsync(string name, string email, bool linked = false, bool isPlanner = false)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
+        var person = new Person { Name = name, Email = email, IsPlanner = isPlanner };
+        if (linked) (person.CompanyLoginIssuer, person.CompanyLoginSubject) = (HeadroomApp.TenantId, Guid.NewGuid().ToString());
+        db.People.Add(person);
+        db.Contracts.Add(new Contract { PersonId = person.Id, StartDate = Jan1, HoursMonday = 8 });
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return person.Id;
+    }
+
     private static JsonContent Json<T>(T value) => JsonContent.Create(value);
+
+    private static StringContent Raw(string json) => new(json, System.Text.Encoding.UTF8, "application/json");
 
     private async Task<HttpResponseMessage> Send(HttpClient client, HttpMethod method, string url, HttpContent? body)
     {

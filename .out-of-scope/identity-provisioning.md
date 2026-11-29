@@ -1,6 +1,6 @@
 # Identity provisioning and Accounts apart from People
 
-Headroom does not let an identity provider create, change or block who can log in. It has no SCIM endpoint, no Account concept beside the Person, and no Planner right from provider roles or groups. Company login ([ADR 0018](../docs/adr/0018-company-login-uses-openid-connect-without-provisioning.md)) works only for People that a Planner added.
+Headroom does not let an identity provider create, change or block who can log in. It has no SCIM endpoint, no Account concept beside the Person, and no Planner right from provider roles or groups. Company login ([ADR 0018](../docs/adr/0018-company-login-uses-openid-connect-without-provisioning.md)) works only for People who are already in the Instance. [ADR 0022](../docs/adr/0022-people-come-from-an-entra-id-group.md) lets a Planner import People from one Entra ID group, or add an Unlinked Person by name.
 
 ## Why this is out of scope
 
@@ -10,7 +10,7 @@ We designed it in full (an Account split, SCIM Users, a Provisioning token, Logi
 - Entra never sends a DELETE after an unassignment, so strict ownership leaves blocked Accounts that nobody can remove.
 - Float, a close comparable, has no provisioning either.
 
-The problem it solves, fast removal of access, is mostly covered by the 12-hour Company login session and the end date. A Planner adds People by hand anyway, because each Person needs a Contract.
+The problem it solves, fast removal of access, is mostly covered by the 12-hour Company login session and the end date. A Planner starts each Person anyway, by an import or by hand, because each Person needs a Contract.
 
 ## When to look again
 

@@ -16,6 +16,9 @@ public class Person : Record
     public string? CompanyLoginIssuer { get; set; }
     public string? CompanyLoginSubject { get; set; }
 
+    // Linked to an Entra ID account. Entra ID then owns the name and email. Every other Person is an Unlinked Person.
+    public bool IsLinked => CompanyLoginIssuer is not null && CompanyLoginSubject is not null;
+
     // Unused since Delete replaced Erase. A later release drops the column.
     public int? ErasedNumber { get; set; }
 

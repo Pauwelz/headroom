@@ -38,15 +38,15 @@ public record ContractResponse(
 /// </summary>
 public record PersonLocks(string? SetEndDate, string? RemoveEndDate, string? Rehire, string? PlannerFlag);
 
-/// <summary>Contracts are sorted by start date.</summary>
+/// <summary>Contracts are sorted by start date. IsLinked: Entra ID owns the name and email.</summary>
 public record PersonResponse(
-    string Type, Guid Id, string Name, string? Email, bool IsPlanner, DateOnly? EndDate,
+    string Type, Guid Id, string Name, string? Email, bool IsLinked, bool IsPlanner, DateOnly? EndDate,
     string Status, bool CanLogIn, decimal HoursPerWeekNow, PersonLocks Locks, IReadOnlyList<ContractResponse> Contracts,
     Guid? LastChangedBy, DateTimeOffset DateModified);
 
-public record AddPersonRequest(string Name, string Email, bool IsPlanner, DateOnly StartDate, WeekHours Hours);
+public record AddPersonRequest(string Name, bool IsPlanner, DateOnly StartDate, WeekHours Hours);
 
-public record EditPersonRequest(string Name, string Email, bool IsPlanner);
+public record EditPersonRequest(string Name, bool IsPlanner);
 
 public record ContractRequest(DateOnly StartDate, WeekHours Hours);
 

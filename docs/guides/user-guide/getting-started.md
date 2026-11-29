@@ -31,11 +31,11 @@ It comes with no warranty. Support is best effort.
 You are logged in. The session lasts 12 hours. After that, Headroom sends you to Microsoft again.
 Activity does not extend the session.
 
-Your work account must match a Person in Headroom. A Planner must enter the email that Microsoft returns for you.
-This is your user principal name (UPN), for example `upn@company.be`. It can differ from your email alias.
+Your work account must match a Person in Headroom.
 The first login links your Microsoft account to your Person. Later logins use this link, even when the email changes.
+Each login takes your name and email from Microsoft. The email is your user principal name (UPN), for example `upn@company.be`.
 Headroom refuses the login with one message when you are not known, when your end date has passed, or when you use another tenant.
-The message does not say which one. Ask a Planner to check your email address and end date.
+The message does not say which one. Ask a Planner to check that you are in Headroom, and to check your end date.
 Your login stops the day after your end date.
 A person who is disabled at Microsoft can keep an open session for up to 12 hours. A Planner can set the end date to stop access at once.
 

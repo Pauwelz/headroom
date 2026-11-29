@@ -48,13 +48,13 @@ public class LoginTests : IClassFixture<ClockedHeadroomApp>, IAsyncLifetime
         Assert.Contains("stored Webhook Events", page);
         Assert.Contains("Acme &lt;Co&gt; is the controller", page);
 
-        // The email matches without case.
+        // The email matches without case. The login then stores the email that Entra ID sends.
         client = await TestLogin.SignInAsync(_factory, "FLO@example.com");
 
         var me = await client.GetAsync("/api/me", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, me.StatusCode);
         var body = await me.Content.ReadFromJsonAsync<MeResponse>(cancellationToken: TestContext.Current.CancellationToken);
-        Assert.Equal(("Person", "Flo Good", "flo@example.com", false), (body!.Type, body.Name, body.Email, body.IsPlanner));
+        Assert.Equal(("Person", "Flo Good", "FLO@example.com", false), (body!.Type, body.Name, body.Email, body.IsPlanner));
 
         // A write without the antiforgery header is refused; with the header it passes the check.
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/me", null, TestContext.Current.CancellationToken)).StatusCode);
