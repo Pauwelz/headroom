@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     # Only the inputs of the image. Add a new root build file here.
-    # The image job in ci.yaml has the same list. Keep both lists equal.
+    # The image job in ci.yaml has the same list, except the own workflow file. Keep both lists equal.
     paths:
       - 'src/**'
       - 'docs/guides/user-guide/**'
@@ -42,4 +42,3 @@ jobs:
         with:
           prerelease: dev.${{ steps.build.outputs.number }}
           tags: dev
-          token: ${{ secrets.GITHUB_TOKEN }}

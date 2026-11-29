@@ -60,15 +60,15 @@ The csproj has no release version. `Directory.Build.props` holds the dev default
 A build for a tag sets the real version from the tag.
 A tag that fails a check creates nothing. Delete the tag, fix the cause and tag again.
 
+Rules for migrations are in `docs/migrations.md`.
+
 ## Production
 
 The private repo of the maintainer rolls `headroom:<version>` to production, by digest.
 Other Operators do the same on their own host (see the [Hosting requirements](guides/operator-guide.md)).
-The workflows of this repo cannot deploy. An rc is for the Test Instance only.
+The workflows of this repo cannot deploy.
 
 ## Package setup
 
 After the first image is pushed, set the visibility of the GHCR package `headroom` to public.
 Give this repo the role Admin on the package (Manage Actions access), so `cleanup-test-images` can delete versions.
-
-Rules for migrations are in `docs/migrations.md`.

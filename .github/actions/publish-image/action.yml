@@ -13,12 +13,9 @@ inputs:
     description: 'More tags, separated by spaces, for example dev. The version is always a tag too, and it never moves.'
     default: ''
   token:
-    description: 'The GITHUB_TOKEN of the caller. A composite action cannot read secrets.'
-    required: true
+    description: 'The token that pushes to GHCR. A composite action cannot read secrets, so the default is github.token.'
+    default: ${{ github.token }}
 outputs:
-  version:
-    description: 'The version of the image.'
-    value: ${{ steps.publish.outputs.version }}
   digest:
     description: 'The digest of the image.'
     value: ${{ steps.publish.outputs.digest }}
@@ -49,5 +46,5 @@ runs:
         # shellcheck disable=SC2086 # TAGS is a list separated by spaces.
         digest=$(.github/scripts/publish-image.sh "$VERSION" "$VERSION" $TAGS)
         name="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/headroom"
-        { echo "version=$VERSION"; echo "digest=$digest"; echo "name=$name"; } >> "$GITHUB_OUTPUT"
+        { echo "digest=$digest"; echo "name=$name"; } >> "$GITHUB_OUTPUT"
         echo "Image $name, tags $VERSION $TAGS, digest $digest" >> "$GITHUB_STEP_SUMMARY"
