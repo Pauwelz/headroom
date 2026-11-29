@@ -43,10 +43,15 @@ public static class GraphChallenge
 
     // The default form_post is a cross-site POST, and the browser does not send the Lax login cookie with it.
     // A GET back from Entra ID is a top-level navigation, so the cookie comes along and the callback knows the Planner.
-    public static Task ReturnWithGet(RedirectContext context)
+    // The login_hint names the Planner's own account, so Entra ID does not ask which account to use.
+    public static async Task PrepareRedirect(RedirectContext context)
     {
-        if (PurposeOf(context.Properties) is not null) context.ProtocolMessage.ResponseMode = OpenIdConnectResponseMode.Query;
-        return Task.CompletedTask;
+        if (PurposeOf(context.Properties) is null) return;
+        context.ProtocolMessage.ResponseMode = OpenIdConnectResponseMode.Query;
+        var http = context.HttpContext;
+        if (http.User.PersonId() is { } id && await http.RequestServices.GetRequiredService<HeadroomDbContext>().People
+                .Where(p => p.Id == id).Select(p => p.Email).FirstOrDefaultAsync() is { } email)
+            context.ProtocolMessage.LoginHint = email;
     }
 
     // The token lives in the request only. SaveTokens stays off, so it never reaches a cookie or the ticket.
