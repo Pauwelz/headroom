@@ -90,7 +90,8 @@ public static class GraphChallenge
         // A timeout of HttpClient is a TaskCanceledException while the request itself goes on.
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !http.RequestAborted.IsCancellationRequested)
         {
-            log.LogError("Microsoft Graph failed on the {Purpose} request: {ExceptionType} {Status}", purpose, ex.GetType().Name, (ex as HttpRequestException)?.StatusCode);
+            log.LogError("Microsoft Graph failed on the {Purpose} request: {ExceptionType} {Status} {Error}",
+                purpose, ex.GetType().Name, (ex as HttpRequestException)?.StatusCode, ex.Message);
             http.Response.Redirect(FailedUrl(purpose));
         }
     }
