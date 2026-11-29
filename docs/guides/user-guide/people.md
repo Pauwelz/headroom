@@ -49,7 +49,7 @@ The import adds the members of the Entra ID group that a Planner chose in [Setti
 ## Details card
 
 - **Edit name** changes the name of an Unlinked Person.
-  A Person who has logged in is linked to Microsoft. Microsoft gives their name and email at each login, so the button is disabled.
+  A linked Person logged in or came from the import. Microsoft gives their name and email at each login and import, so the button is disabled.
 - The Planner checkbox gives or removes the Planner right. Any Planner can do this, also for themselves.
 - The last Planner who can log in cannot lose the flag, get an end date, or be deleted. Make another Person a Planner first.
 - The card shows the hours that apply now.

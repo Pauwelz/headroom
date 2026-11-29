@@ -11,7 +11,7 @@ namespace Headroom.People;
 public static class PeopleWrites
 {
     private const string HoursMessage = "Hours are 0 to 24 per day, in steps of 0.25 hour.";
-    private const string LinkedNameMessage = "The name of this Person comes from Entra ID. It changes at their next login.";
+    private const string LinkedNameMessage = "The name of this Person comes from Entra ID. It changes at their next login or import.";
 
     // REST sends an empty 404 body. MCP sends this text.
     private static readonly Refusal PersonNotFound = new(404, "The Person does not exist.");

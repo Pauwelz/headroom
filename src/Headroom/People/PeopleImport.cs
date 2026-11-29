@@ -2,7 +2,7 @@ using Headroom.Auth;
 using Headroom.Client.Api;
 using Headroom.Data;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
+using System.Text.Json;
 
 namespace Headroom.People;
 
@@ -10,40 +10,62 @@ namespace Headroom.People;
 // The Planner then chooses a group or confirms the import without a second Graph call.
 public static class PeopleImport
 {
-    // shortcut: the store is in memory, so a restart between the Graph callback and the choice loses it. The Operator guide asks for one replica.
-    // Use a database table if an Instance ever runs more replicas.
+    // A database row, not memory: the app may scale to zero while the Planner reads the list.
     private static readonly TimeSpan Kept = TimeSpan.FromMinutes(30);
+    private const string GroupsKind = "groups";
+    private const string MembersKind = "members";
 
-    private static string GroupsKey(Guid planner) => $"entra-groups:{planner}";
-    private static string MembersKey(Guid planner) => $"entra-members:{planner}";
+    // The members and the name of the group they came from, so a later group choice cannot mislabel them.
+    private record MemberSnapshot(string GroupName, List<EntraMember> Members);
 
-    public static void KeepGroups(IMemoryCache cache, Guid planner, List<EntraGroup> groups) => cache.Set(GroupsKey(planner), groups, Kept);
-    public static void KeepMembers(IMemoryCache cache, Guid planner, List<EntraMember> members) => cache.Set(MembersKey(planner), members, Kept);
+    public static Task KeepGroupsAsync(HeadroomDbContext db, TimeProvider time, Guid planner, List<EntraGroup> groups) =>
+        KeepAsync(db, time, planner, GroupsKind, groups);
 
-    public static async Task<EntraGroupSettingsResponse> GroupSettingsAsync(HeadroomDbContext db, IMemoryCache cache, Guid planner)
+    public static Task KeepMembersAsync(HeadroomDbContext db, TimeProvider time, Guid planner, string groupName, List<EntraMember> members) =>
+        KeepAsync(db, time, planner, MembersKind, new MemberSnapshot(groupName, members));
+
+    private static async Task KeepAsync<T>(HeadroomDbContext db, TimeProvider time, Guid planner, string kind, T value)
+    {
+        var row = await db.EntraSnapshots.FindAsync(planner, kind);
+        if (row is null) db.EntraSnapshots.Add(row = new EntraSnapshot { PersonId = planner, Kind = kind });
+        (row.Json, row.Created) = (JsonSerializer.Serialize(value), time.GetUtcNow());
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task<T?> ReadAsync<T>(HeadroomDbContext db, TimeProvider time, Guid planner, string kind) where T : class
+    {
+        var row = await db.EntraSnapshots.AsNoTracking().FirstOrDefaultAsync(s => s.PersonId == planner && s.Kind == kind);
+        return row is null || row.Created < time.GetUtcNow() - Kept ? null : JsonSerializer.Deserialize<T>(row.Json);
+    }
+
+    private static Task RemoveAsync(HeadroomDbContext db, Guid planner, string kind) =>
+        db.EntraSnapshots.Where(s => s.PersonId == planner && s.Kind == kind).ExecuteDeleteAsync();
+
+    public static async Task<EntraGroupSettingsResponse> GroupSettingsAsync(HeadroomDbContext db, TimeProvider time, Guid planner)
     {
         var settings = await db.InstanceSettings.AsNoTracking().FirstAsync();
-        var found = cache.Get<List<EntraGroup>>(GroupsKey(planner)) ?? [];
+        var found = await ReadAsync<List<EntraGroup>>(db, time, planner, GroupsKind) ?? [];
         return new("EntraGroupSettings", settings.EntraGroupId is { } id ? Group(id, settings.EntraGroupName ?? id) : null,
             found.Select(g => Group(g.Id, g.Name)).ToList());
     }
 
     // Only a group of the last search may be chosen: the name then comes from Graph.
-    public static async Task<Refusal?> ChooseGroupAsync(HeadroomDbContext db, IMemoryCache cache, Guid planner, string? id)
+    public static async Task<Refusal?> ChooseGroupAsync(HeadroomDbContext db, TimeProvider time, Guid planner, string? id)
     {
-        if (cache.Get<List<EntraGroup>>(GroupsKey(planner))?.FirstOrDefault(g => g.Id == id) is not { } group)
+        if ((await ReadAsync<List<EntraGroup>>(db, time, planner, GroupsKind))?.FirstOrDefault(g => g.Id == id) is not { } group)
             return new(400, "Search for the group again, then choose it.");
         var settings = await db.InstanceSettings.FirstAsync();
         (settings.EntraGroupId, settings.EntraGroupName, settings.LastChangedBy) = (group.Id, group.Name[..Math.Min(group.Name.Length, 256)], planner);
         await db.SaveChangesAsync();
-        cache.Remove(GroupsKey(planner));
+        await RemoveAsync(db, planner, GroupsKind);
         return null;
     }
 
     // Null when this Planner has no import to confirm.
-    public static async Task<ImportPreviewResponse?> PreviewAsync(HeadroomDbContext db, IMemoryCache cache, Guid planner, string tenant, DateOnly today)
+    public static async Task<ImportPreviewResponse?> PreviewAsync(HeadroomDbContext db, TimeProvider time, Guid planner, string tenant, DateOnly today)
     {
-        if (cache.Get<List<EntraMember>>(MembersKey(planner)) is not { } members) return null;
+        if (await ReadAsync<MemberSnapshot>(db, time, planner, MembersKind) is not { } snapshot) return null;
+        var members = snapshot.Members;
         var people = await db.People.AsNoTracking().ToListAsync();
         var linked = people.Where(p => p.CompanyLoginIssuer == tenant).Select(p => p.CompanyLoginSubject).ToHashSet();
         var newMembers = members.Where(m => !linked.Contains(m.Id)).Select(m =>
@@ -52,8 +74,7 @@ public static class PeopleImport
                 : people.FirstOrDefault(p => !p.IsLinked && string.Equals(p.Email, m.UserName, StringComparison.OrdinalIgnoreCase));
             return new ImportMemberResponse("ImportMember", m.Id, NameOf(m), m.UserName, same is null ? null : Person(same));
         }).ToList();
-        var groupName = await db.InstanceSettings.Select(s => s.EntraGroupName).FirstAsync() ?? "";
-        return new("ImportPreview", groupName, newMembers, members.Count - newMembers.Count,
+        return new("ImportPreview", snapshot.GroupName, newMembers, members.Count - newMembers.Count,
             people.Where(p => !p.IsLinked && IsCurrent(p, today)).OrderBy(p => p.Name).Select(Person).ToList(),
             LeftGroup(people, members, tenant, today));
     }
@@ -61,10 +82,11 @@ public static class PeopleImport
     // Each member: a chosen link, else the existing match by oid or email (CompanyIdentity), else a new Person.
     // One save per member, so a later match sees the links before it. One transaction: a refusal changes nothing.
     public static async Task<(ImportResultResponse? Result, Refusal? Refusal)> ApplyAsync(
-        HeadroomDbContext db, IMemoryCache cache, Guid planner, string tenant, ImportRequest request, DateOnly today, ILogger log)
+        HeadroomDbContext db, TimeProvider time, Guid planner, string tenant, ImportRequest request, ILogger log)
     {
-        if (cache.Get<List<EntraMember>>(MembersKey(planner)) is not { } members)
+        if (await ReadAsync<MemberSnapshot>(db, time, planner, MembersKind) is not { Members: var members })
             return (null, new(409, "This import has ended. Start the import again."));
+        var today = BrusselsTime.Today(time);
         var links = request.Links ?? new Dictionary<string, Guid>();
         if (links.Keys.Any(id => members.All(m => m.Id != id))) return (null, new(400, "A link names someone who is not in the import."));
 
@@ -97,14 +119,15 @@ public static class PeopleImport
             await db.SaveChangesAsync();
         }
         var left = LeftGroup(await db.People.AsNoTracking().ToListAsync(), members, tenant, today);
+        await RemoveAsync(db, planner, MembersKind);
         await transaction.CommitAsync();
-        cache.Remove(MembersKey(planner));
         return (new("ImportResult", added, linkedCount, updated, left), null);
     }
 
     // Photos refresh only here. A member without a photo loses the old one.
     private static async Task SetPhotoAsync(HeadroomDbContext db, Guid personId, EntraMember member)
     {
+        if (member.KeepPhoto) return;
         var photo = await db.PersonPhotos.FindAsync(personId);
         if (member.Photo is null)
         {

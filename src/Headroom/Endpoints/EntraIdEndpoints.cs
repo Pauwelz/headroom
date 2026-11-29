@@ -3,7 +3,6 @@ using Headroom.Client.Api;
 using Headroom.Data;
 using Headroom.People;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using static Headroom.Endpoints.ApiProblem;
 
@@ -26,13 +25,13 @@ public static class EntraIdEndpoints
 
     public static void MapEntraIdEndpoints(this RouteGroupBuilder api)
     {
-        api.MapGet("/settings/entra-group", async (HttpContext http, HeadroomDbContext db, IMemoryCache cache) =>
-            Results.Ok(await PeopleImport.GroupSettingsAsync(db, cache, http.User.PersonId()!.Value))).RequirePlanner();
-        api.MapPut("/settings/entra-group", async (ChooseEntraGroupRequest request, HttpContext http, HeadroomDbContext db, IMemoryCache cache) =>
-            await PeopleImport.ChooseGroupAsync(db, cache, http.User.PersonId()!.Value, request.Id) is { } refusal
+        api.MapGet("/settings/entra-group", async (HttpContext http, HeadroomDbContext db, TimeProvider time) =>
+            Results.Ok(await PeopleImport.GroupSettingsAsync(db, time, http.User.PersonId()!.Value))).RequirePlanner();
+        api.MapPut("/settings/entra-group", async (ChooseEntraGroupRequest request, HttpContext http, HeadroomDbContext db, TimeProvider time) =>
+            await PeopleImport.ChooseGroupAsync(db, time, http.User.PersonId()!.Value, request.Id) is { } refusal
                 ? Refused(refusal) : Results.NoContent()).RequirePlanner();
-        api.MapGet("/people/import", async (HttpContext http, HeadroomDbContext db, IMemoryCache cache, IOptions<EntraIdOptions> entra, TimeProvider time) =>
-            await PeopleImport.PreviewAsync(db, cache, http.User.PersonId()!.Value, entra.Value.Tenant, BrusselsTime.Today(time)) is { } preview
+        api.MapGet("/people/import", async (HttpContext http, HeadroomDbContext db, IOptions<EntraIdOptions> entra, TimeProvider time) =>
+            await PeopleImport.PreviewAsync(db, time, http.User.PersonId()!.Value, entra.Value.Tenant, BrusselsTime.Today(time)) is { } preview
                 ? Results.Ok(preview) : Results.NotFound()).RequirePlanner();
         api.MapPost("/people/import", Import).RequirePlanner();
         // Everyone who sees the Schedule sees the photos.
@@ -42,10 +41,9 @@ public static class EntraIdEndpoints
     }
 
     private static async Task<IResult> Import(
-        ImportRequest request, HttpContext http, HeadroomDbContext db, IMemoryCache cache, IOptions<EntraIdOptions> entra, TimeProvider time, ILogger<Program> log)
+        ImportRequest request, HttpContext http, HeadroomDbContext db, IOptions<EntraIdOptions> entra, TimeProvider time, ILogger<Program> log)
     {
-        var (result, refusal) = await PeopleImport.ApplyAsync(
-            db, cache, http.User.PersonId()!.Value, entra.Value.Tenant, request, BrusselsTime.Today(time), log);
+        var (result, refusal) = await PeopleImport.ApplyAsync(db, time, http.User.PersonId()!.Value, entra.Value.Tenant, request, log);
         return refusal is not null ? Refused(refusal) : Results.Ok(result);
     }
 }

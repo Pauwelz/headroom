@@ -22,12 +22,15 @@ public class EntraDirectoryTests
     }
 
     [Fact]
-    public async Task A_throttled_photo_fails_the_member_list()
+    public async Task A_throttled_photo_keeps_the_stored_photo()
     {
         _graph.Members.Add(new("u1", "Ann", "ann@example.com"));
         _graph.ThrottlePhotos = true;
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => Directory().MembersAsync("token", "g1", TestContext.Current.CancellationToken));
+        var member = Assert.Single(await Directory().MembersAsync("token", "g1", TestContext.Current.CancellationToken));
+
+        Assert.True(member.KeepPhoto);
+        Assert.Null(member.Photo);
     }
 
     [Fact]
@@ -44,6 +47,7 @@ public class EntraDirectoryTests
         Assert.Equal([1, 2, 3], members[0].Photo);
         Assert.Equal("image/jpeg", members[0].PhotoType);
         Assert.Null(members[1].Photo);
+        Assert.False(members[1].KeepPhoto);
         Assert.Equal("cy@example.com", members[2].UserName);
     }
 }

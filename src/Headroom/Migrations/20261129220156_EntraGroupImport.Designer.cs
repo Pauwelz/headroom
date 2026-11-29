@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Headroom.Migrations
 {
     [DbContext(typeof(HeadroomDbContext))]
-    [Migration("20261129214725_EntraGroupImport")]
+    [Migration("20261129220156_EntraGroupImport")]
     partial class EntraGroupImport
     {
         /// <inheritdoc />
@@ -204,6 +204,27 @@ namespace Headroom.Migrations
                     b.HasIndex("PersonId");
 
                     b.ToTable("Contracts");
+                });
+
+            modelBuilder.Entity("Headroom.Data.EntraSnapshot", b =>
+                {
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Json")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("PersonId", "Kind");
+
+                    b.ToTable("EntraSnapshots");
                 });
 
             modelBuilder.Entity("Headroom.Data.Event", b =>
@@ -815,6 +836,15 @@ namespace Headroom.Migrations
                 });
 
             modelBuilder.Entity("Headroom.Data.Contract", b =>
+                {
+                    b.HasOne("Headroom.Data.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Headroom.Data.EntraSnapshot", b =>
                 {
                     b.HasOne("Headroom.Data.Person", null)
                         .WithMany()

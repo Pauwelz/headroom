@@ -174,6 +174,12 @@ public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
             Assert.Equal(HttpStatusCode.NotFound, (await worker.GetAsync($"/api/people/{linked.Id}/photo", Ct)).StatusCode);
         });
 
+        // An imported Person logs in by tid and oid. The login then sets the email.
+        var login = await _app.Provider.LoginAsync(TestLogin.NewClient(_app.Factory), Headroom.Auth.CompanyLogin.StartPath,
+            ("sub", "entra-u-new"), ("tid", HeadroomApp.TenantId), ("oid", "u-new"), ("preferred_username", "nia.new@example.com"));
+        Assert.DoesNotContain("/login", login.Headers.Location!.OriginalString);
+        await WithDb(async db => Assert.Equal("nia.new@example.com", (await db.People.SingleAsync(p => p.CompanyLoginSubject == "u-new")).Email));
+
         // The preview is used once.
         Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(_planner, HttpMethod.Post, "/api/people/import", new ImportRequest(new Dictionary<string, Guid>()))).StatusCode);
     }

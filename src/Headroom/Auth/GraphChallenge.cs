@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace Headroom.Auth;
 
@@ -61,24 +60,27 @@ public static class GraphChallenge
             return;
         }
         var directory = services.GetRequiredService<EntraDirectory>();
-        var cache = services.GetRequiredService<IMemoryCache>();
+        var db = services.GetRequiredService<HeadroomDbContext>();
+        var time = services.GetRequiredService<TimeProvider>();
         try
         {
             if (purpose == Groups)
             {
                 var text = context.Properties!.Items.TryGetValue(TextItem, out var t) ? t ?? "" : "";
-                PeopleImport.KeepGroups(cache, planner.Id, await directory.SearchGroupsAsync(token, text, http.RequestAborted));
+                await PeopleImport.KeepGroupsAsync(db, time, planner.Id, await directory.SearchGroupsAsync(token, text, http.RequestAborted));
                 http.Response.Redirect("/settings#entra-group");
                 return;
             }
-            var db = services.GetRequiredService<HeadroomDbContext>();
-            if (await db.InstanceSettings.Select(s => s.EntraGroupId).FirstAsync() is { } groupId)
-                PeopleImport.KeepMembers(cache, planner.Id, await directory.MembersAsync(token, groupId, http.RequestAborted));
+            var settings = await db.InstanceSettings.AsNoTracking().FirstAsync();
+            if (settings.EntraGroupId is { } groupId)
+                await PeopleImport.KeepMembersAsync(db, time, planner.Id, settings.EntraGroupName ?? groupId,
+                    await directory.MembersAsync(token, groupId, http.RequestAborted));
             http.Response.Redirect("/people/import");
         }
-        catch (HttpRequestException ex)
+        // A timeout of HttpClient is a TaskCanceledException while the request itself goes on.
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !http.RequestAborted.IsCancellationRequested)
         {
-            log.LogError("Microsoft Graph refused the {Purpose} request: {Status}", purpose, ex.StatusCode);
+            log.LogError("Microsoft Graph failed on the {Purpose} request: {ExceptionType} {Status}", purpose, ex.GetType().Name, (ex as HttpRequestException)?.StatusCode);
             http.Response.Redirect(FailedUrl(purpose));
         }
     }
