@@ -98,7 +98,7 @@ public static class AllocationWrites
                 allocation = new Allocation { PersonId = p.PersonId, ProjectId = p.ProjectId };
                 db.Allocations.Add(allocation);
             }
-            // The requested slice is the last one. A remaining part of a split Allocation has no id either, so match on position.
+            // The requested slice is the last one. Match on position: a remaining part has no id either.
             if (ReferenceEquals(slice, slices[^1])) requested = allocation;
             if (unchanged) continue;
             (allocation.PersonId, allocation.ProjectId, allocation.StartDate, allocation.EndDate, allocation.Percentage, allocation.LastChangedBy) =
