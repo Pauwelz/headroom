@@ -115,10 +115,14 @@ public class TelemetryTests : IAsyncLifetime
         client.DefaultRequestHeaders.Add(AntiforgeryToken.HeaderName, await TestLogin.ApiTokenAsync(client));
         if (stored is { } value)
             (await client.PutAsJsonAsync("/api/settings/telemetry", new TelemetrySettingsRequest(value, value), TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
-        await client.GetAsync("/api/people", TestContext.Current.CancellationToken);
+        // Other test hosts in this process also make /api/people spans. The own trace id picks this request.
+        var traceId = ActivityTraceId.CreateRandom();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/people");
+        request.Headers.Add("traceparent", $"00-{traceId}-{ActivitySpanId.CreateRandom()}-01");
+        await client.SendAsync(request, TestContext.Current.CancellationToken);
 
         await FlushAndStopAsync(factory);
-        var span = _spans.Snapshot().Last(s => s.Kind == ActivityKind.Server && (s.GetTagItem("http.route") as string)?.Trim('/') == "api/people");
+        var span = _spans.Snapshot().Single(s => s.Kind == ActivityKind.Server && s.TraceId == traceId);
         Assert.Equal(expected, span.GetTagItem("enduser.id") is not null);
         Assert.Equal(expected, span.GetTagItem("client.address") is not null);
     }
