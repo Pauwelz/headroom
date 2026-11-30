@@ -1,35 +1,43 @@
-/* The range fits the width (--visible), with day boxes of at least 8 px. The other loaded days scroll. */
-.schedule { --label: 220px; --day: max(8px, (100cqi - var(--label)) / var(--visible)); container-type: inline-size; overflow-x: auto; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; background: var(--mud-palette-surface); }
+/* The range fits the width (--visible), with day boxes of at least 14 px. The other loaded days scroll. */
+.schedule { --label: 260px; --day: max(14px, (100cqi - var(--label)) / var(--visible)); font-size: 0.875rem; container-type: inline-size; overflow-x: auto; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; background: var(--mud-palette-background); }
 
-.row { display: grid; grid-template-columns: var(--label) repeat(var(--cols), var(--day)); min-width: calc(var(--label) + var(--cols) * var(--day)); border-bottom: 1px solid var(--mud-palette-lines-default); }
+.row { display: grid; grid-template-columns: var(--label) repeat(var(--cols), var(--day)); min-width: calc(var(--label) + var(--cols) * var(--day)); border-bottom: 1px solid var(--mud-palette-lines-default); background: var(--mud-palette-surface); }
 
 /* The label stays in view while the days scroll. */
-.label { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 0 8px; min-height: 32px; background: var(--mud-palette-surface); border-right: 1px solid var(--mud-palette-lines-default); }
-.photo { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; flex: none; }
+.label { position: sticky; left: 0; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 0 12px; min-height: 44px; background: var(--mud-palette-surface); border-right: 1px solid var(--mud-palette-lines-default); }
+.photo { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex: none; }
 .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub-label { padding-left: 40px; }
 .sub-label .name { display: flex; flex-direction: column; line-height: 1.2; }
 .client { color: var(--mud-palette-text-secondary); font-size: 0.7rem; }
 
 .group { font-weight: 600; }
+.group .name { font-size: 0.95rem; }
 .group.me, .group.me .label { background: color-mix(in srgb, var(--mud-palette-primary) 14%, var(--mud-palette-surface)); }
 
-.header .head { display: flex; flex-direction: column; align-items: center; font-size: 0.7rem; line-height: 1.2; padding: 2px 0; }
+.header .head { display: flex; flex-direction: column; align-items: center; font-family: var(--hr-display); font-size: 0.8rem; line-height: 1.2; padding: 4px 0; }
 .header .weekday { color: var(--mud-palette-text-secondary); }
 
 .cell, .head { border-left: 1px solid var(--mud-palette-lines-default); }
-.cell { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 32px; }
+.cell { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 44px; }
 
 /* Shading behind the rows: weekend, public holiday, Company day off. */
 .weekend { background: var(--hr-shade-weekend); }
 .ph { background: var(--hr-shade-ph); }
 .co { background: var(--hr-shade-co); }
 
-/* Daily load: the bar fills the whole day, so working days join up. Red above 100%. A day without Capacity has no bar (a gap). */
-.load { display: block; width: 100%; max-height: 100%; opacity: 0.75; background: var(--mud-palette-success); }
-.load.over { background: var(--mud-palette-error); }
+/* Daily load: the bar fills the whole day, so working days join up. The colour is the band (see the legend). A day without Capacity has no bar (a gap). */
+.load { display: block; width: 100%; max-height: 100%; }
+.load.low, .legend .low { background: var(--hr-load-low); }
+.load.ideal, .legend .ideal { background: var(--hr-load-ideal); }
+.load.high, .legend .high { background: var(--hr-load-high); }
+.load.over, .legend .over { background: var(--hr-load-over); }
 
-.schedule ::deep .bar { grid-row: 1; z-index: 1; align-self: center; height: 24px; margin: 0 1px; padding: 0 6px; overflow: hidden; border-radius: 4px; font-size: 0.75rem; font-weight: 400; line-height: 24px; white-space: nowrap; }
+/* The legend above the grid. */
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; font-size: 0.75rem; color: var(--mud-palette-text-secondary); }
+.legend .sw { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: middle; border-radius: 3px; border: 1px solid var(--mud-palette-lines-default); }
+
+.schedule ::deep .bar { grid-row: 1; z-index: 1; align-self: center; height: 30px; margin: 0 1px; padding: 0 6px; overflow: hidden; border-radius: 4px; font-family: var(--hr-display); font-size: 0.8rem; font-weight: 400; line-height: 30px; white-space: nowrap; }
 /* Text for screen readers only. */
 .schedule ::deep .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The bar menu has no activator. MudBlazor places the popover only if this anchor is in view, so the style puts it on the first visible day. */
@@ -44,7 +52,7 @@
 /* Bars let clicks through to the day cells (a new Allocation can cover days of an old one). Each bar type opts its own controls back in. */
 .schedule ::deep .bar { pointer-events: none; }
 .schedule ::deep .bar.alloc .pct { pointer-events: auto; }
-.schedule ::deep .bar .pct .mud-button-root { min-width: 0; height: 24px; padding: 0 4px; font-size: 0.75rem; line-height: 24px; }
+.schedule ::deep .bar .pct .mud-button-root { min-width: 0; font-family: var(--hr-display); height: 30px; padding: 0 4px; font-size: 0.8rem; line-height: 30px; }
 .schedule ::deep .bar.preview { background: color-mix(in srgb, var(--mud-palette-primary) 35%, transparent); outline: 1px dashed var(--mud-palette-primary); }
 .schedule ::deep .bar.confirmed { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
 .schedule ::deep .bar.tentative { background: repeating-linear-gradient(45deg, var(--mud-palette-primary) 0 6px, color-mix(in srgb, var(--mud-palette-primary) 55%, transparent) 6px 9px); color: var(--mud-palette-primary-text); outline: 1px dashed var(--mud-palette-primary); }
@@ -83,14 +91,19 @@
 .sub .label { grid-row: 1; grid-column: 1; }
 .sub .cell { grid-row: 1; }
 
-/* Person rows are low. Time off is hatched. */
-.group .label, .group .cell { min-height: 24px; }
-.group .cell { border-left-color: transparent; }
+/* A gap above each Person group: the page grey shows through.  The top padding keeps a full bar apart from the row above. Time off is hatched. */
+.group { margin-top: 10px; border-top: 1px solid var(--mud-palette-lines-default); border-bottom-width: 2px; }
+.group .cell { border-left-color: transparent; padding-top: 6px; }
 .b-off { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--mud-palette-secondary) 70%, transparent) 0 2px, transparent 2px 5px); }
 /* From 46 days: the day number only. */
 .narrow .header .head { font-size: 0.6rem; }
 /* The month row. */
-.months .month { grid-row: 1; overflow: clip; padding: 2px 0; border-left: 1px solid var(--mud-palette-lines-default); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.months .month { grid-row: 1; overflow: clip; padding: 6px 0; border-left: 1px solid var(--mud-palette-lines-default); font-family: var(--hr-display); font-size: 1rem; font-weight: 600; white-space: nowrap; }
 /* The name stays at the left edge while part of its month is in view. clip, not hidden: hidden would stop sticky. */
 .months .mname { position: sticky; left: var(--label); padding: 0 6px; }
 .months .label { min-height: 0; }
+
+/* Today: a solid header day and two lines through every row, under the sticky label. In a sub-row the lines sit under the bars, so a % label stays readable. */
+.header .head.today, .header .head.today .weekday { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); font-weight: 700; }
+.cell.today::after { content: ""; position: absolute; inset: 0 -1px; z-index: 2; border-left: 2px solid var(--mud-palette-primary); border-right: 2px solid var(--mud-palette-primary); pointer-events: none; }
+.sub .cell.today::after { z-index: 0; }

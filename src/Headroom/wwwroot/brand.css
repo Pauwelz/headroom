@@ -9,3 +9,6 @@
 
 /* Clearance amber: a fill only, never text (it fails contrast as text). */
 :root { --hr-amber: #E9A21C; }
+
+/* The display face of HeadroomTheme, for CSS: headings and compact figures. */
+:root { --hr-display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif; }

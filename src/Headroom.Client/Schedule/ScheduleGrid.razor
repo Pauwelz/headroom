@@ -1,16 +1,26 @@
 @using System.Globalization
 @using Headroom.Client.People
+@using Headroom.Client.Utilisation
 @inject TimeOffApi TimeOff
 @inject ScheduleApi Api
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
+@inject TimeProvider Time
 @implements IAsyncDisposable
 
 @* Our own CSS grid. One grid per row: a label column, then one column per day.
    Every row uses the same --cols, so the day columns line up. Bars are placed with grid-column.
    Extension points for the Allocation and Time off tickets: the .cell elements of a sub-row (click, drag)
    and the .bar elements (drag, menu). See ticket-38-conventions.md. *@
+
+<div class="legend">
+    <span><i class="sw low"></i>under 75%</span>
+    <span><i class="sw ideal"></i>75-90%</span>
+    <span><i class="sw high"></i>90-100%</span>
+    <span><i class="sw over"></i>above 100%</span>
+    <span><i class="sw b-off"></i>Time off</span>
+</div>
 
 <div @ref="_grid" class="schedule @(Narrow ? "narrow" : null)" style="--cols:@_days;--visible:@ShownDays" tabindex="-1" @onpointerup="CancelDrag" @onkeydown="CancelOnEscape">
     @* One cell per month above the days. *@
@@ -63,7 +73,7 @@
                 <div class="@CellClass(day.Date, "cell") @(OnTimeOff(person, day.Date) ? "b-off" : null)" title="@LoadTitle(day)">
                     @if (day.Utilisation is { } load)
                     {
-                        <span class="load @(load > 1 ? "over" : null)" style="height:@(Height(load))%"></span>
+                        <span class="load @UtilisationBand.Of(load)" style="height:@(Height(load))%"></span>
                     }
                 </div>
             }
@@ -340,12 +350,12 @@
     private bool IsWorkingDay(DateOnly day) =>
         !_daysOff.ContainsKey(day) && !ScheduleRange.IsWeekend(day);
 
-    // Shading behind the rows: weekends, public holidays and Company days off.
+    // Shading behind the rows: weekends, public holidays and Company days off. Today is framed in every row.
     private string CellClass(DateOnly day, string kind)
     {
         var shade = _daysOff.TryGetValue(day, out var off) ? off.ShadeClass
             : IsWorkingDay(day) ? "" : "weekend";
-        return $"{kind} {shade}";
+        return $"{kind} {shade}" + (day == ScheduleRange.TodayInBrussels(Time) ? " today" : "");
     }
 
     private string DayTitle(DateOnly day) =>
@@ -356,7 +366,7 @@
             ? $"{DisplayDate.Format(day.Date)}: {day.Hours:0.##} of {day.Capacity:0.##} h ({load:P0})"
             : $"{DisplayDate.Format(day.Date)}: no Capacity";
 
-    // A bar above 100% fills the cell and turns red.
+    // A bar above 100% fills the cell. Its band colour is red.
     private static int Height(decimal load) => (int)Math.Round(Math.Min(load, 1m) * 100);
 
     // Cells get explicit columns, so a bar on the same grid row does not push them aside.
@@ -365,7 +375,7 @@
     private IEnumerable<DateOnly> VisibleDays(DateOnly first, DateOnly last) => Dates.Where(d => d >= first && d <= last);
 
     // The bar is drawn on the loaded days only (see Span). Its controls stay on the days that fit the width.
-    // shortcut: at the 8 px minimum day width fewer than ShownDays fit, so the menu can end up off screen; measure the width in JS if that matters.
+    // shortcut: at the 14 px minimum day width fewer than ShownDays fit, so the menu can end up off screen; measure the width in JS if that matters.
     private BarControls ControlsFor(DateOnly first, DateOnly last) =>
         BarControls.Of(Later(first, Data.StartDate), Earlier(last, Data.EndDate), FirstDay, FirstDay.AddDays(ShownDays - 1));
 

@@ -6,6 +6,10 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The Schedule is easier to read. Rows are taller, with space between People and larger photos. The daily load bar has the band colour of the Utilisation heatmap, and a legend above the grid names the colours. So 90% (green) and 100% (amber) look different. Today has a teal header and a teal frame through every row.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

@@ -7,7 +7,10 @@ namespace Headroom.Client.Utilisation;
 public static class UtilisationBand
 {
     /// <summary>"none", "low" (under 75%), "ideal" (75 to 90%), "high" (over 90 up to 100%) or "over" (above 100%).</summary>
-    public static string Of(UtilisationCell cell) => cell.Utilisation switch
+    public static string Of(UtilisationCell cell) => Of(cell.Utilisation);
+
+    /// <summary>The band of a Utilisation: the same bands as <see cref="Of(UtilisationCell)"/>.</summary>
+    public static string Of(decimal? utilisation) => utilisation switch
     {
         null => "none",
         > 1m => "over",
