@@ -35,6 +35,8 @@ public static class OAuthSetup
                 o.AllowAuthorizationCodeFlow().AllowRefreshTokenFlow().RequireProofKeyForCodeExchange();
                 o.Configure(options => options.CodeChallengeMethods.Remove(OpenIddictConstants.CodeChallengeMethods.Plain));
                 o.SetAccessTokenLifetime(TimeSpan.FromHours(1)).SetRefreshTokenLifetime(TimeSpan.FromDays(30));
+                // A Connection ends 30 days after the member allows the app, so a member disabled in Entra ID loses it (#115).
+                o.DisableSlidingRefreshTokenExpiration();
                 // The default leeway of 30 s lets an old refresh token work again; reuse must fail at once.
                 o.SetRefreshTokenReuseLeeway(TimeSpan.Zero);
                 o.RegisterScopes(OpenIddictConstants.Scopes.OfflineAccess);

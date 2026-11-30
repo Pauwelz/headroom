@@ -43,4 +43,5 @@ It is not an Access token. Use an Access token only for a client that cannot use
 - **Can change** shows whether you allowed the app to change the planning. Every Person can allow it. The app then has the rights of that Person.
 - **Revoke** stops one Connection at once. The app must ask you to connect again. Your other Connections keep working.
 - You see only your own Connections on this page. A Planner sees all Connections on the [Settings page](settings.md).
+- A Connection stops working 30 days after you allowed the app. Use does not extend it. The app then asks you to connect again.
 - A Connection stops working when its Person has left, or when a Planner deletes the Person.

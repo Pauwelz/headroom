@@ -18,6 +18,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- A Connection ends 30 days after the member allows the Connected app. A refresh no longer extends it. The member then connects the app again. See ADR 0021.
 - A Planner adds a Person by name only, in the app, the REST API and the MCP tool `add_person`. Edit and `change_person` no longer set an email. A REST request that sends an email is not refused, and Headroom ignores the email. The name of a linked Person is read only. Each login updates their name and email from Entra ID. See ADR 0022.
 - Until the Entra ID group import (#109) ships, a Person added by name cannot log in. Release this change only together with #109.
 - Headroom uses OpenIddict 8.0 preview 6 (was 7.9.0). The upgrade changes the database: back up before you update. A rollback to an earlier release needs a restore of that backup.

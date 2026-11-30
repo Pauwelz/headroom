@@ -18,5 +18,6 @@ The sign-in logs show AADSTS90009 on each refresh: Entra ID refuses an app that 
 
 - A member signs in with Entra ID only. There is no second account. The member allows "Can change" in Headroom and can revoke a Connection there.
 - Headroom stays a second token issuer, beside Entra ID.
-- A member who is disabled in Entra ID keeps their Connections. A refresh token works for 30 days, and each refresh restarts the 30 days. So a Connection in use does not end by itself. A Planner must set the end date of the Person.
+- A Connection ends 30 days after the member allows the app. A refresh does not extend the 30 days (#115). The member then allows the app again through the Entra ID login. A member who is disabled in Entra ID cannot do that, so they lose their Connections within 30 days. To stop them at once, a Planner sets the end date of the Person.
+- A Headroom session lasts 12 hours. A member who is disabled in that window can still allow an app once more.
 - Removing OpenIddict (#101) is closed as not planned.
