@@ -11,7 +11,7 @@ The page has up to four boxes. A box shows only when it has People.
 - **Everyone** lists all People who have not left, with their photo or initials, hours and notes.
   Search finds a name or email. **Show the N who left** adds the People who left.
 
-![The People page with the Add a Person, New and starting soon and Everyone boxes](images/people.png)
+![The People page with the Add a Person and Everyone boxes](images/people.png)
 
 Each row of **New and starting soon** and **Leaving soon** has:
 
@@ -22,7 +22,7 @@ Each row of **New and starting soon** and **Leaving soon** has:
 - The **⋮** menu: **Edit name**, **Add Contract** (new hours from a date) and **Open details**.
 
 Select a name in **Everyone**, or **Open details** in the menu, to open the details panel.
-The panel has the Details, Contracts and Employment cards below.
+The panel has the Details, Contracts and Employment cards below. Close it with **✕** or Escape.
 
 Status values:
 
@@ -37,7 +37,7 @@ Status values:
 
 The import adds the members of the Entra ID group that a Planner chose in [Settings](settings.md).
 
-1. Select **Import**. Headroom may send you to Microsoft for a moment, then shows the import page.
+1. Select **Import from Entra ID** in the **Add a Person** box. Headroom may send you to Microsoft for a moment, then shows the import page.
 2. The page lists each member who is not a linked Person yet.
    - A member with the same email as an existing Person links to that Person.
    - For every other member, choose **Add as a new Person** or **Link to** an Unlinked Person.
@@ -47,7 +47,7 @@ The import adds the members of the Entra ID group that a Planner chose in [Setti
 - A new Person gets their name, email and photo from Microsoft, and a Contract of 8 hours, Monday to Friday, from today.
 - The import also updates the name, email and photo of every linked member.
 - The import lists linked People who are no longer in the group. It does not change them. Set an end date if they left.
-- The import page is valid for 30 minutes. After that, select **Import** again.
+- The import page is valid for 30 minutes. After that, select **Import from Entra ID** again.
 
 ## Add a Person
 

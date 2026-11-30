@@ -39,7 +39,7 @@ h2 { margin: 0 0 10px; font-family: var(--hr-display); font-size: 1.25rem; font-
 .text-link { background: none; border: 0; padding: 12px 0 0; color: var(--mud-palette-primary); font: inherit; cursor: pointer; text-decoration: underline; }
 button:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
 
-.panel { padding: 12px 20px 24px; }
+.panel { padding: 12px 20px 24px; outline: none; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .panel-head h2 { margin: 0; font-size: 1.5rem; }
 

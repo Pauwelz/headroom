@@ -20,6 +20,8 @@ else
     var listed = PeopleFilter.Apply(_people, _search, _showLeft ? PeopleScope.All : PeopleScope.Current).ToList();
     var leftCount = _people.Count(p => p.Status == PersonStatus.Left);
 
+    @* Escape closes the side panel, also when the ⋮ menu kept the focus. *@
+    <div class="page" @onkeydown="@(e => { if (e.Key == "Escape") _openId = null; })">
     <div class="desk">
         <section class="box add">
             <h2>Add a Person</h2>
@@ -72,7 +74,7 @@ else
                     @foreach (var p in listed)
                     {
                         <li>
-                            <button class="@(p.Status == PersonStatus.Left ? "gone" : null)" title="@Summary(p, withName: true)" @onclick="() => _openId = p.Id">
+                            <button class="@(p.Status == PersonStatus.Left ? "gone" : null)" title="@Summary(p, withName: true)" @onclick="() => Open(p.Id)">
                                 <PersonAvatar Person="p" />
                                 <span class="text">
                                     <span class="who">@p.Name</span>
@@ -97,10 +99,11 @@ else
     </div>
 
     <MudDrawer Open="@(Opened is not null)" OpenChanged="open => { if (!open) _openId = null; }"
-               Anchor="Anchor.End" Variant="DrawerVariant.Temporary" Width="min(760px, 100vw)" Elevation="2">
+               Anchor="Anchor.End" Variant="DrawerVariant.Temporary" Width="min(1040px, 100vw)" Elevation="2">
         @if (Opened is { } opened)
         {
-            <div class="panel">
+            @* Focus moves into the panel when it opens. *@
+            <div class="panel" tabindex="-1" role="dialog" aria-label="@opened.Name" @ref="_panel">
                 <div class="panel-head">
                     <h2>@opened.Name</h2>
                     <MudIconButton Icon="@Icons.Material.Filled.Close" aria-label="Close" OnClick="() => _openId = null" />
@@ -109,6 +112,7 @@ else
             </div>
         }
     </MudDrawer>
+    </div>
 }
 
 @code {
@@ -117,6 +121,17 @@ else
     private bool _showLeft;
     private Guid? _openId;
     private int _addCount;
+    private ElementReference _panel;
+    private bool _focusPanel;
+
+    private void Open(Guid id) { _openId = id; _focusPanel = true; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusPanel || Opened is null) return;
+        _focusPanel = false;
+        await _panel.FocusAsync();
+    }
 
     private DateOnly Today => ScheduleRange.TodayInBrussels(Time);
     private PersonResponse? Opened => _people?.FirstOrDefault(p => p.Id == _openId);
@@ -182,7 +197,7 @@ else
                 <MudMenu Icon="@Icons.Material.Filled.MoreVert" AriaLabel="@($"More for {p.Name}")" Dense="true">
                     <MudMenuItem Disabled="p.IsLinked" OnClick="() => EditNameAsync(p)">Edit name</MudMenuItem>
                     <MudMenuItem OnClick="() => ContractAsync(p, null)">Add Contract</MudMenuItem>
-                    <MudMenuItem OnClick="() => _openId = p.Id">Open details</MudMenuItem>
+                    <MudMenuItem OnClick="() => Open(p.Id)">Open details</MudMenuItem>
                 </MudMenu>
             </td>
         </tr>;
