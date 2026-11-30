@@ -36,20 +36,27 @@
 }
 else
 {
-    <MudGrid>
-        <MudItem xs="12" md="5">
-            <MudPaper Outlined="true">
-                @foreach (var group in _groups)
-                {
-                    var open = IsOpen(group.Client.Id);
-                    <div class="client-row">
-                        <MudIconButton Icon="@(open ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)"
-                                       Size="Size.Small" aria-label="@(open ? "Collapse" : "Expand")"
-                                       OnClick="@(() => Toggle(group.Client.Id))" />
-                        <span class="name">@group.Client.Name</span>
-                        <MudText Typo="Typo.caption" Class="count">@(group.Total == 0 ? "no Projects" : $"{group.Projects.Count}/{group.Total}")</MudText>
-                        @if (Me.IsPlanner)
-                        {
+    <div class="split">
+        <nav class="list" aria-label="Clients and Projects">
+            @foreach (var group in _groups)
+            {
+                var open = IsOpen(group.Client.Id);
+                <div class="client-row">
+                    <MudIconButton Icon="@(open ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)"
+                                   Size="Size.Small" aria-label="@(open ? "Collapse" : "Expand")"
+                                   OnClick="@(() => Toggle(group.Client.Id))" />
+                    <span class="name">@group.Client.Name</span>
+                    @if (group.Projects.Count < group.Total)
+                    {
+                        <span class="count" title="The filter hides the other Projects">@group.Projects.Count of @group.Total</span>
+                    }
+                    else if (group.Total == 0)
+                    {
+                        <span class="count">no Projects</span>
+                    }
+                    @if (Me.IsPlanner)
+                    {
+                        <span class="client-actions">
                             <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" title="New Project for this Client"
                                            aria-label="New Project for this Client" OnClick="@(() => AddProject(group.Client))" />
                             <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" AriaLabel="Client menu">
@@ -58,34 +65,39 @@ else
                                     @(group.Total > 0 ? "Delete (only without Projects)" : "Delete")
                                 </MudMenuItem>
                             </MudMenu>
-                        }
-                    </div>
-                    @if (open)
+                        </span>
+                    }
+                </div>
+                @if (open)
+                {
+                    @foreach (var listed in group.Projects)
                     {
-                        @foreach (var project in group.Projects)
-                        {
-                            <div class="project-row @(project.Id == _selectedId ? "selected" : null)" role="button" tabindex="0"
-                                 @onclick="@(() => SelectAsync(project.Id))">
-                                <span class="swatch @project.Status" title="@project.Status"></span>
-                                <span class="name">@project.Name</span>
-                                <MudText Typo="Typo.caption">@Dates(project)</MudText>
-                            </div>
-                        }
+                        <div class="project-row @(listed.Id == _selectedId ? "selected" : null)" role="button" tabindex="0"
+                             aria-current="@(listed.Id == _selectedId ? "true" : null)"
+                             @onclick="@(() => SelectAsync(listed.Id))" @onkeydown="@(e => SelectOnKey(e, listed.Id))">
+                            <span class="swatch @listed.Status" title="@Label(listed.Status)"></span>
+                            <span class="name">@listed.Name</span>
+                            <span class="until">@ProjectTimeline.EndLabel(listed.EndDate, Today)</span>
+                        </div>
                     }
                 }
-                @if (_groups.Count == 0)
-                {
-                    <MudText Class="pa-3 mud-text-secondary">No Clients or Projects match.</MudText>
-                }
-            </MudPaper>
-        </MudItem>
-        <MudItem xs="12" md="7">
-            <MudPaper Outlined="true" Class="pa-4">
-                @if (SelectedClient is { } client && Selected is { } project)
-                {
-                    <MudText Typo="Typo.caption">@client.Name</MudText>
-                    <div class="project-head">
-                        <MudText Typo="Typo.h5">@project.Name</MudText>
+            }
+            @if (_groups.Count == 0)
+            {
+                <MudText Class="pa-3 mud-text-secondary">No Clients or Projects match.</MudText>
+            }
+        </nav>
+        <section class="detail">
+            @if (SelectedClient is { } client && Selected is { } project)
+            {
+                <div class="detail-head">
+                    <div>
+                        <div class="client-name">@client.Name</div>
+                        <h1 class="project-name">@project.Name</h1>
+                    </div>
+                    <span class="head-actions">
+                        <MudButton Href="schedule" Size="Size.Small" Color="Color.Primary"
+                                   StartIcon="@Icons.Material.Filled.CalendarMonth">Open the Schedule</MudButton>
                         @if (Me.IsPlanner)
                         {
                             <MudMenu Icon="@Icons.Material.Filled.MoreVert" AriaLabel="Project menu">
@@ -94,54 +106,63 @@ else
                                 <MudMenuItem OnClick="@(() => DeleteProject(project))">Delete</MudMenuItem>
                             </MudMenu>
                         }
-                    </div>
-                    <div class="status-control">
-                        @foreach (var status in ProjectStatusName.All)
+                    </span>
+                </div>
+                <div class="detail-meta">
+                    @* A disabled item gets no mouse events, so the group's tooltip gives the reason. *@
+                    <ReasonTooltip Reason="@(!Me.IsPlanner ? "Only a Planner can change the status."
+                                           : project.Status == ProjectStatusName.Archived ? "An Archived Project can only be unarchived to Confirmed." : null)">
+                        <MudToggleGroup T="string" Value="@project.Status" ValueChanged="@(status => SetStatus(client, project, status))"
+                                        SelectionMode="SelectionMode.SingleSelection" Size="Size.Small" Outlined="true" Color="Color.Primary"
+                                        Disabled="@(!Me.IsPlanner)" aria-label="Status">
+                            @foreach (var status in ProjectStatusName.All)
+                            {
+                                var archivedBlocksTentative = project.Status == ProjectStatusName.Archived && status == ProjectStatusName.Tentative;
+                                <MudToggleItem Value="@status" Disabled="@archivedBlocksTentative"
+                                               Text="@(status == ProjectStatusName.Confirmed && project.Status == ProjectStatusName.Archived ? "Unarchive" : Label(status))" />
+                            }
+                        </MudToggleGroup>
+                    </ReasonTooltip>
+                    <span class="summary">@Summary(project)</span>
+                </div>
+                @if (_people is not null && project.StartDate is { } start && project.EndDate is { } end)
+                {
+                    var today = ProjectTimeline.TodayAt(start, end, Today);
+                    @* One grid: a name column and a timeline column. The today line runs through every timeline cell. *@
+                    <div class="gantt" style="@(today is { } at ? $"--today:{Css(at)}%" : null)">
+                        <div class="axis-name"></div>
+                        <div class="axis">
+                            @foreach (var month in ProjectTimeline.Months(start, end))
+                            {
+                                <span class="month" style="left:@Css(month.Left)%;width:@Css(month.Width)%">@month.Label</span>
+                            }
+                            @if (today is not null)
+                            {
+                                <span class="today-label">today</span>
+                            }
+                        </div>
+                        @foreach (var person in ProjectTimeline.ByStart(_people))
                         {
-                            var archivedBlocksTentative = project.Status == ProjectStatusName.Archived && status == ProjectStatusName.Tentative;
-                            <ReasonTooltip Reason="@(!Me.IsPlanner ? "Only a Planner can change the status." : archivedBlocksTentative ? "An Archived Project can only be unarchived to Confirmed." : null)">
-                                <MudButton Size="Size.Small" Color="Color.Primary"
-                                           Variant="@(project.Status == status ? Variant.Filled : Variant.Outlined)"
-                                           Disabled="@(!Me.IsPlanner || archivedBlocksTentative)"
-                                           OnClick="@(() => SetStatus(client, project, status))">
-                                    @(status == ProjectStatusName.Confirmed && project.Status == ProjectStatusName.Archived ? "Unarchive" : Label(status))
-                                </MudButton>
-                            </ReasonTooltip>
-                        }
-                    </div>
-                    <MudText Class="mt-3">Dates: <b>@Dates(project)</b></MudText>
-                    <MudText Class="mt-1">People: <b>@(_people?.Count ?? 0)</b></MudText>
-                    @if (_people is not null && project.StartDate is { } start && project.EndDate is { } end)
-                    {
-                        @foreach (var person in _people)
-                        {
-                            <div class="person-row @(person.PersonId == Me.Id ? "me" : null)">
-                                <span class="person-name">@person.Name</span>
-                                <div class="timeline" role="img" aria-label="Timeline of @person.Name">
-                                    @foreach (var bar in ProjectTimeline.Bars(start, end, person.Allocations))
-                                    {
-                                        <span class="tl-bar @project.Status" title="@bar.Percentage%"
-                                              style="left:@Css(bar.Left)%;width:@Css(bar.Width)%"></span>
-                                    }
-                                </div>
-                                <ul class="allocations">
-                                    @foreach (var a in person.Allocations)
-                                    {
-                                        <li>@($"{DisplayDate.Format(a.StartDate)} → {DisplayDate.Format(a.EndDate)}, {a.Percentage}%")</li>
-                                    }
-                                </ul>
+                            var me = person.PersonId == Me.Id ? "me" : null;
+                            <div class="person @me">@person.Name</div>
+                            <div class="track @me @(today is null ? null : "has-today")">
+                                @foreach (var bar in ProjectTimeline.Bars(start, end, person.Allocations))
+                                {
+                                    var a = bar.Allocation;
+                                    <span class="bar @project.Status" style="left:@Css(bar.Left)%;width:@Css(bar.Width)%"
+                                          title="@($"{DisplayDate.Format(a.StartDate)} → {DisplayDate.Format(a.EndDate)}, {a.Percentage}%")"><span class="pct">@(a.Percentage)%</span><span class="sr-only">@($" from {DisplayDate.Format(a.StartDate)} to {DisplayDate.Format(a.EndDate)}")</span></span>
+                                }
                             </div>
                         }
-                    }
-                    <MudLink Href="schedule" Class="mt-3 d-block">Change Allocations in the Schedule view</MudLink>
+                    </div>
                 }
-                else
-                {
-                    <MudText Class="mud-text-secondary">Pick a Project.</MudText>
-                }
-            </MudPaper>
-        </MudItem>
-    </MudGrid>
+            }
+            else
+            {
+                <MudText Class="mud-text-secondary">Pick a Project.</MudText>
+            }
+        </section>
+    </div>
 }
 
 @code {
@@ -172,6 +193,8 @@ else
         await Reload();
     }
 
+    private DateOnly Today => ScheduleRange.TodayInBrussels(Time);
+
     private static string Css(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
     private async Task SelectAsync(Guid id)
@@ -196,8 +219,15 @@ else
         if (!_collapsed.Remove(clientId)) _collapsed.Add(clientId);
     }
 
-    private static string Dates(ProjectResponse p) =>
-        p.StartDate is { } start && p.EndDate is { } end ? $"{DisplayDate.Format(start)} → {DisplayDate.Format(end)}" : "—";
+    // The line under the Project name: its dates and the number of People.
+    private string Summary(ProjectResponse p) =>
+        (p.StartDate is { } start && p.EndDate is { } end ? $"{DisplayDate.Format(start)} → {DisplayDate.Format(end)}" : "No Allocations yet")
+        + (_people is { Count: > 0 } people ? $", {people.Count} {(people.Count == 1 ? "Person" : "People")}" : "");
+
+    private async Task SelectOnKey(KeyboardEventArgs e, Guid id)
+    {
+        if (e.Key is "Enter" or " ") await SelectAsync(id);
+    }
 
     private static string Label(string status) => char.ToUpperInvariant(status[0]) + status[1..];
 

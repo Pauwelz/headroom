@@ -16,6 +16,10 @@ public static class DisplayDate
     public static string Month(DateOnly date, bool shortName) =>
         date.ToString(shortName ? "MMM" : "MMMM yyyy", CultureInfo.InvariantCulture);
 
+    /// <summary>A day in running text: "23 Jan", or "23 Jan 2027" when the year is not the year of today.</summary>
+    public static string Day(DateOnly date, DateOnly today) =>
+        date.ToString(date.Year == today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.InvariantCulture);
+
     public static string Format(DateOnly? date, string whenNull = "") => date is { } d ? Format(d) : whenNull;
 
     /// <summary>A timestamp in the time zone of the browser, for "last changed at".</summary>
