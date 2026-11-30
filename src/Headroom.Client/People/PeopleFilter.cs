@@ -2,7 +2,7 @@ using Headroom.Client.Api;
 
 namespace Headroom.Client.People;
 
-public enum PeopleScope { Current, Left, All }
+public enum PeopleScope { Current, All }
 
 // List filter of the People page.
 public static class PeopleFilter
@@ -14,7 +14,6 @@ public static class PeopleFilter
             .Where(p => scope switch
             {
                 PeopleScope.Current => p.Status != PersonStatus.Left,
-                PeopleScope.Left => p.Status == PersonStatus.Left,
                 _ => true,
             })
             .Where(p => text.Length == 0

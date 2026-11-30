@@ -6,7 +6,7 @@ namespace Headroom.Tests.People;
 public class PeopleFilterTests
 {
     private static PersonResponse Person(string name, string? email, string status) =>
-        new("Person", Guid.NewGuid(), name, email, false, false, null, status, true, 40, new PersonLocks(null, null, null, null), [], null, default);
+        new("Person", Guid.NewGuid(), name, email, false, false, null, status, true, 40, new PersonLocks(null, null, null, null), [], null, default, false);
 
     private static readonly PersonResponse[] Everyone =
     [
@@ -19,10 +19,6 @@ public class PeopleFilterTests
     [Fact]
     public void CurrentHidesLeftAndSortsByName() =>
         Assert.Equal(["Ann", "Cy", "Zed"], PeopleFilter.Apply(Everyone, null, PeopleScope.Current).Select(p => p.Name));
-
-    [Fact]
-    public void LeftShowsLeft() =>
-        Assert.Equal(["Bob"], PeopleFilter.Apply(Everyone, null, PeopleScope.Left).Select(p => p.Name));
 
     [Fact]
     public void AllShowsEveryone() =>

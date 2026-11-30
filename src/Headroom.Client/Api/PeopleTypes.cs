@@ -38,11 +38,12 @@ public record ContractResponse(
 /// </summary>
 public record PersonLocks(string? SetEndDate, string? RemoveEndDate, string? Rehire, string? PlannerFlag);
 
-/// <summary>Contracts are sorted by start date. IsLinked: Entra ID owns the name and email.</summary>
+/// <summary>Contracts are sorted by start date. IsLinked: Entra ID owns the name and email.
+/// HasPhoto: /api/people/{Id}/photo has the Entra ID photo.</summary>
 public record PersonResponse(
     string Type, Guid Id, string Name, string? Email, bool IsLinked, bool IsPlanner, DateOnly? EndDate,
     string Status, bool CanLogIn, decimal HoursPerWeekNow, PersonLocks Locks, IReadOnlyList<ContractResponse> Contracts,
-    Guid? LastChangedBy, DateTimeOffset DateModified);
+    Guid? LastChangedBy, DateTimeOffset DateModified, bool HasPhoto);
 
 public record AddPersonRequest(string Name, bool IsPlanner, DateOnly StartDate, WeekHours Hours);
 
