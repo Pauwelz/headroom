@@ -27,9 +27,10 @@ public static class PeopleEndpoints
     {
         var contracts = (await db.Contracts.AsNoTracking().ToListAsync()).ToLookup(c => c.PersonId);
         var everyone = await db.People.AsNoTracking().ToListAsync();
+        var photos = (await db.PersonPhotos.Select(p => p.PersonId).ToListAsync()).ToHashSet();
         var today = BrusselsTime.Today(time);
         var rows = new List<PersonResponse>();
-        foreach (var p in everyone) rows.Add(await ToResponseAsync(db, p, contracts[p.Id], today));
+        foreach (var p in everyone) rows.Add(await ToResponseAsync(db, p, contracts[p.Id], today, photos.Contains(p.Id)));
         return rows;
     }
 
@@ -37,7 +38,7 @@ public static class PeopleEndpoints
     {
         var (person, contract, refusal) = await PeopleWrites.AddPersonAsync(db, http.User.PersonId(), request);
         if (refusal is not null) return Refused(refusal);
-        return Results.Created($"/api/people/{person!.Id}", await ToResponseAsync(db, person, [contract!], BrusselsTime.Today(time)));
+        return Results.Created($"/api/people/{person!.Id}", await ToResponseAsync(db, person, [contract!], BrusselsTime.Today(time), hasPhoto: false));
     }
 
     private static async Task<IResult> Edit(Guid id, EditPersonRequest request, HttpContext http, HeadroomDbContext db, TimeProvider time)
@@ -86,15 +87,16 @@ public static class PeopleEndpoints
     }
 
     internal static async Task<PersonResponse> ToResponseAsync(HeadroomDbContext db, Person p, DateOnly today) =>
-        await ToResponseAsync(db, p, await db.Contracts.AsNoTracking().Where(c => c.PersonId == p.Id).ToListAsync(), today);
+        await ToResponseAsync(db, p, await db.Contracts.AsNoTracking().Where(c => c.PersonId == p.Id).ToListAsync(), today,
+            await db.PersonPhotos.AnyAsync(x => x.PersonId == p.Id));
 
-    internal static async Task<PersonResponse> ToResponseAsync(HeadroomDbContext db, Person p, IEnumerable<Contract> contracts, DateOnly today)
+    internal static async Task<PersonResponse> ToResponseAsync(HeadroomDbContext db, Person p, IEnumerable<Contract> contracts, DateOnly today, bool hasPhoto)
     {
         var rows = ToResponses(contracts, p.EndDate);
         var now = rows.LastOrDefault(c => c.StartDate <= today);
         var status = PersonStatus.Of(p.EndDate, rows.FirstOrDefault()?.StartDate, today);
         var locks = PersonLockRules.Of(p, await LastPlanner.IsAsync(db, p, today), today);
         return new PersonResponse("Person", p.Id, p.Name, p.Email, p.IsLinked, p.IsPlanner, p.EndDate, status,
-            p.CanLogIn(today), now?.HoursPerWeek ?? 0, locks, rows, p.LastChangedBy, p.DateModified);
+            p.CanLogIn(today), now?.HoursPerWeek ?? 0, locks, rows, p.LastChangedBy, p.DateModified, hasPhoto);
     }
 }

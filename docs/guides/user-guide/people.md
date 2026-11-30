@@ -2,14 +2,27 @@
 
 The server refuses this page for a Person who is not a Planner.
 
-The list is on the left: name, email, hours each week and a status badge.
-The detail panel for the selected Person is on the right.
+The page has up to four boxes. A box shows only when it has People.
 
-![The People page with the Details, Contracts and Employment cards of one Person](images/people.png)
+- **Add a Person** is always at the top. It also has the link to the import from Entra ID.
+- **New and starting soon** lists the People whose first Contract started 30 days ago or later, also when it starts in the future.
+  The first to start comes first.
+- **Leaving soon** lists the People with an end date of today or later. The first to leave comes first.
+- **Everyone** lists all People who have not left, with their photo or initials, hours and notes.
+  Search finds a name or email. **Show the N who left** adds the People who left.
 
-- Search finds a name or email.
-- The filter **Current** (the default) shows Active, Starts later and Leaving.
-  **Left** shows Left. **All** shows everyone.
+![The People page with the Add a Person, New and starting soon and Everyone boxes](images/people.png)
+
+Each row of **New and starting soon** and **Leaving soon** has:
+
+- The photo from Entra ID, or the initials.
+- The first or the last working day.
+- The hours each week, for example "40 h, Mon–Fri". Select them to edit the Contract that applies now.
+- The **Planner** switch.
+- The **⋮** menu: **Edit name**, **Add Contract** (new hours from a date) and **Open details**.
+
+Select a name in **Everyone**, or **Open details** in the menu, to open the details panel.
+The panel has the Details, Contracts and Employment cards below.
 
 Status values:
 
@@ -38,13 +51,16 @@ The import adds the members of the Entra ID group that a Planner chose in [Setti
 
 ## Add a Person
 
-1. Select **+ Person**.
-2. Enter the name. You do not enter an email. The Person is an Unlinked Person, for example a future hire.
+Use the **Add a Person** box at the top of the page.
+
+1. Enter the name. You do not enter an email. The Person is an Unlinked Person, for example a future hire.
    They cannot log in until the import links them to their Microsoft account.
-   **Add Person** stays disabled until the name and the start date are filled in.
-3. Tick **Planner** if the Person must be a Planner.
-4. Enter the first Contract: the start date (default today) and the hours from Monday to Sunday.
-   The default is 8 hours, Monday to Friday. Presets: 8 h Monday to Friday, 4 days, half time, 0 h.
+2. Enter **Starts on**, the start date of the first Contract. The default is today.
+3. Choose the **Hours**: 8 h Monday to Friday (the default), 4 days, half time or 0 h.
+   For other hours, select the hours in the new row afterwards and edit the Contract.
+4. Tick **Planner** if the Person must be a Planner.
+5. Select **Add Person**. **Add Person** stays disabled until the name and the start date are filled in.
+   The Person shows in **New and starting soon** and in **Everyone**.
 
 ## Details card
 

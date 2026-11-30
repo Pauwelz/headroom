@@ -9,6 +9,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - The Schedule is easier to read. Rows are taller, with space between People and larger photos. The daily load bar has the band colour of the Utilisation heatmap, and a legend above the grid names the colours. So 90% (green) and 100% (amber) look different. Today has a teal header and a teal frame through every row.
+- The People page puts adding People first. A Planner adds a Person in the page, with a preset for the hours. Boxes show who is new or starts soon and who leaves soon, each only when it has People. Each row edits the hours and the Planner flag in place. Everyone shows below with their photo or initials, and the People who left show on request. The Details, Contracts and Employment cards open in a side panel.
 - The Projects page shows the selected Project as a timeline. Each Person has one row with a bar per Allocation and its percentage, under a month axis with a teal line for today. People are in order of their first Allocation. The status is one toggle group, and the Project list shows when each Project ends.
 
 ## [0.6.0] - 2026-11-30

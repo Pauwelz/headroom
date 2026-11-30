@@ -70,7 +70,6 @@ const shots = {
   },
   'people': async () => {
     const page = await open('planner', '/people');
-    await page.getByText('Ava Janssens', { exact: true }).click();
     await settle(page);
     return page;
   },

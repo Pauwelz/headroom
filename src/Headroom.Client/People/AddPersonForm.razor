@@ -1,0 +1,54 @@
+@inject PeopleApi Api
+
+@* Add a Person in the page. Hours come from a preset; Edit Contract changes them later. *@
+<ValidatedForm @bind-IsValid="_valid">
+    <div class="add-form">
+        <div class="name">
+            <MudTextField @bind-Value="_name" Label="Name" Required="true" RequiredError="Enter a name." MaxLength="200"
+                          Variant="Variant.Outlined" />
+        </div>
+        <div class="start"><DateField @bind-Date="_start" Label="Starts on" Required="true" /></div>
+        <div class="hours">
+            <MudSelect T="int" @bind-Value="_preset" Label="Hours" Variant="Variant.Outlined">
+                @for (var i = 0; i < WeekHours.Presets.Count; i++)
+                {
+                    var index = i;
+                    <MudSelectItem T="int" Value="index">@WeekHours.Presets[index].Label</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+        <MudCheckBox T="bool" @bind-Value="_isPlanner" Label="Planner" Color="Color.Primary" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   Disabled="@(_busy || !_valid)" OnClick="AddAsync">Add Person</MudButton>
+    </div>
+</ValidatedForm>
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mt-2" Dense="true">@_error</MudAlert>
+}
+
+@code {
+    // Raised after the server added the Person. The page then gives the form a new @key, so it starts empty.
+    [Parameter] public EventCallback<string> Added { get; set; }
+
+    private string _name = "";
+    private string? _error;
+    private bool _isPlanner, _busy, _valid;
+    private DateTime? _start = DateTime.Today;
+    private int _preset;
+
+    private async Task AddAsync()
+    {
+        if (_start is null) { _error = "Enter the start date of the first Contract."; return; }
+        _busy = true;
+        _error = null;
+        try
+        {
+            var name = _name.Trim();
+            await Api.AddAsync(new AddPersonRequest(name, _isPlanner, DateOnly.FromDateTime(_start.Value), WeekHours.Presets[_preset].Hours));
+            await Added.InvokeAsync(name);
+        }
+        catch (ApiException e) { _error = e.Message; }
+        _busy = false;
+    }
+}

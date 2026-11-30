@@ -238,6 +238,26 @@ public class PeopleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
         return (await response.Content.ReadFromJsonAsync<PersonResponse>())!;
     }
 
+    [Fact]
+    public async Task TheListSaysWhoHasAPhoto()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
+            var ann = await db.People.SingleAsync(p => p.Email == "ann@example.com", TestContext.Current.CancellationToken);
+            if (!await db.PersonPhotos.AnyAsync(p => p.PersonId == ann.Id, TestContext.Current.CancellationToken))
+            {
+                db.PersonPhotos.Add(new PersonPhoto { PersonId = ann.Id, Bytes = [1, 2, 3], ContentType = "image/jpeg" });
+                await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            }
+        }
+
+        var people = await List();
+
+        Assert.True(people.Single(p => p.Name == "Ann Planner").HasPhoto);
+        Assert.False(people.Single(p => p.Name == "Flo Good").HasPhoto);
+    }
+
     private async Task<List<PersonResponse>> List() =>
         (await _planner.GetFromJsonAsync<List<PersonResponse>>("/api/people"))!;
 

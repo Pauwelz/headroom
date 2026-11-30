@@ -1,0 +1,15 @@
+@* The Entra ID photo of a Person, or their initials. Decorative: the name is always next to it. *@
+<span class="avatar" aria-hidden="true">
+    @if (Person.HasPhoto)
+    {
+        <img src="@($"api/people/{Person.Id}/photo")" alt="" />
+    }
+    else
+    {
+        @PeopleDesk.Initials(Person.Name)
+    }
+</span>
+
+@code {
+    [Parameter, EditorRequired] public PersonResponse Person { get; set; } = default!;
+}
