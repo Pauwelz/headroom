@@ -90,19 +90,21 @@ public class OAuthRefreshTests : IClassFixture<ClockedHeadroomApp>, IAsyncLifeti
     }
 
     [Fact]
-    public async Task ARefreshTokenExpiresAfter30DaysWithoutUseAndEachUseRestartsTheCount()
+    public async Task ARefreshTokenExpires30DaysAfterTheApprovalAndARefreshDoesNotExtendIt()
     {
         var app = await _flow.AddAppAsync();
         var first = await _flow.TokensAsync(app, Ann);
 
         _time.Advance(TimeSpan.FromDays(20));
         var second = await (await _flow.RefreshAsync(app, Str(first, "refresh_token"))).Content.ReadFromJsonAsync<JsonElement>(Ct);
-        _time.Advance(TimeSpan.FromDays(20));
+        _time.Advance(TimeSpan.FromDays(9));
         var third = await _flow.RefreshAsync(app, Str(second, "refresh_token"));
         Assert.Equal(HttpStatusCode.OK, third.StatusCode);
 
-        _time.Advance(TimeSpan.FromDays(31));
-        Assert.Equal(HttpStatusCode.BadRequest, (await _flow.RefreshAsync(app, Str(await third.Content.ReadFromJsonAsync<JsonElement>(Ct), "refresh_token"))).StatusCode);
+        _time.Advance(TimeSpan.FromDays(2));
+        var expired = await _flow.RefreshAsync(app, Str(await third.Content.ReadFromJsonAsync<JsonElement>(Ct), "refresh_token"));
+        Assert.Equal(HttpStatusCode.BadRequest, expired.StatusCode);
+        Assert.Contains("invalid_grant", await expired.Content.ReadAsStringAsync(Ct));
     }
 
     [Fact]

@@ -133,7 +133,7 @@ Counted with `wc -l` on 2026-11-29. [code]
 - Separate Entra registration with admin consent: refresh behaviour. [spike]
 - Entra CIMD with Claude and Claude Code, with a tenant GUID, with tokens and with refresh. The probe used `organizations`.
 - Whether Claude selects CIMD against Entra metadata that lacks `"none"`.
-- Effect of `DisableSlidingRefreshTokenExpiration()` on Headroom's tests and on Claude's reconnect.
+- Effect of `DisableSlidingRefreshTokenExpiration()` (#115) on Claude's reconnect.
 - OpenIddict 8.0 breaking changes and date.
 - A second member acting as themselves through Entra tokens. [spike]
 - Whether Container Apps built-in authentication adds any MCP feature. The page names none.
