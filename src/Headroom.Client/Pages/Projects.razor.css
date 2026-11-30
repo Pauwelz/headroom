@@ -2,26 +2,56 @@
 .toolbar .search { flex: 1; }
 .toolbar .status { max-width: 160px; }
 
-.client-row, .project-row { display: flex; gap: 8px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--mud-palette-lines-default); }
-.client-row { background: var(--mud-palette-background-gray); font-weight: 600; }
-.client-row .count { opacity: .7; }
-.project-row { padding-left: 40px; cursor: pointer; }
+/* The list on the left, the selected Project on the right. One column on a narrow screen. */
+.split { display: grid; grid-template-columns: minmax(260px, 2fr) 5fr; gap: 16px; align-items: start; }
+@media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+.list, .detail { background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
+
+.list { padding-bottom: 4px; }
+.client-row { display: flex; align-items: center; gap: 4px; padding: 10px 8px 2px 4px; }
+.client-row .name { font-family: var(--hr-display); font-size: 1.05rem; font-weight: 600; }
+.count { font-size: 0.75rem; color: var(--mud-palette-text-secondary); white-space: nowrap; }
+.client-actions { display: inline-flex; opacity: .55; }
+.client-row:hover .client-actions, .client-actions:focus-within { opacity: 1; }
+.project-row { display: flex; align-items: center; gap: 10px; margin: 0 6px; padding: 6px 8px 6px 30px; border-radius: 4px; cursor: pointer; }
 .project-row:hover { background: var(--mud-palette-action-default-hover); }
-.project-row.selected { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
+.project-row:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
+/* The selected row is teal. Its swatch takes the text colour, so the status stays visible. */
+.project-row.selected { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
+.project-row.selected .swatch { --mud-palette-primary: var(--mud-palette-primary-text); }
+.project-row.selected .until { color: inherit; opacity: .85; }
 .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.until { font-family: var(--hr-display); font-size: 0.85rem; color: var(--mud-palette-text-secondary); white-space: nowrap; }
 
 .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; }
 .swatch.confirmed, .swatch.archived { background: var(--mud-palette-primary); }
 .swatch.archived { opacity: .45; }
 .swatch.tentative { border: 1px solid var(--mud-palette-primary); background: repeating-linear-gradient(45deg, var(--mud-palette-primary) 0 2px, transparent 2px 5px); }
 
-.project-head { display: flex; align-items: center; justify-content: space-between; }
-.status-control { display: flex; gap: 8px; margin-top: 8px; }
+.detail { min-width: 0; padding: 16px 20px 20px; }
+.detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.client-name { font-size: 0.85rem; color: var(--mud-palette-text-secondary); }
+.project-name { margin: 0; font-family: var(--hr-display); font-size: 1.9rem; font-weight: 600; line-height: 1.1; }
+.head-actions { display: inline-flex; align-items: center; gap: 4px; }
+.detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0 16px; }
+.summary { font-family: var(--hr-display); font-size: 1rem; color: var(--mud-palette-text-secondary); }
 
-.person-row { display: grid; grid-template-columns: 1fr 2fr; gap: 4px 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--mud-palette-lines-default); }
-.person-row.me { background: var(--mud-palette-action-default-hover); font-weight: 600; }
-.timeline { position: relative; height: 12px; background: var(--mud-palette-background-gray); border-radius: 3px; }
-.tl-bar { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: 3px; background: var(--mud-palette-primary); }
-.tl-bar.archived { opacity: .45; }
-.tl-bar.tentative { background: repeating-linear-gradient(45deg, var(--mud-palette-primary) 0 2px, transparent 2px 5px); outline: 1px solid var(--mud-palette-primary); }
-.allocations { grid-column: 1 / -1; margin: 0; padding-left: 16px; font-size: 0.8rem; }
+/* The Gantt: a name column and a timeline column. --today is the left of the today line, in % of the span. */
+.gantt { display: grid; grid-template-columns: minmax(7rem, 1fr) 3fr; }
+.person { display: flex; align-items: center; min-height: 40px; padding: 0 12px 0 4px; border-top: 1px solid var(--mud-palette-lines-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { position: relative; min-height: 40px; border-top: 1px solid var(--mud-palette-lines-default); }
+.person.me, .track.me { background: var(--mud-palette-action-default-hover); }
+.person.me { font-weight: 600; }
+.axis { position: relative; height: 44px; }
+.month { position: absolute; top: 0; padding: 2px 6px; border-left: 1px solid var(--mud-palette-lines-default); overflow: clip; white-space: nowrap; font-family: var(--hr-display); font-weight: 600; }
+.today-label { position: absolute; bottom: 2px; left: var(--today); transform: translateX(-50%); z-index: 2; padding: 0 5px; border-radius: 3px; background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); font-family: var(--hr-display); font-size: 0.75rem; font-weight: 700; line-height: 1.4; }
+.track.has-today::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--today); border-left: 2px solid var(--mud-palette-primary); }
+/* border-box: a one-day bar stays as narrow as its day and clips its label. */
+.bar { position: absolute; top: 8px; bottom: 8px; z-index: 1; box-sizing: border-box; min-width: 2px; overflow: hidden; border-radius: 4px;
+       background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); font-family: var(--hr-display); font-size: 0.8rem; font-weight: 600; line-height: 24px; white-space: nowrap; }
+.pct { padding: 0 6px; }
+.bar.archived { opacity: .45; }
+/* Tentative as on the Schedule: a hatch, with the % on a solid chip. */
+.bar.tentative { background: repeating-linear-gradient(45deg, var(--mud-palette-primary) 0 6px, color-mix(in srgb, var(--mud-palette-primary) 55%, transparent) 6px 9px); outline: 1px dashed var(--mud-palette-primary); }
+.bar.tentative .pct { display: inline-block; padding: 0 4px; border-radius: 3px; background: var(--mud-palette-primary); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

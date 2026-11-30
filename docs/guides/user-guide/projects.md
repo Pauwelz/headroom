@@ -4,14 +4,19 @@ The page lists Clients with their Projects on the left. The detail panel for the
 
 ![The Projects page with the Website Project selected](images/projects.png)
 
-- Each Project row shows a status swatch, the name and its dates (first to last Allocation).
+- Each Project row shows a status swatch, the name and when its last Allocation ends: "until 23 Jan" or "ended 3 Nov".
+  The year shows when it is not this year.
 - A Client group collapses. A search match opens its group.
+  When a filter hides Projects of a Client, the group shows how many are left, for example "2 of 5".
 - Search finds a Client or a Project name.
 - The **Status** filter: Active (Tentative and Confirmed, the default), Tentative, Confirmed, Archived, All.
 - **Hide ended** is on by default. An ended Project is a Project whose last Allocation is before today.
-- The detail panel shows the Client, the Project name, the status, the dates, the number of People,
-  and each Person with their Allocations and a small timeline.
-  A link opens the Schedule view.
+- The detail panel shows the Client, the Project name, the status, the dates and the number of People.
+  **Open the Schedule** opens the Schedule view.
+- Under that is a timeline of the Project, from its first to its last Allocation, with the months on top.
+  Each Person has one row, and each Allocation is a bar with its percentage.
+  Point at a bar to see its dates. People are in order of their first Allocation.
+  A teal line marks today.
 
 Allocations are read-only here. Planners change Allocations only in the Schedule view.
 
