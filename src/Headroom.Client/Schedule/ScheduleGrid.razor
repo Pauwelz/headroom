@@ -6,6 +6,7 @@
 @inject IDialogService Dialogs
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
+@inject TimeProvider Time
 @implements IAsyncDisposable
 
 @* Our own CSS grid. One grid per row: a label column, then one column per day.
@@ -349,12 +350,12 @@
     private bool IsWorkingDay(DateOnly day) =>
         !_daysOff.ContainsKey(day) && !ScheduleRange.IsWeekend(day);
 
-    // Shading behind the rows: weekends, public holidays and Company days off.
+    // Shading behind the rows: weekends, public holidays and Company days off. Today is framed in every row.
     private string CellClass(DateOnly day, string kind)
     {
         var shade = _daysOff.TryGetValue(day, out var off) ? off.ShadeClass
             : IsWorkingDay(day) ? "" : "weekend";
-        return $"{kind} {shade}";
+        return $"{kind} {shade}" + (day == ScheduleRange.TodayInBrussels(Time) ? " today" : "");
     }
 
     private string DayTitle(DateOnly day) =>

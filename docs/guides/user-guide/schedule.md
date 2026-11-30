@@ -11,6 +11,7 @@ The Schedule view is the main screen.
   The colour shows the band: blue under 75%, green from 75 to 90%, amber above 90% up to 100%, red above 100%.
   The legend above the grid names the colours. A day with no Capacity shows a gap.
   Time off on a working day is hatched in the group row.
+- Today has a teal day in the header and a teal frame through every row.
 - Expand a Person to see one row for each Project, and one row for Time off.
   The row label shows the Client above the Project name.
 - Colours: Confirmed, Tentative (also hatched) and Time off. Archived Allocations use the Confirmed colour.
