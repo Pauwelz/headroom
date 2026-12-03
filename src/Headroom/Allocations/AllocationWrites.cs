@@ -41,6 +41,15 @@ public static class AllocationWrites
         return null;
     }
 
+    // Takes the Person off the Project: deletes all their Allocations on it, also those outside any shown range.
+    public static async Task<Refusal?> DeleteAllAsync(HeadroomDbContext db, Guid personId, Guid projectId)
+    {
+        if (await ArchivedProblem(db, projectId) is { } archived) return archived;
+        db.Allocations.RemoveRange(await db.Allocations.Where(a => a.PersonId == personId && a.ProjectId == projectId).ToListAsync());
+        await db.SaveChangesAsync();
+        return null;
+    }
+
     // Split here: the first part keeps the id and ends the day before the date. The second part is new and is returned.
     public static async Task<(Allocation? SecondPart, Refusal? Refusal)> SplitAsync(HeadroomDbContext db, Guid? by, Guid id, SplitAllocationRequest request)
     {
