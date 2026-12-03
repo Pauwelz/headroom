@@ -113,6 +113,30 @@ public class ScheduleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
         Assert.Equal("UtilisationCell", row.GetProperty("total").GetProperty("type").GetString());
     }
 
+    [Fact]
+    public async Task AProjectRowSpansAllAllocationsAlsoOutsideTheRange()
+    {
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
+            var bob = await db.People.SingleAsync(p => p.Email == "sched-bob@example.com", TestContext.Current.CancellationToken);
+            var client = new Headroom.Data.Client { Name = "Span Client" };
+            var project = new Project { ClientId = client.Id, Name = "Span Project", Status = ProjectStatus.Confirmed };
+            db.Clients.Add(client);
+            db.Projects.Add(project);
+            foreach (var (start, end) in new[] { (new DateOnly(2026, 1, 12), new DateOnly(2026, 1, 30)), (new DateOnly(2026, 3, 3), new DateOnly(2026, 3, 4)), (new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 26)) })
+                db.Allocations.Add(new Allocation { PersonId = bob.Id, ProjectId = project.Id, StartDate = start, EndDate = end, Percentage = 50 });
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+        var ann = await TestLogin.SignInAsync(_factory, "sched-ann@example.com");
+
+        var schedule = (await ann.GetFromJsonAsync<ScheduleResponse>(Url, cancellationToken: TestContext.Current.CancellationToken))!;
+
+        var row = Assert.Single(schedule.People.Single(p => p.Name == "Bob Worker").Projects);
+        Assert.Single(row.Allocations);
+        Assert.Equal((new DateOnly(2026, 1, 12), new DateOnly(2026, 6, 26)), (row.FirstStartDate, row.LastEndDate));
+    }
+
     [Theory]
     [InlineData("from=2026-03-08&to=2026-03-02")]
     [InlineData("from=2026-01-01&to=2026-12-31")]

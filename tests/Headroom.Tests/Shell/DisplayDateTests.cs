@@ -15,5 +15,12 @@ public class DisplayDateTests
     }
 
     [Fact]
+    public void ASpanShowsTheYearsOnlyWhenTheyDiffer()
+    {
+        Assert.Equal("3 Feb – 28 Jun", DisplayDate.Span(new(2026, 2, 3), new(2026, 6, 28)));
+        Assert.Equal("3 Nov 2026 – 28 Feb 2027", DisplayDate.Span(new(2026, 11, 3), new(2027, 2, 28)));
+    }
+
+    [Fact]
     public void ANullDateShowsTheFallback() => Assert.Equal("open", DisplayDate.Format(null, "open"));
 }

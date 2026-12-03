@@ -31,14 +31,43 @@ public class ScheduleBuilderTests
         new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), client, project, status, start ?? Mon, end ?? Fri, percentage);
 
     private static SchedulePersonInput Person(string name, ContractTerm[]? contracts = null, AllocationInput[]? allocations = null,
-        TimeOffInput[]? timeOff = null, DateOnly? end = null) =>
-        new(Guid.NewGuid(), name, PersonStatus.Active, end, contracts ?? [FullTime], allocations ?? [], timeOff ?? [], false);
+        TimeOffInput[]? timeOff = null, DateOnly? end = null, ProjectSpanInput[]? spans = null) =>
+        new(Guid.NewGuid(), name, PersonStatus.Active, end, contracts ?? [FullTime], allocations ?? [], timeOff ?? [], false,
+            spans ?? (allocations ?? []).GroupBy(a => a.ProjectId).Select(g => new ProjectSpanInput(
+                g.Key, g.First().ClientId, g.First().ClientName, g.First().ProjectName, g.First().ProjectStatus,
+                g.Min(a => a.StartDate), g.Max(a => a.EndDate))).ToArray());
 
     private static ScheduleResponse Build(DateOnly from, DateOnly to, IPublicHolidays? holidays = null,
         IReadOnlyDictionary<DateOnly, string>? companyDays = null, params SchedulePersonInput[] people) =>
         ScheduleBuilder.Build(from, to, people, holidays ?? new Holidays(), companyDays ?? NoCompanyDays);
 
     private static SchedulePerson One(ScheduleResponse r) => Assert.Single(r.People);
+
+    [Fact]
+    public void A_row_shows_the_span_of_Allocations_that_start_before_and_end_after_the_range()
+    {
+        var inRange = Allocation(50, start: Mon.AddDays(1), end: Mon.AddDays(2));
+        var before = inRange with { Id = Guid.NewGuid(), StartDate = Mon.AddDays(-30), EndDate = Mon.AddDays(-20) };
+        var after = inRange with { Id = Guid.NewGuid(), StartDate = Mon.AddDays(20), EndDate = Mon.AddDays(40) };
+        var spans = new[] { new ProjectSpanInput(inRange.ProjectId, inRange.ClientId, "Acme", "Web", "confirmed", before.StartDate, after.EndDate) };
+
+        var row = One(Build(Mon, Fri, null, null, Person("Ann", allocations: [inRange], spans: spans))).Projects.Single();
+
+        Assert.Equal(Mon.AddDays(-30), row.FirstStartDate);
+        Assert.Equal(Mon.AddDays(40), row.LastEndDate);
+    }
+
+    [Fact]
+    public void Allocations_with_gaps_give_one_span_from_the_first_start_to_the_last_end()
+    {
+        var a = Allocation(50, start: Mon, end: Mon.AddDays(1));
+        var b = a with { Id = Guid.NewGuid(), StartDate = Mon.AddDays(3), EndDate = Mon.AddDays(4) };
+
+        var row = One(Build(Mon, Fri, null, null, Person("Ann", allocations: [a, b]))).Projects.Single();
+
+        Assert.Equal(Mon, row.FirstStartDate);
+        Assert.Equal(Fri, row.LastEndDate);
+    }
 
     [Fact]
     public void E1_half_day_of_Time_off_makes_the_day_over_allocated()

@@ -7,12 +7,17 @@ public sealed record AllocationInput(
     Guid Id, Guid ProjectId, Guid ClientId, string ClientName, string ProjectName, string ProjectStatus,
     DateOnly StartDate, DateOnly EndDate, int Percentage);
 
+/// <summary>The span of all Allocations of a Person on one Project, also those outside the range.</summary>
+public sealed record ProjectSpanInput(
+    Guid ProjectId, Guid ClientId, string ClientName, string ProjectName, string ProjectStatus, DateOnly FirstStartDate, DateOnly LastEndDate);
+
 public sealed record TimeOffInput(Guid Id, TimeOffTerm Term);
 
 /// <summary>A Person with all records the Schedule needs. EndDate is the last working day.</summary>
 public sealed record SchedulePersonInput(
     Guid Id, string Name, string Status, DateOnly? EndDate,
-    IReadOnlyList<ContractTerm> Contracts, IReadOnlyList<AllocationInput> Allocations, IReadOnlyList<TimeOffInput> TimeOff, bool HasPhoto)
+    IReadOnlyList<ContractTerm> Contracts, IReadOnlyList<AllocationInput> Allocations, IReadOnlyList<TimeOffInput> TimeOff, bool HasPhoto,
+    IReadOnlyList<ProjectSpanInput> Spans)
 {
     public PersonRecords Records(IPublicHolidays holidays, IReadOnlySet<DateOnly> companyDaysOff) =>
         new(Contracts, holidays, companyDaysOff, TimeOff.Select(t => t.Term).ToList());
@@ -79,6 +84,7 @@ public static class ScheduleBuilder
 
         var from = days[0];
         var to = days[^1];
+        var spans = p.Spans.ToDictionary(s => s.ProjectId);
         var projects = p.Allocations
             .Where(a => a.StartDate <= to && a.EndDate >= from)
             .GroupBy(a => a.ProjectId)
@@ -86,7 +92,8 @@ public static class ScheduleBuilder
             .OrderBy(g => g.First.ClientName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(g => g.First.ProjectName, StringComparer.OrdinalIgnoreCase)
             .Select(g => new ScheduleProject(g.First.ProjectId, g.First.ClientId, g.First.ClientName, g.First.ProjectName, g.First.ProjectStatus,
-                g.Bars.OrderBy(a => a.StartDate).Select(a => new ScheduleAllocation(a.Id, a.StartDate, a.EndDate, a.Percentage)).ToList()))
+                g.Bars.OrderBy(a => a.StartDate).Select(a => new ScheduleAllocation(a.Id, a.StartDate, a.EndDate, a.Percentage)).ToList(),
+                spans.GetValueOrDefault(g.First.ProjectId)?.FirstStartDate, spans.GetValueOrDefault(g.First.ProjectId)?.LastEndDate))
             .ToList();
         var off = p.TimeOff
             .Where(t => t.Term.StartDate <= to && t.Term.EndDate >= from)

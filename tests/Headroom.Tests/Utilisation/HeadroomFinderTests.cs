@@ -26,7 +26,7 @@ public class HeadroomFinderTests
         {
             [DayOfWeek.Monday] = 8, [DayOfWeek.Tuesday] = 8, [DayOfWeek.Wednesday] = 8, [DayOfWeek.Thursday] = 8, [DayOfWeek.Friday] = 8,
         });
-        return new(Guid.NewGuid(), name, PersonStatus.Active, null, [term], allocations ?? [], timeOff ?? [], false);
+        return new(Guid.NewGuid(), name, PersonStatus.Active, null, [term], allocations ?? [], timeOff ?? [], false, []);
     }
 
     private static List<PersonHeadroom> Find(decimal hours, IReadOnlyDictionary<DateOnly, string>? companyDays = null, params SchedulePersonInput[] people) =>

@@ -15,6 +15,7 @@ public static class ScheduleInputs
         var people = await db.People.AsNoTracking().ToListAsync();
         var contracts = (await db.Contracts.AsNoTracking().ToListAsync()).ToLookup(c => c.PersonId);
         var allocations = await LoadAllocationsAsync(db, from, to);
+        var spans = await LoadSpansAsync(db);
         var timeOff = await LoadTimeOffAsync(db, from, to);
         var photos = (await db.PersonPhotos.Select(p => p.PersonId).ToListAsync()).ToHashSet();
         var companyDays = await db.CompanyDaysOff.AsNoTracking()
@@ -28,7 +29,8 @@ public static class ScheduleInputs
             contracts[p.Id].Select(ToTerm).ToList(),
             allocations[p.Id].ToList(),
             timeOff[p.Id].ToList(),
-            photos.Contains(p.Id))).ToList();
+            photos.Contains(p.Id),
+            spans[p.Id].ToList())).ToList();
         return (inputs, companyDays);
     }
 
@@ -42,6 +44,19 @@ public static class ScheduleInputs
         return rows.ToLookup(r => r.a.PersonId, r => new AllocationInput(
             r.a.Id, r.Project.Id, r.Project.ClientId, r.ClientName, r.Project.Name, r.Project.StatusName,
             r.a.StartDate, r.a.EndDate, r.a.Percentage));
+    }
+
+    // All Allocations, no range: the span of a Person on a Project also covers Allocations outside the range.
+    private static async Task<ILookup<Guid, ProjectSpanInput>> LoadSpansAsync(HeadroomDbContext db)
+    {
+        var rows = await db.Allocations.AsNoTracking()
+            .GroupBy(a => new { a.PersonId, a.ProjectId })
+            .Select(g => new { g.Key.PersonId, g.Key.ProjectId, First = g.Min(a => a.StartDate), Last = g.Max(a => a.EndDate) })
+            .Join(db.Projects, g => g.ProjectId, p => p.Id, (g, p) => new { g, Project = p })
+            .Join(db.Clients, x => x.Project.ClientId, c => c.Id, (x, c) => new { x.g, x.Project, ClientName = c.Name })
+            .ToListAsync();
+        return rows.ToLookup(r => r.g.PersonId, r => new ProjectSpanInput(
+            r.Project.Id, r.Project.ClientId, r.ClientName, r.Project.Name, r.Project.StatusName, r.g.First, r.g.Last));
     }
 
     private static async Task<ILookup<Guid, TimeOffInput>> LoadTimeOffAsync(HeadroomDbContext db, DateOnly from, DateOnly to) =>

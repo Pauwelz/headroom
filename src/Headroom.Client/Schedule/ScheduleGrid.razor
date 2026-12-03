@@ -86,7 +86,8 @@
                 <div class="row sub @(_timeOffDrag is not null || _allocationDrag is not null || _start is not null ? "dragging" : null)">
                     <div class="label sub-label">
                         <div class="name">
-                            <small class="client">@project.ClientName</small>
+                            @* The span shares the Client line, so a sub-row stays two lines high. *@
+                            <small class="client">@project.ClientName@(project.FirstStartDate is { } spanStart && project.LastEndDate is { } spanEnd ? $" · {DisplayDate.Span(spanStart, spanEnd)}" : "")</small>
                             <MudLink Href="@($"/projects/{project.ProjectId}")" Typo="Typo.body2">@project.ProjectName</MudLink>
                         </div>
                     </div>

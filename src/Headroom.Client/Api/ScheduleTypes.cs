@@ -21,9 +21,14 @@ public record ScheduleAllocation(Guid Id, DateOnly StartDate, DateOnly EndDate, 
     public string Type => "Allocation";
 }
 
-/// <summary>Status is "tentative", "confirmed" or "archived". The names are for display: the ids identify the records.</summary>
+/// <summary>
+/// Status is "tentative", "confirmed" or "archived". The names are for display: the ids identify the records.
+/// FirstStartDate and LastEndDate: the first start date and the last end date of all the Person's Allocations on the Project, also those outside the range.
+/// They are null for a row with no Allocation yet.
+/// </summary>
 public record ScheduleProject(
-    Guid ProjectId, Guid ClientId, string ClientName, string ProjectName, string Status, IReadOnlyList<ScheduleAllocation> Allocations)
+    Guid ProjectId, Guid ClientId, string ClientName, string ProjectName, string Status, IReadOnlyList<ScheduleAllocation> Allocations,
+    DateOnly? FirstStartDate = null, DateOnly? LastEndDate = null)
 {
     public string Type => "ScheduleProject";
 }

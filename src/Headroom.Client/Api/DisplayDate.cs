@@ -20,6 +20,13 @@ public static class DisplayDate
     public static string Day(DateOnly date, DateOnly today) =>
         date.ToString(date.Year == today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.InvariantCulture);
 
+    /// <summary>A span of days: "3 Feb – 28 Jun". When the years differ, both dates show the year.</summary>
+    public static string Span(DateOnly first, DateOnly last)
+    {
+        var format = first.Year == last.Year ? "d MMM" : "d MMM yyyy";
+        return $"{first.ToString(format, CultureInfo.InvariantCulture)} – {last.ToString(format, CultureInfo.InvariantCulture)}";
+    }
+
     public static string Format(DateOnly? date, string whenNull = "") => date is { } d ? Format(d) : whenNull;
 
     /// <summary>A timestamp in the time zone of the browser, for "last changed at".</summary>
