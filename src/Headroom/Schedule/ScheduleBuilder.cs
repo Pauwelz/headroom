@@ -96,11 +96,19 @@ public static class ScheduleBuilder
                 inRange[s.ProjectId].OrderBy(a => a.StartDate).Select(a => new ScheduleAllocation(a.Id, a.StartDate, a.EndDate, a.Percentage)).ToList(),
                 s.FirstStartDate, s.LastEndDate))
             .ToList();
+        // Earlier: a Project with no Allocation in the range that ended before today.
+        var earlier = p.Spans
+            .Where(s => !inRange.Contains(s.ProjectId) && s.LastEndDate < today)
+            .OrderByDescending(s => s.LastEndDate)
+            .ThenBy(s => s.ClientName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(s => s.ProjectName, StringComparer.OrdinalIgnoreCase)
+            .Select(s => new ScheduleProject(s.ProjectId, s.ClientId, s.ClientName, s.ProjectName, s.ProjectStatus, [], s.FirstStartDate, s.LastEndDate))
+            .ToList();
         var off = p.TimeOff
             .Where(t => t.Term.StartDate <= to && t.Term.EndDate >= from)
             .OrderBy(t => t.Term.StartDate)
             .Select(t => new ScheduleTimeOff(t.Id, t.Term.StartDate, DayPartNames.ToApi(t.Term.StartPart), t.Term.EndDate, DayPartNames.ToApi(t.Term.EndPart)))
             .ToList();
-        return new SchedulePerson("Person", p.Id, p.Name, p.Status, p.HasPhoto, rows, projects, off);
+        return new SchedulePerson("Person", p.Id, p.Name, p.Status, p.HasPhoto, rows, projects, off, earlier);
     }
 }

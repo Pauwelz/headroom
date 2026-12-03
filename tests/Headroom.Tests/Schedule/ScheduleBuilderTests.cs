@@ -216,6 +216,60 @@ public class ScheduleBuilderTests
 
         Assert.Equal([("Acme", "A"), ("acme", "b"), ("Zed", "A")], rows.Select(r => (r.ClientName, r.ProjectName)));
     }
+
+    private static ProjectSpanInput Span(string project, DateOnly last, string status = "confirmed", string client = "Acme") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), client, project, status, last.AddDays(-10), last);
+
+    [Fact]
+    public void A_Project_that_ended_before_today_and_is_not_in_the_range_is_earlier()
+    {
+        var old = Span("Old", Mon.AddDays(-30));
+        var person = One(BuildOn(Mon, Mon, Fri, Person("Ann", spans: [old])));
+
+        var row = Assert.Single(person.EarlierProjects);
+        Assert.Equal(old.ProjectId, row.ProjectId);
+        Assert.Empty(row.Allocations);
+        Assert.Equal(old.LastEndDate, row.LastEndDate);
+        Assert.Equal(old.FirstStartDate, row.FirstStartDate);
+    }
+
+    [Fact]
+    public void A_Project_in_the_range_is_not_earlier_even_when_it_ended_before_today()
+    {
+        var a = Allocation(50, start: Mon, end: Fri);
+
+        var person = One(BuildOn(Mon.AddDays(14), Mon, Fri, Person("Ann", allocations: [a])));
+
+        Assert.Single(person.Projects);
+        Assert.Empty(person.EarlierProjects);
+    }
+
+    [Fact]
+    public void A_Project_that_ends_today_or_later_is_not_earlier()
+    {
+        var person = One(BuildOn(Mon, Mon.AddDays(-60), Mon.AddDays(-50),
+            Person("Ann", spans: [Span("Today", Mon), Span("Later", Mon.AddDays(5))])));
+
+        Assert.Empty(person.EarlierProjects);
+    }
+
+    [Fact]
+    public void An_Archived_Project_follows_the_same_date_rule()
+    {
+        var person = One(BuildOn(Mon, Mon, Fri,
+            Person("Ann", spans: [Span("Old", Mon.AddDays(-3), "archived"), Span("New", Mon.AddDays(3), "archived")])));
+
+        Assert.Equal("Old", Assert.Single(person.EarlierProjects).ProjectName);
+    }
+
+    [Fact]
+    public void Earlier_Projects_are_sorted_newest_first()
+    {
+        var person = One(BuildOn(Mon, Mon, Fri, Person("Ann", spans:
+            [Span("B", Mon.AddDays(-20)), Span("A", Mon.AddDays(-5)), Span("C", Mon.AddDays(-5), client: "Zed"), Span("D", Mon.AddDays(-9))])));
+
+        Assert.Equal(["A", "C", "D", "B"], person.EarlierProjects.Select(p => p.ProjectName));
+    }
 }
 
 public class ScheduleRangeTests
@@ -318,7 +372,7 @@ public class ScheduleGridRowsTests
     {
         var kept = Project("Website");
         var still = Project("App");
-        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", false, [], [still], []);
+        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", false, [], [still], [], []);
 
         var rows = ScheduleGrid.EmptiedRows([kept, still], now).ToList();
 
@@ -326,6 +380,15 @@ public class ScheduleGridRowsTests
         Assert.Equal(kept.ProjectId, row.ProjectId);
         Assert.Empty(row.Allocations);
         Assert.Empty(ScheduleGrid.EmptiedRows([kept], null));
+    }
+
+    [Fact]
+    public void A_Project_that_is_now_earlier_is_not_kept_as_an_empty_row()
+    {
+        var earlier = Project("Old");
+        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", false, [], [], [], [earlier with { Allocations = [] }]);
+
+        Assert.Empty(ScheduleGrid.EmptiedRows([earlier], now));
     }
 
     [Fact]

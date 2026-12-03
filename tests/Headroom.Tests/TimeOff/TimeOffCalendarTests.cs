@@ -9,7 +9,7 @@ public class TimeOffCalendarTests
         new("Schedule", new(2026, 1, 1), new(2026, 12, 31), [], people);
 
     private static SchedulePerson Person(string name, params ScheduleTimeOff[] off) =>
-        new("Person", Guid.NewGuid(), name, "active", false, [], [], off);
+        new("Person", Guid.NewGuid(), name, "active", false, [], [], off, []);
 
     private static ScheduleResponse WithDaysOff(ScheduleResponse data, params ScheduleDayOff[] daysOff) =>
         data with { DaysOff = daysOff };
