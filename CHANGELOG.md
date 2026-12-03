@@ -6,6 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Each Project row of an expanded Person on the Schedule shows the span of the Person's Allocations on that Project, for example "Acme · 2026-02-03 – 2026-06-28". The span also counts Allocations outside the shown days. GET /api/schedule returns it as `FirstStartDate` and `LastEndDate`.
+- An expanded Person also shows Projects with an Allocation that ends today or later, even when that Allocation is outside the shown days. The row has an empty grid and the span.
+- Under an expanded Person, "Show N earlier Projects" shows the Projects whose Allocations all ended before today, newest first. A Planner edits these rows like any other row, unless the Project is Archived. GET /api/schedule returns them as `EarlierProjects`.
+
 ## [0.7.0] - 2026-11-30
 
 ### Changed

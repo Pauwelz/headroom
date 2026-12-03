@@ -7,12 +7,17 @@ public sealed record AllocationInput(
     Guid Id, Guid ProjectId, Guid ClientId, string ClientName, string ProjectName, string ProjectStatus,
     DateOnly StartDate, DateOnly EndDate, int Percentage);
 
+/// <summary>The span of all Allocations of a Person on one Project, also those outside the range.</summary>
+public sealed record ProjectSpanInput(
+    Guid ProjectId, Guid ClientId, string ClientName, string ProjectName, string ProjectStatus, DateOnly FirstStartDate, DateOnly LastEndDate);
+
 public sealed record TimeOffInput(Guid Id, TimeOffTerm Term);
 
 /// <summary>A Person with all records the Schedule needs. EndDate is the last working day.</summary>
 public sealed record SchedulePersonInput(
     Guid Id, string Name, string Status, DateOnly? EndDate,
-    IReadOnlyList<ContractTerm> Contracts, IReadOnlyList<AllocationInput> Allocations, IReadOnlyList<TimeOffInput> TimeOff, bool HasPhoto)
+    IReadOnlyList<ContractTerm> Contracts, IReadOnlyList<AllocationInput> Allocations, IReadOnlyList<TimeOffInput> TimeOff, bool HasPhoto,
+    IReadOnlyList<ProjectSpanInput> Spans)
 {
     public PersonRecords Records(IPublicHolidays holidays, IReadOnlySet<DateOnly> companyDaysOff) =>
         new(Contracts, holidays, companyDaysOff, TimeOff.Select(t => t.Term).ToList());
@@ -23,7 +28,7 @@ public static class ScheduleBuilder
 {
     public static ScheduleResponse Build(
         DateOnly from, DateOnly to, IEnumerable<SchedulePersonInput> people,
-        IPublicHolidays holidays, IReadOnlyDictionary<DateOnly, string> companyDays)
+        IPublicHolidays holidays, IReadOnlyDictionary<DateOnly, string> companyDays, DateOnly today)
     {
         var companyDaysOff = companyDays.Keys.ToHashSet();
         var days = Enumerable.Range(0, to.DayNumber - from.DayNumber + 1).Select(from.AddDays).ToList();
@@ -31,7 +36,7 @@ public static class ScheduleBuilder
         var shown = people
             .Where(p => IsShown(p, from, to))
             .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(p => ToPerson(p, days, holidays, companyDaysOff))
+            .Select(p => ToPerson(p, days, holidays, companyDaysOff, today))
             .ToList();
         return new ScheduleResponse("Schedule", from, to, daysOff, shown);
     }
@@ -63,7 +68,7 @@ public static class ScheduleBuilder
     }
 
     private static SchedulePerson ToPerson(
-        SchedulePersonInput p, List<DateOnly> days, IPublicHolidays holidays, IReadOnlySet<DateOnly> companyDaysOff)
+        SchedulePersonInput p, List<DateOnly> days, IPublicHolidays holidays, IReadOnlySet<DateOnly> companyDaysOff, DateOnly today)
     {
         var records = p.Records(holidays, companyDaysOff);
         var rows = days.Select(day =>
@@ -79,20 +84,28 @@ public static class ScheduleBuilder
 
         var from = days[0];
         var to = days[^1];
-        var projects = p.Allocations
+        var inRange = p.Allocations
             .Where(a => a.StartDate <= to && a.EndDate >= from)
-            .GroupBy(a => a.ProjectId)
-            .Select(g => (First: g.First(), Bars: g))
-            .OrderBy(g => g.First.ClientName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(g => g.First.ProjectName, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new ScheduleProject(g.First.ProjectId, g.First.ClientId, g.First.ClientName, g.First.ProjectName, g.First.ProjectStatus,
-                g.Bars.OrderBy(a => a.StartDate).Select(a => new ScheduleAllocation(a.Id, a.StartDate, a.EndDate, a.Percentage)).ToList()))
-            .ToList();
+            .ToLookup(a => a.ProjectId);
+        // A Project is current when it has an Allocation in the range, or one that ends today or later. Else it is earlier.
+        var isCurrent = p.Spans.ToLookup(s => inRange.Contains(s.ProjectId) || s.LastEndDate >= today);
+        var projects = isCurrent[true].Order(ByName).Select(s => Row(s, inRange[s.ProjectId])).ToList();
+        var earlier = isCurrent[false].OrderByDescending(s => s.LastEndDate).ThenBy(s => s, ByName).Select(s => Row(s, [])).ToList();
         var off = p.TimeOff
             .Where(t => t.Term.StartDate <= to && t.Term.EndDate >= from)
             .OrderBy(t => t.Term.StartDate)
             .Select(t => new ScheduleTimeOff(t.Id, t.Term.StartDate, DayPartNames.ToApi(t.Term.StartPart), t.Term.EndDate, DayPartNames.ToApi(t.Term.EndPart)))
             .ToList();
-        return new SchedulePerson("Person", p.Id, p.Name, p.Status, p.HasPhoto, rows, projects, off);
+        return new SchedulePerson("Person", p.Id, p.Name, p.Status, p.HasPhoto, rows, projects, off, earlier);
     }
+
+    // By Client, then Project.
+    private static readonly IComparer<ProjectSpanInput> ByName = Comparer<ProjectSpanInput>.Create((a, b) =>
+        StringComparer.OrdinalIgnoreCase.Compare(a.ClientName, b.ClientName) is var c and not 0 ? c
+        : StringComparer.OrdinalIgnoreCase.Compare(a.ProjectName, b.ProjectName));
+
+    private static ScheduleProject Row(ProjectSpanInput s, IEnumerable<AllocationInput> bars) =>
+        new(s.ProjectId, s.ClientId, s.ClientName, s.ProjectName, s.ProjectStatus,
+            bars.OrderBy(a => a.StartDate).Select(a => new ScheduleAllocation(a.Id, a.StartDate, a.EndDate, a.Percentage)).ToList(),
+            s.FirstStartDate, s.LastEndDate);
 }

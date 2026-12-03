@@ -80,52 +80,34 @@
         </div>
         @if (open)
         {
-            @foreach (var project in Rows(person))
+            var current = Rows(person);
+            @foreach (var project in current)
             {
-                var editable = edit.Allocations && project.Status != ProjectStatusName.Archived;
-                <div class="row sub @(_timeOffDrag is not null || _allocationDrag is not null || _start is not null ? "dragging" : null)">
+                @SubRow(person, edit.Allocations, project)
+            }
+            @if (PersonRows.Earlier(person, current) is { Count: > 0 } earlier)
+            {
+                var earlierOpen = _earlierOpen.Contains(person.Id);
+                <div class="row sub">
                     <div class="label sub-label">
-                        <div class="name">
-                            <small class="client">@project.ClientName</small>
-                            <MudLink Href="@($"/projects/{project.ProjectId}")" Typo="Typo.body2">@project.ProjectName</MudLink>
-                        </div>
+                        <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="@(() => ToggleEarlier(person.Id))">
+                            @(earlierOpen ? "Hide earlier Projects" : $"Show {earlier.Count} earlier Project{(earlier.Count == 1 ? "" : "s")}")
+                        </MudButton>
                     </div>
-                    @foreach (var day in Dates)
-                    {
-                        if (editable)
-                        {
-                            <div class="@CellClass(day, "cell") editable" style="@Col(day)" @onclick="@(() => PickAsync(person.Id, project.ProjectId, day))"
-                                 @onmouseenter="@(() => { if (Pending(person.Id, project.ProjectId)) _hover = day; })"
-                                 @onpointerenter="() => _allocationDrag?.Enter(person.Id, project.ProjectId, day)"
-                                 @onpointerup="() => DropAsync(person.Id, project.ProjectId, day)" @onpointerup:stopPropagation="true"></div>
-                        }
-                        else
-                        {
-                            <div class="@CellClass(day, "cell")" style="@Col(day)"></div>
-                        }
-                    }
-                    @foreach (var a in project.Allocations)
-                    {
-                        var (first, last) = Preview(a);
-                        <AllocationBar @key="a.Id" Bar="a" Status="@project.Status" RowName="@($"{person.Name}, {project.ProjectName}")" Editable="editable" First="first" Last="last"
-                                       Style="@Span(first, last)" Days="@VisibleDays(first, last)" Controls="@ControlsFor(first, last)"
-                                       OnPress="@(p => StartDrag(person.Id, edit.Allocations, project.ProjectId, a, p.Mode, p.Day, p.Args))"
-                                       OnRelease="@(day => DropAsync(person.Id, project.ProjectId, day))"
-                                       OnPercentage="OnPercentage" OnEdit="() => EditAsync(person, project, a)"
-                                       OnSplit="at => RunAsync(Api.SplitAllocationAsync(a.Id, at))"
-                                       OnDelete="() => RunAsync(Api.DeleteAllocationAsync(a.Id))" />
-                    }
-                    @if (Pending(person.Id, project.ProjectId) && _start is { } s)
-                    {
-                        <div class="bar preview" style="@Span(Earlier(s.Day, _hover), Later(s.Day, _hover))"></div>
-                    }
                 </div>
+                @if (earlierOpen)
+                {
+                    @foreach (var project in earlier)
+                    {
+                        @SubRow(person, edit.Allocations, project)
+                    }
+                }
             }
             @if (edit.Allocations)
             {
                 <div class="row sub">
                     <div class="label sub-label">
-                        @{ var choices = Choices(person); }
+                        @{ var choices = Choices(person, current); }
                         <ReasonTooltip Reason="@(choices.Count == 0 ? "There is no other Project to add." : null)">
                             @* A new key after each pick rebuilds the field, so the typed text clears. *@
                             <MudAutocomplete @key="@((person.Id, AddCount(person.Id)))" T="ScheduleProject" Placeholder="+ Project" Dense="true" Margin="Margin.Dense"
@@ -150,14 +132,14 @@
                 @foreach (var t in person.TimeOff)
                 {
                     var (first, last) = Preview(t);
-                    <TimeOffBar @key="t.Id" Bar="t" PersonName="@person.Name" CanEdit="edit.TimeOff" Style="@Span(first, last)" Days="@VisibleDays(first, last)"
+                    <TimeOffBar @key="t.Id" Bar="t" PersonName="@person.Name" CanEdit="edit.TimeOff" Style="@BarStyle(first, last)" Days="@VisibleDays(first, last)"
                                 Controls="@ControlsFor(first, last)"
                                 OnPress="@(p => StartDrag(person.Id, edit.TimeOff, t, p.Mode, p.Day))"
                                 OnChange="request => ChangeAsync(t, request)" OnEdit="() => EditAsync(t)" OnDelete="() => DeleteAsync(t)" />
                 }
                 @if (_pick is { } p && p.Person == person.Id)
                 {
-                    <div class="bar preview timeoff" style="@Span(Earlier(p.Day, _hover), Later(p.Day, _hover))"></div>
+                    <div class="bar preview timeoff" style="@BarStyle(MinDay(p.Day, _hover), MaxDay(p.Day, _hover))"></div>
                 }
             </div>
         }
@@ -254,6 +236,8 @@
     }
 
     private readonly HashSet<Guid> _open = [];
+    // People whose earlier Projects are shown.
+    private readonly HashSet<Guid> _earlierOpen = [];
     // Sub-rows added with "+ Project" that have no Allocation yet.
     private readonly Dictionary<Guid, List<ScheduleProject>> _added = [];
     private (Guid PersonId, Guid ProjectId, DateOnly Day)? _start;
@@ -270,32 +254,80 @@
     {
         _daysOff = Data.DaysOff.GroupBy(d => d.Date).ToDictionary(g => g.Key, g => g.First());
         // New days can have no Allocation on a Project of an open Person. The row stays, so the rows do not jump.
-        // A pick on that row can then go on.
+        // A pick on that row can then go on. A row that is now earlier goes back to the earlier list.
         if (_previous is not null && !ReferenceEquals(_previous, Data))
             foreach (var before in _previous.People.Where(p => _open.Contains(p.Id)))
-                foreach (var project in EmptiedRows(Rows(before), Data.People.FirstOrDefault(p => p.Id == before.Id)))
-                    Add(before.Id, project);
+            {
+                var now = Data.People.FirstOrDefault(p => p.Id == before.Id);
+                if (now is null) continue;
+                Guid? pending = _start is { } s && s.PersonId == before.Id ? s.ProjectId : null;
+                _added[before.Id] = PersonRows.Kept(Rows(before), now, pending).ToList();
+            }
         _previous = Data;
     }
 
-    /// <summary>The Projects a Person had before, and has no Allocation on in the new days, as empty rows.</summary>
-    public static IEnumerable<ScheduleProject> EmptiedRows(IEnumerable<ScheduleProject> before, SchedulePerson? now) =>
-        now is null ? [] : before.Where(r => now.Projects.All(n => n.ProjectId != r.ProjectId)).Select(r => r with { Allocations = [] });
-
-    // Sub-rows are sorted by Client, then Project.
-    private IReadOnlyList<ScheduleProject> Rows(SchedulePerson person) =>
-        !_added.TryGetValue(person.Id, out var extra) ? person.Projects
-        : person.Projects.Concat(extra.Where(e => person.Projects.All(p => p.ProjectId != e.ProjectId)))
-            .OrderBy(p => p.ClientName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(p => p.ProjectName, StringComparer.OrdinalIgnoreCase).ToList();
-
-    private IReadOnlyList<ScheduleProject> Choices(SchedulePerson person)
+    // One sub-row of a Project. Current and earlier rows look and edit the same.
+    private RenderFragment SubRow(SchedulePerson person, bool canEdit, ScheduleProject project)
     {
-        var shown = Rows(person).Select(p => p.ProjectId).ToHashSet();
-        return PickerProjects().Where(x => !shown.Contains(x.Project.Id))
-            .Select(x => new ScheduleProject(x.Project.Id, x.Client.Id, x.Client.Name, x.Project.Name, x.Project.Status, []))
-            .ToList();
+        var editable = canEdit && project.Status != ProjectStatusName.Archived;
+        return @<text>
+        <div class="row sub @(_timeOffDrag is not null || _allocationDrag is not null || _start is not null ? "dragging" : null)">
+            <div class="label sub-label">
+                <div class="name">
+                    @* The span shares the Client line, so a sub-row stays two lines high. *@
+                    <small class="client">
+                        <span class="client-name">@project.ClientName</span>
+                        @if (project.FirstStartDate is { } spanStart && project.LastEndDate is { } spanEnd)
+                        {
+                            <span class="dates">· @DisplayDate.Span(spanStart, spanEnd)</span>
+                        }
+                    </small>
+                    <MudLink Href="@($"/projects/{project.ProjectId}")" Typo="Typo.body2">@project.ProjectName</MudLink>
+                </div>
+            </div>
+            @foreach (var day in Dates)
+            {
+                if (editable)
+                {
+                    <div class="@CellClass(day, "cell") editable" style="@Col(day)" @onclick="@(() => PickAsync(person.Id, project.ProjectId, day))"
+                         @onmouseenter="@(() => { if (Pending(person.Id, project.ProjectId)) _hover = day; })"
+                         @onpointerenter="() => _allocationDrag?.Enter(person.Id, project.ProjectId, day)"
+                         @onpointerup="() => DropAsync(person.Id, project.ProjectId, day)" @onpointerup:stopPropagation="true"></div>
+                }
+                else
+                {
+                    <div class="@CellClass(day, "cell")" style="@Col(day)"></div>
+                }
+            }
+            @foreach (var a in project.Allocations)
+            {
+                var (first, last) = Preview(a);
+                <AllocationBar @key="a.Id" Bar="a" Status="@project.Status" RowName="@($"{person.Name}, {project.ProjectName}")" Editable="editable" First="first" Last="last"
+                               Style="@BarStyle(first, last)" Days="@VisibleDays(first, last)" Controls="@ControlsFor(first, last)"
+                               OnPress="@(p => StartDrag(person.Id, canEdit, project.ProjectId, a, p.Mode, p.Day, p.Args))"
+                               OnRelease="@(day => DropAsync(person.Id, project.ProjectId, day))"
+                               OnPercentage="OnPercentage" OnEdit="() => EditAsync(person, project, a)"
+                               OnSplit="at => RunAsync(Api.SplitAllocationAsync(a.Id, at))"
+                               OnDelete="() => RunAsync(Api.DeleteAllocationAsync(a.Id))" />
+            }
+            @if (Pending(person.Id, project.ProjectId) && _start is { } s)
+            {
+                <div class="bar preview" style="@BarStyle(MinDay(s.Day, _hover), MaxDay(s.Day, _hover))"></div>
+            }
+        </div>
+    </text>;
     }
+
+    private IReadOnlyList<ScheduleProject> Rows(SchedulePerson person) => PersonRows.Current(person, _added.GetValueOrDefault(person.Id) ?? []);
+
+    private void ToggleEarlier(Guid id)
+    {
+        if (!_earlierOpen.Remove(id)) _earlierOpen.Add(id);
+    }
+
+    private IReadOnlyList<ScheduleProject> Choices(SchedulePerson person, IReadOnlyList<ScheduleProject> current) =>
+        PersonRows.Choices(person, current, _earlierOpen.Contains(person.Id),
+            PickerProjects().Select(x => new ScheduleProject(x.Project.Id, x.Client.Id, x.Client.Name, x.Project.Name, x.Project.Status, [])));
 
     // The Projects a picker offers: of a Client in pickers, and not Archived.
     private IEnumerable<(ClientResponse Client, ProjectResponse Project)> PickerProjects() =>
@@ -331,20 +363,21 @@
             return;
         }
         _start = null;
-        var bar = new ScheduleAllocation(Guid.Empty, Earlier(s.Day, day), Later(s.Day, day), DefaultPercentage);
+        var bar = new ScheduleAllocation(Guid.Empty, MinDay(s.Day, day), MaxDay(s.Day, day), DefaultPercentage);
         await ShowAllocationDialogAsync("New Allocation", personId, projectId, bar);
     }
 
     // Only the sub-row with a start day reacts to the mouse, so the grid does not redraw on every move.
     private bool Pending(Guid personId, Guid projectId) => _start is { } s && s.PersonId == personId && s.ProjectId == projectId;
 
-    private static DateOnly Earlier(DateOnly day, DateOnly? other) => other is { } o && o < day ? o : day;
+    private static DateOnly MinDay(DateOnly day, DateOnly? other) => other is { } o && o < day ? o : day;
 
-    private static DateOnly Later(DateOnly day, DateOnly? other) => other is { } o && o > day ? o : day;
+    private static DateOnly MaxDay(DateOnly day, DateOnly? other) => other is { } o && o > day ? o : day;
 
     private void Toggle(Guid id)
     {
         if (!_open.Remove(id)) _open.Add(id);
+        else _earlierOpen.Remove(id);
     }
 
     private bool IsWorkingDay(DateOnly day) =>
@@ -377,10 +410,10 @@
     // The bar is drawn on the loaded days only (see Span). Its controls stay on the days that fit the width.
     // shortcut: at the 14 px minimum day width fewer than ShownDays fit, so the menu can end up off screen; measure the width in JS if that matters.
     private BarControls ControlsFor(DateOnly first, DateOnly last) =>
-        BarControls.Of(Later(first, Data.StartDate), Earlier(last, Data.EndDate), FirstDay, FirstDay.AddDays(ShownDays - 1));
+        BarControls.Of(MaxDay(first, Data.StartDate), MinDay(last, Data.EndDate), FirstDay, FirstDay.AddDays(ShownDays - 1));
 
     // Grid line 1 is the label. Day i starts at line i + 2. The end line is exclusive.
-    private string Span(DateOnly start, DateOnly end)
+    private string BarStyle(DateOnly start, DateOnly end)
     {
         var first = Math.Max(0, start.DayNumber - Data.StartDate.DayNumber);
         var last = Math.Min(_days - 1, end.DayNumber - Data.StartDate.DayNumber);

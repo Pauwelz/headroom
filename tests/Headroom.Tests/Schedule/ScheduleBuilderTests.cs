@@ -31,14 +31,47 @@ public class ScheduleBuilderTests
         new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), client, project, status, start ?? Mon, end ?? Fri, percentage);
 
     private static SchedulePersonInput Person(string name, ContractTerm[]? contracts = null, AllocationInput[]? allocations = null,
-        TimeOffInput[]? timeOff = null, DateOnly? end = null) =>
-        new(Guid.NewGuid(), name, PersonStatus.Active, end, contracts ?? [FullTime], allocations ?? [], timeOff ?? [], false);
+        TimeOffInput[]? timeOff = null, DateOnly? end = null, ProjectSpanInput[]? spans = null) =>
+        new(Guid.NewGuid(), name, PersonStatus.Active, end, contracts ?? [FullTime], allocations ?? [], timeOff ?? [], false,
+            spans ?? (allocations ?? []).GroupBy(a => a.ProjectId).Select(g => new ProjectSpanInput(
+                g.Key, g.First().ClientId, g.First().ClientName, g.First().ProjectName, g.First().ProjectStatus,
+                g.Min(a => a.StartDate), g.Max(a => a.EndDate))).ToArray());
 
     private static ScheduleResponse Build(DateOnly from, DateOnly to, IPublicHolidays? holidays = null,
         IReadOnlyDictionary<DateOnly, string>? companyDays = null, params SchedulePersonInput[] people) =>
-        ScheduleBuilder.Build(from, to, people, holidays ?? new Holidays(), companyDays ?? NoCompanyDays);
+        ScheduleBuilder.Build(from, to, people, holidays ?? new Holidays(), companyDays ?? NoCompanyDays, Mon);
+
+    // Today decides which Projects are current and which are earlier.
+    private static ScheduleResponse BuildOn(DateOnly today, DateOnly from, DateOnly to, params SchedulePersonInput[] people) =>
+        ScheduleBuilder.Build(from, to, people, new Holidays(), NoCompanyDays, today);
 
     private static SchedulePerson One(ScheduleResponse r) => Assert.Single(r.People);
+
+    [Fact]
+    public void A_row_shows_the_span_of_Allocations_that_start_before_and_end_after_the_range()
+    {
+        var inRange = Allocation(50, start: Mon.AddDays(1), end: Mon.AddDays(2));
+        var before = inRange with { Id = Guid.NewGuid(), StartDate = Mon.AddDays(-30), EndDate = Mon.AddDays(-20) };
+        var after = inRange with { Id = Guid.NewGuid(), StartDate = Mon.AddDays(20), EndDate = Mon.AddDays(40) };
+        var spans = new[] { new ProjectSpanInput(inRange.ProjectId, inRange.ClientId, "Acme", "Web", "confirmed", before.StartDate, after.EndDate) };
+
+        var row = One(Build(Mon, Fri, null, null, Person("Ann", allocations: [inRange], spans: spans))).Projects.Single();
+
+        Assert.Equal(Mon.AddDays(-30), row.FirstStartDate);
+        Assert.Equal(Mon.AddDays(40), row.LastEndDate);
+    }
+
+    [Fact]
+    public void Allocations_with_gaps_give_one_span_from_the_first_start_to_the_last_end()
+    {
+        var a = Allocation(50, start: Mon, end: Mon.AddDays(1));
+        var b = a with { Id = Guid.NewGuid(), StartDate = Mon.AddDays(3), EndDate = Mon.AddDays(4) };
+
+        var row = One(Build(Mon, Fri, null, null, Person("Ann", allocations: [a, b]))).Projects.Single();
+
+        Assert.Equal(Mon, row.FirstStartDate);
+        Assert.Equal(Fri, row.LastEndDate);
+    }
 
     [Fact]
     public void E1_half_day_of_Time_off_makes_the_day_over_allocated()
@@ -142,6 +175,102 @@ public class ScheduleBuilderTests
         Assert.Equal(("afternoon", "morning"), (off.StartPart, off.EndPart));
         Assert.Equal([8m, 8m, 4m, 0m, 4m], person.Days.Select(d => d.Capacity));
     }
+
+    [Fact]
+    public void A_Project_that_ends_today_or_later_outside_the_range_gets_an_empty_row_with_its_span()
+    {
+        var today = Mon.AddDays(30);
+        var endsToday = Allocation(50, "Acme", "Ends today", start: today.AddDays(-10), end: today);
+        var starts = Allocation(50, "Acme", "Starts later", start: today.AddDays(5), end: today.AddDays(9));
+        var inRange = Allocation(50, "Acme", "In range", start: today, end: today.AddDays(1));
+
+        var rows = One(BuildOn(today, today, today.AddDays(1), Person("Ann", allocations: [endsToday, starts, inRange]))).Projects;
+
+        Assert.Equal(["Ends today", "In range", "Starts later"], rows.Select(r => r.ProjectName));
+        Assert.Single(rows[1].Allocations);
+        Assert.Equal(today.AddDays(5), rows[2].FirstStartDate);
+        Assert.Equal(today.AddDays(9), rows[2].LastEndDate);
+    }
+
+    [Fact]
+    public void A_Project_that_ended_before_today_and_is_outside_the_range_gets_no_row()
+    {
+        var today = Mon.AddDays(30);
+        var ended = Allocation(50, start: today.AddDays(-20), end: today.AddDays(-1));
+        var inRange = Allocation(50, "Beta", "Api", start: today, end: today);
+
+        var rows = One(BuildOn(today, today, today.AddDays(1), Person("Ann", allocations: [ended, inRange]))).Projects;
+
+        Assert.Equal("Api", Assert.Single(rows).ProjectName);
+    }
+
+    [Fact]
+    public void Rows_sort_by_Client_then_Project_with_future_rows_mixed_in()
+    {
+        var today = Mon.AddDays(30);
+        var later = Allocation(50, "Zed", "A", start: today.AddDays(5), end: today.AddDays(6));
+        var inRange = Allocation(50, "acme", "b", start: today, end: today);
+        var future = Allocation(50, "Acme", "A", start: today.AddDays(5), end: today.AddDays(6));
+
+        var rows = One(BuildOn(today, today, today.AddDays(1), Person("Ann", allocations: [later, inRange, future]))).Projects;
+
+        Assert.Equal([("Acme", "A"), ("acme", "b"), ("Zed", "A")], rows.Select(r => (r.ClientName, r.ProjectName)));
+    }
+
+    private static ProjectSpanInput Span(string project, DateOnly last, string status = "confirmed", string client = "Acme") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), client, project, status, last.AddDays(-10), last);
+
+    [Fact]
+    public void A_Project_that_ended_before_today_and_is_not_in_the_range_is_earlier()
+    {
+        var old = Span("Old", Mon.AddDays(-30));
+        var person = One(BuildOn(Mon, Mon, Fri, Person("Ann", spans: [old])));
+
+        var row = Assert.Single(person.EarlierProjects);
+        Assert.Equal(old.ProjectId, row.ProjectId);
+        Assert.Empty(row.Allocations);
+        Assert.Equal(old.LastEndDate, row.LastEndDate);
+        Assert.Equal(old.FirstStartDate, row.FirstStartDate);
+    }
+
+    [Fact]
+    public void A_Project_in_the_range_is_not_earlier_even_when_it_ended_before_today()
+    {
+        var a = Allocation(50, start: Mon, end: Fri);
+
+        var person = One(BuildOn(Mon.AddDays(14), Mon, Fri, Person("Ann", allocations: [a])));
+
+        Assert.Single(person.Projects);
+        Assert.Empty(person.EarlierProjects);
+    }
+
+    [Fact]
+    public void A_Project_that_ends_today_or_later_is_not_earlier()
+    {
+        var person = One(BuildOn(Mon, Mon.AddDays(-60), Mon.AddDays(-50),
+            Person("Ann", spans: [Span("Today", Mon), Span("Later", Mon.AddDays(5))])));
+
+        Assert.Empty(person.EarlierProjects);
+        Assert.Equal(["Later", "Today"], person.Projects.Select(p => p.ProjectName));
+    }
+
+    [Fact]
+    public void An_Archived_Project_follows_the_same_date_rule()
+    {
+        var person = One(BuildOn(Mon, Mon, Fri,
+            Person("Ann", spans: [Span("Old", Mon.AddDays(-3), "archived"), Span("New", Mon.AddDays(3), "archived")])));
+
+        Assert.Equal("Old", Assert.Single(person.EarlierProjects).ProjectName);
+    }
+
+    [Fact]
+    public void Earlier_Projects_are_sorted_newest_first()
+    {
+        var person = One(BuildOn(Mon, Mon, Fri, Person("Ann", spans:
+            [Span("B", Mon.AddDays(-20)), Span("A", Mon.AddDays(-5)), Span("C", Mon.AddDays(-5), client: "Zed"), Span("D", Mon.AddDays(-9))])));
+
+        Assert.Equal(["A", "C", "D", "B"], person.EarlierProjects.Select(p => p.ProjectName));
+    }
 }
 
 public class ScheduleRangeTests
@@ -237,22 +366,8 @@ public class ScheduleRangeTests
 public class ScheduleGridRowsTests
 {
     private static ScheduleProject Project(string name) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Acme", name, "Confirmed", [new ScheduleAllocation(Guid.NewGuid(), new(2026, 11, 2), new(2026, 11, 6), 50)]);
-
-    [Fact]
-    public void A_Project_with_no_Allocation_in_the_new_days_stays_as_an_empty_row()
-    {
-        var kept = Project("Website");
-        var still = Project("App");
-        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", false, [], [still], []);
-
-        var rows = ScheduleGrid.EmptiedRows([kept, still], now).ToList();
-
-        var row = Assert.Single(rows);
-        Assert.Equal(kept.ProjectId, row.ProjectId);
-        Assert.Empty(row.Allocations);
-        Assert.Empty(ScheduleGrid.EmptiedRows([kept], null));
-    }
+        new(Guid.NewGuid(), Guid.NewGuid(), "Acme", name, "Confirmed", [new ScheduleAllocation(Guid.NewGuid(), new(2026, 11, 2), new(2026, 11, 6), 50)],
+            new(2026, 11, 2), new(2026, 11, 6));
 
     [Fact]
     public void A_month_heading_is_long_or_short()

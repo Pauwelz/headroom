@@ -21,9 +21,15 @@ public record ScheduleAllocation(Guid Id, DateOnly StartDate, DateOnly EndDate, 
     public string Type => "Allocation";
 }
 
-/// <summary>Status is "tentative", "confirmed" or "archived". The names are for display: the ids identify the records.</summary>
+/// <summary>
+/// Status is "tentative", "confirmed" or "archived". The names are for display: the ids identify the records.
+/// FirstStartDate is the first start date of all the Person's Allocations on the Project. LastEndDate is the last end date.
+/// Both include Allocations outside the range. Both are null for a row with no Allocation.
+/// They are null for a row with no Allocation yet.
+/// </summary>
 public record ScheduleProject(
-    Guid ProjectId, Guid ClientId, string ClientName, string ProjectName, string Status, IReadOnlyList<ScheduleAllocation> Allocations)
+    Guid ProjectId, Guid ClientId, string ClientName, string ProjectName, string Status, IReadOnlyList<ScheduleAllocation> Allocations,
+    DateOnly? FirstStartDate = null, DateOnly? LastEndDate = null)
 {
     public string Type => "ScheduleProject";
 }
@@ -37,10 +43,13 @@ public record ScheduleTimeOff(Guid Id, DateOnly StartDate, string StartPart, Dat
 /// <summary>
 /// Days has one entry per day from <see cref="ScheduleResponse.StartDate"/> to <see cref="ScheduleResponse.EndDate"/>.
 /// HasPhoto: /api/people/{Id}/photo has the Entra ID photo.
+/// EarlierProjects: Projects with no Allocation of this Person in the range. Their last Allocation ended before today.
+/// The newest LastEndDate comes first. Their Allocations are empty.
 /// </summary>
 public record SchedulePerson(
     string Type, Guid Id, string Name, string Status, bool HasPhoto,
-    IReadOnlyList<ScheduleDay> Days, IReadOnlyList<ScheduleProject> Projects, IReadOnlyList<ScheduleTimeOff> TimeOff);
+    IReadOnlyList<ScheduleDay> Days, IReadOnlyList<ScheduleProject> Projects, IReadOnlyList<ScheduleTimeOff> TimeOff,
+    IReadOnlyList<ScheduleProject> EarlierProjects);
 
 /// <summary>StartDate and EndDate are inclusive. People are sorted by name.</summary>
 public record ScheduleResponse(

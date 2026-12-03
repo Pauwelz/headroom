@@ -31,7 +31,10 @@ public static class ScheduleEndpoints
         if (to < from || to.DayNumber - from.DayNumber >= MaxDays)
             return (null, $"Ask for 1 to {MaxDays} days.");
 
-        var (inputs, companyDays) = await ScheduleInputs.LoadAsync(db, from, to, BrusselsTime.Today(time));
-        return (ScheduleBuilder.Build(from, to, inputs, holidays, companyDays), null);
+        var today = BrusselsTime.Today(time);
+        var (inputs, companyDays) = await ScheduleInputs.LoadAsync(db, from, to, today);
+        var spans = await ScheduleInputs.LoadSpansAsync(db);
+        var people = inputs.Select(p => p with { Spans = spans[p.Id].ToList() });
+        return (ScheduleBuilder.Build(from, to, people, holidays, companyDays, today), null);
     }
 }

@@ -20,6 +20,10 @@ public static class DisplayDate
     public static string Day(DateOnly date, DateOnly today) =>
         date.ToString(date.Year == today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.InvariantCulture);
 
+    /// <summary>A span of days in ISO 8601: "2026-02-03 – 2026-06-28".</summary>
+    public static string Span(DateOnly first, DateOnly last) =>
+        $"{first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} – {last.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+
     public static string Format(DateOnly? date, string whenNull = "") => date is { } d ? Format(d) : whenNull;
 
     /// <summary>A timestamp in the time zone of the browser, for "last changed at".</summary>
