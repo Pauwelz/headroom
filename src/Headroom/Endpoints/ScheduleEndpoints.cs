@@ -33,6 +33,8 @@ public static class ScheduleEndpoints
 
         var today = BrusselsTime.Today(time);
         var (inputs, companyDays) = await ScheduleInputs.LoadAsync(db, from, to, today);
-        return (ScheduleBuilder.Build(from, to, inputs, holidays, companyDays, today), null);
+        var spans = await ScheduleInputs.LoadSpansAsync(db);
+        var people = inputs.Select(p => p with { Spans = spans[p.Id].ToList() });
+        return (ScheduleBuilder.Build(from, to, people, holidays, companyDays, today), null);
     }
 }

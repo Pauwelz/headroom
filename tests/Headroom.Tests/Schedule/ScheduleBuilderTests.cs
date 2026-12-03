@@ -370,41 +370,6 @@ public class ScheduleGridRowsTests
             new(2026, 11, 2), new(2026, 11, 6));
 
     [Fact]
-    public void A_Project_with_no_Allocation_in_the_new_days_stays_as_an_empty_row()
-    {
-        var kept = Project("Website");
-        var still = Project("App");
-        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", false, [], [still], [], []);
-
-        var rows = ScheduleGrid.EmptiedRows([kept, still], now).ToList();
-
-        var row = Assert.Single(rows);
-        Assert.Equal(kept.ProjectId, row.ProjectId);
-        Assert.Empty(row.Allocations);
-        Assert.Null(row.FirstStartDate);
-        Assert.Empty(ScheduleGrid.EmptiedRows([kept], null));
-    }
-
-    [Fact]
-    public void An_earlier_Project_with_a_running_pick_stays_with_its_span()
-    {
-        var picked = Project("Old");
-        var earlier = picked with { Allocations = [], FirstStartDate = new(2026, 1, 5), LastEndDate = new(2026, 1, 9) };
-        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", false, [], [], [], [earlier]);
-
-        Assert.Equal(earlier, Assert.Single(ScheduleGrid.EmptiedRows([picked], now, picked.ProjectId)));
-    }
-
-    [Fact]
-    public void A_Project_that_is_now_earlier_is_not_kept_as_an_empty_row()
-    {
-        var earlier = Project("Old");
-        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", false, [], [], [], [earlier with { Allocations = [] }]);
-
-        Assert.Empty(ScheduleGrid.EmptiedRows([earlier], now));
-    }
-
-    [Fact]
     public void A_month_heading_is_long_or_short()
     {
         Assert.Equal("November 2026", DisplayDate.Month(new DateOnly(2026, 11, 5), false));

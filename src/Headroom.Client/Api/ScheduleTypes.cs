@@ -23,7 +23,8 @@ public record ScheduleAllocation(Guid Id, DateOnly StartDate, DateOnly EndDate, 
 
 /// <summary>
 /// Status is "tentative", "confirmed" or "archived". The names are for display: the ids identify the records.
-/// FirstStartDate and LastEndDate: the first start date and the last end date of all the Person's Allocations on the Project, also those outside the range.
+/// FirstStartDate is the first start date of all the Person's Allocations on the Project. LastEndDate is the last end date.
+/// Both include Allocations outside the range. Both are null for a row with no Allocation.
 /// They are null for a row with no Allocation yet.
 /// </summary>
 public record ScheduleProject(
@@ -42,7 +43,8 @@ public record ScheduleTimeOff(Guid Id, DateOnly StartDate, string StartPart, Dat
 /// <summary>
 /// Days has one entry per day from <see cref="ScheduleResponse.StartDate"/> to <see cref="ScheduleResponse.EndDate"/>.
 /// HasPhoto: /api/people/{Id}/photo has the Entra ID photo.
-/// EarlierProjects: Projects with no Allocation of this Person in the range, whose last Allocation ended before today. Newest first. Their Allocations are empty.
+/// EarlierProjects: Projects with no Allocation of this Person in the range. Their last Allocation ended before today.
+/// The newest LastEndDate comes first. Their Allocations are empty.
 /// </summary>
 public record SchedulePerson(
     string Type, Guid Id, string Name, string Status, bool HasPhoto,

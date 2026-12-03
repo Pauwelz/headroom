@@ -87,23 +87,10 @@ public static class ScheduleBuilder
         var inRange = p.Allocations
             .Where(a => a.StartDate <= to && a.EndDate >= from)
             .ToLookup(a => a.ProjectId);
-        // A Project with an Allocation in the range, or one that ends today or later, gets a row.
-        var projects = p.Spans
-            .Where(s => inRange.Contains(s.ProjectId) || s.LastEndDate >= today)
-            .OrderBy(s => s.ClientName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(s => s.ProjectName, StringComparer.OrdinalIgnoreCase)
-            .Select(s => new ScheduleProject(s.ProjectId, s.ClientId, s.ClientName, s.ProjectName, s.ProjectStatus,
-                inRange[s.ProjectId].OrderBy(a => a.StartDate).Select(a => new ScheduleAllocation(a.Id, a.StartDate, a.EndDate, a.Percentage)).ToList(),
-                s.FirstStartDate, s.LastEndDate))
-            .ToList();
-        // Earlier: a Project with no Allocation in the range that ended before today.
-        var earlier = p.Spans
-            .Where(s => !inRange.Contains(s.ProjectId) && s.LastEndDate < today)
-            .OrderByDescending(s => s.LastEndDate)
-            .ThenBy(s => s.ClientName, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(s => s.ProjectName, StringComparer.OrdinalIgnoreCase)
-            .Select(s => new ScheduleProject(s.ProjectId, s.ClientId, s.ClientName, s.ProjectName, s.ProjectStatus, [], s.FirstStartDate, s.LastEndDate))
-            .ToList();
+        // A Project is current when it has an Allocation in the range, or one that ends today or later. Else it is earlier.
+        var isCurrent = p.Spans.ToLookup(s => inRange.Contains(s.ProjectId) || s.LastEndDate >= today);
+        var projects = isCurrent[true].Order(ByName).Select(s => Row(s, inRange[s.ProjectId])).ToList();
+        var earlier = isCurrent[false].OrderByDescending(s => s.LastEndDate).ThenBy(s => s, ByName).Select(s => Row(s, [])).ToList();
         var off = p.TimeOff
             .Where(t => t.Term.StartDate <= to && t.Term.EndDate >= from)
             .OrderBy(t => t.Term.StartDate)
@@ -111,4 +98,14 @@ public static class ScheduleBuilder
             .ToList();
         return new SchedulePerson("Person", p.Id, p.Name, p.Status, p.HasPhoto, rows, projects, off, earlier);
     }
+
+    // By Client, then Project.
+    private static readonly IComparer<ProjectSpanInput> ByName = Comparer<ProjectSpanInput>.Create((a, b) =>
+        StringComparer.OrdinalIgnoreCase.Compare(a.ClientName, b.ClientName) is var c and not 0 ? c
+        : StringComparer.OrdinalIgnoreCase.Compare(a.ProjectName, b.ProjectName));
+
+    private static ScheduleProject Row(ProjectSpanInput s, IEnumerable<AllocationInput> bars) =>
+        new(s.ProjectId, s.ClientId, s.ClientName, s.ProjectName, s.ProjectStatus,
+            bars.OrderBy(a => a.StartDate).Select(a => new ScheduleAllocation(a.Id, a.StartDate, a.EndDate, a.Percentage)).ToList(),
+            s.FirstStartDate, s.LastEndDate);
 }

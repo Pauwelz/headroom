@@ -15,7 +15,6 @@ public static class ScheduleInputs
         var people = await db.People.AsNoTracking().ToListAsync();
         var contracts = (await db.Contracts.AsNoTracking().ToListAsync()).ToLookup(c => c.PersonId);
         var allocations = await LoadAllocationsAsync(db, from, to);
-        var spans = await LoadSpansAsync(db);
         var timeOff = await LoadTimeOffAsync(db, from, to);
         var photos = (await db.PersonPhotos.Select(p => p.PersonId).ToListAsync()).ToHashSet();
         var companyDays = await db.CompanyDaysOff.AsNoTracking()
@@ -30,7 +29,7 @@ public static class ScheduleInputs
             allocations[p.Id].ToList(),
             timeOff[p.Id].ToList(),
             photos.Contains(p.Id),
-            spans[p.Id].ToList())).ToList();
+            [])).ToList();
         return (inputs, companyDays);
     }
 
@@ -47,7 +46,8 @@ public static class ScheduleInputs
     }
 
     // All Allocations, no range: the span of a Person on a Project also covers Allocations outside the range.
-    private static async Task<ILookup<Guid, ProjectSpanInput>> LoadSpansAsync(HeadroomDbContext db)
+    /// <summary>Only the Schedule needs the spans, so LoadAsync leaves them empty.</summary>
+    public static async Task<ILookup<Guid, ProjectSpanInput>> LoadSpansAsync(HeadroomDbContext db)
     {
         var rows = await db.Allocations.AsNoTracking()
             .GroupBy(a => new { a.PersonId, a.ProjectId })
