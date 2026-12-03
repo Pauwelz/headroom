@@ -175,6 +175,47 @@ public class ScheduleBuilderTests
         Assert.Equal(("afternoon", "morning"), (off.StartPart, off.EndPart));
         Assert.Equal([8m, 8m, 4m, 0m, 4m], person.Days.Select(d => d.Capacity));
     }
+
+    [Fact]
+    public void A_Project_that_ends_today_or_later_outside_the_range_gets_an_empty_row_with_its_span()
+    {
+        var today = Mon.AddDays(30);
+        var endsToday = Allocation(50, "Acme", "Ends today", start: today.AddDays(-10), end: today);
+        var starts = Allocation(50, "Acme", "Starts later", start: today.AddDays(5), end: today.AddDays(9));
+        var inRange = Allocation(50, "Acme", "In range", start: today, end: today.AddDays(1));
+
+        var rows = One(BuildOn(today, today, today.AddDays(1), Person("Ann", allocations: [endsToday, starts, inRange]))).Projects;
+
+        Assert.Equal(["Ends today", "In range", "Starts later"], rows.Select(r => r.ProjectName));
+        Assert.Single(rows[1].Allocations);
+        Assert.Equal(today.AddDays(5), rows[2].FirstStartDate);
+        Assert.Equal(today.AddDays(9), rows[2].LastEndDate);
+    }
+
+    [Fact]
+    public void A_Project_that_ended_before_today_and_is_outside_the_range_gets_no_row()
+    {
+        var today = Mon.AddDays(30);
+        var ended = Allocation(50, start: today.AddDays(-20), end: today.AddDays(-1));
+        var inRange = Allocation(50, "Beta", "Api", start: today, end: today);
+
+        var rows = One(BuildOn(today, today, today.AddDays(1), Person("Ann", allocations: [ended, inRange]))).Projects;
+
+        Assert.Equal("Api", Assert.Single(rows).ProjectName);
+    }
+
+    [Fact]
+    public void Rows_sort_by_Client_then_Project_with_future_rows_mixed_in()
+    {
+        var today = Mon.AddDays(30);
+        var later = Allocation(50, "Zed", "A", start: today.AddDays(5), end: today.AddDays(6));
+        var inRange = Allocation(50, "acme", "b", start: today, end: today);
+        var future = Allocation(50, "Acme", "A", start: today.AddDays(5), end: today.AddDays(6));
+
+        var rows = One(BuildOn(today, today, today.AddDays(1), Person("Ann", allocations: [later, inRange, future]))).Projects;
+
+        Assert.Equal([("Acme", "A"), ("acme", "b"), ("Zed", "A")], rows.Select(r => (r.ClientName, r.ProjectName)));
+    }
 }
 
 public class ScheduleRangeTests

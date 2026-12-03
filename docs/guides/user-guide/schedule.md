@@ -13,6 +13,7 @@ The Schedule view is the main screen.
   Time off on a working day is hatched in the group row.
 - Today has a teal day in the header and a teal frame through every row.
 - Expand a Person to see one row for each Project, and one row for Time off.
+  The rows include each Project with an Allocation that ends today or later, even outside the shown days.
   The row label shows the Client above the Project name.
   The label also shows the span from the first start date to the last end date of the Person's Allocations on that Project.
 - Colours: Confirmed, Tentative (also hatched) and Time off. Archived Allocations use the Confirmed colour.
