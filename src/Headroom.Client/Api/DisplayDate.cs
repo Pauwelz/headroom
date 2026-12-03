@@ -20,10 +20,10 @@ public static class DisplayDate
     public static string Day(DateOnly date, DateOnly today) =>
         date.ToString(date.Year == today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.InvariantCulture);
 
-    /// <summary>A span of days: "3 Feb – 28 Jun". When the years differ, both dates show the year.</summary>
-    public static string Span(DateOnly first, DateOnly last)
+    /// <summary>A span of days: "3 Feb – 28 Jun". When a date is not in the year of today, both dates show the year.</summary>
+    public static string Span(DateOnly first, DateOnly last, DateOnly today)
     {
-        var format = first.Year == last.Year ? "d MMM" : "d MMM yyyy";
+        var format = first.Year == today.Year && last.Year == today.Year ? "d MMM" : "d MMM yyyy";
         return $"{first.ToString(format, CultureInfo.InvariantCulture)} – {last.ToString(format, CultureInfo.InvariantCulture)}";
     }
 

@@ -251,6 +251,7 @@ public class ScheduleBuilderTests
             Person("Ann", spans: [Span("Today", Mon), Span("Later", Mon.AddDays(5))])));
 
         Assert.Empty(person.EarlierProjects);
+        Assert.Equal(["Later", "Today"], person.Projects.Select(p => p.ProjectName));
     }
 
     [Fact]
@@ -365,7 +366,8 @@ public class ScheduleRangeTests
 public class ScheduleGridRowsTests
 {
     private static ScheduleProject Project(string name) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), "Acme", name, "Confirmed", [new ScheduleAllocation(Guid.NewGuid(), new(2026, 11, 2), new(2026, 11, 6), 50)]);
+        new(Guid.NewGuid(), Guid.NewGuid(), "Acme", name, "Confirmed", [new ScheduleAllocation(Guid.NewGuid(), new(2026, 11, 2), new(2026, 11, 6), 50)],
+            new(2026, 11, 2), new(2026, 11, 6));
 
     [Fact]
     public void A_Project_with_no_Allocation_in_the_new_days_stays_as_an_empty_row()
@@ -379,7 +381,18 @@ public class ScheduleGridRowsTests
         var row = Assert.Single(rows);
         Assert.Equal(kept.ProjectId, row.ProjectId);
         Assert.Empty(row.Allocations);
+        Assert.Null(row.FirstStartDate);
         Assert.Empty(ScheduleGrid.EmptiedRows([kept], null));
+    }
+
+    [Fact]
+    public void An_earlier_Project_with_a_running_pick_stays_with_its_span()
+    {
+        var picked = Project("Old");
+        var earlier = picked with { Allocations = [], FirstStartDate = new(2026, 1, 5), LastEndDate = new(2026, 1, 9) };
+        var now = new SchedulePerson("SchedulePerson", Guid.NewGuid(), "Ann", "Active", false, [], [], [], [earlier]);
+
+        Assert.Equal(earlier, Assert.Single(ScheduleGrid.EmptiedRows([picked], now, picked.ProjectId)));
     }
 
     [Fact]

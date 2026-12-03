@@ -90,7 +90,7 @@
                 <div class="row sub">
                     <div class="label sub-label">
                         <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="@(() => ToggleEarlier(person.Id))">
-                            @(earlierOpen ? "Hide earlier Projects" : $"Show {earlier.Count} earlier Projects")
+                            @(earlierOpen ? "Hide earlier Projects" : $"Show {earlier.Count} earlier Project{(earlier.Count == 1 ? "" : "s")}")
                         </MudButton>
                     </div>
                 </div>
@@ -253,17 +253,29 @@
     {
         _daysOff = Data.DaysOff.GroupBy(d => d.Date).ToDictionary(g => g.Key, g => g.First());
         // New days can have no Allocation on a Project of an open Person. The row stays, so the rows do not jump.
-        // A pick on that row can then go on.
+        // A pick on that row can then go on. A row that is now earlier goes back to the earlier list.
         if (_previous is not null && !ReferenceEquals(_previous, Data))
             foreach (var before in _previous.People.Where(p => _open.Contains(p.Id)))
-                foreach (var project in EmptiedRows(Rows(before), Data.People.FirstOrDefault(p => p.Id == before.Id)))
-                    Add(before.Id, project);
+            {
+                var now = Data.People.FirstOrDefault(p => p.Id == before.Id);
+                if (now is null) continue;
+                Guid? pending = _start is { } s && s.PersonId == before.Id ? s.ProjectId : null;
+                _added[before.Id] = EmptiedRows(Rows(before), now, pending).ToList();
+            }
         _previous = Data;
     }
 
-    /// <summary>The Projects a Person had before, and has no Allocation on in the new days, as empty rows.</summary>
-    public static IEnumerable<ScheduleProject> EmptiedRows(IEnumerable<ScheduleProject> before, SchedulePerson? now) =>
-        now is null ? [] : before.Where(r => now.Projects.All(n => n.ProjectId != r.ProjectId) && now.EarlierProjects.All(n => n.ProjectId != r.ProjectId)).Select(r => r with { Allocations = [] });
+    /// <summary>
+    /// The Projects a Person had before, and has no current row for in the new data, as rows to keep.
+    /// A row with no Allocation at all has no span. An earlier Project stays only while a pick on it runs.
+    /// </summary>
+    public static IEnumerable<ScheduleProject> EmptiedRows(IEnumerable<ScheduleProject> before, SchedulePerson? now, Guid? pending = null) =>
+        now is null ? [] : before
+            .Where(r => now.Projects.All(n => n.ProjectId != r.ProjectId))
+            .Select(r => now.EarlierProjects.FirstOrDefault(n => n.ProjectId == r.ProjectId) is { } earlier
+                ? (r.ProjectId == pending ? earlier : null)
+                : r with { Allocations = [], FirstStartDate = null, LastEndDate = null })
+            .OfType<ScheduleProject>();
 
     // One sub-row of a Project. Current and earlier rows look and edit the same.
     private RenderFragment SubRow(SchedulePerson person, bool canEdit, ScheduleProject project)
@@ -274,7 +286,7 @@
             <div class="label sub-label">
                 <div class="name">
                     @* The span shares the Client line, so a sub-row stays two lines high. *@
-                    <small class="client">@project.ClientName@(project.FirstStartDate is { } spanStart && project.LastEndDate is { } spanEnd ? $" · {DisplayDate.Span(spanStart, spanEnd)}" : "")</small>
+                    <small class="client">@project.ClientName@(project.FirstStartDate is { } spanStart && project.LastEndDate is { } spanEnd ? $" · {DisplayDate.Span(spanStart, spanEnd, ScheduleRange.TodayInBrussels(Time))}" : "")</small>
                     <MudLink Href="@($"/projects/{project.ProjectId}")" Typo="Typo.body2">@project.ProjectName</MudLink>
                 </div>
             </div>
