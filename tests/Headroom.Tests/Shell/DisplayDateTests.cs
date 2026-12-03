@@ -15,12 +15,10 @@ public class DisplayDateTests
     }
 
     [Fact]
-    public void ASpanShowsTheYearsOnlyWhenTheyDiffer()
+    public void ASpanShowsBothDatesInIso8601()
     {
-        var today = new DateOnly(2026, 5, 1);
-        Assert.Equal("3 Feb – 28 Jun", DisplayDate.Span(new(2026, 2, 3), new(2026, 6, 28), today));
-        Assert.Equal("3 Nov 2026 – 28 Feb 2027", DisplayDate.Span(new(2026, 11, 3), new(2027, 2, 28), today));
-        Assert.Equal("3 Feb 2024 – 28 Jun 2024", DisplayDate.Span(new(2024, 2, 3), new(2024, 6, 28), today));
+        Assert.Equal("2026-02-03 – 2026-06-28", DisplayDate.Span(new(2026, 2, 3), new(2026, 6, 28)));
+        Assert.Equal("2026-11-03 – 2027-02-28", DisplayDate.Span(new(2026, 11, 3), new(2027, 2, 28)));
     }
 
     [Fact]
