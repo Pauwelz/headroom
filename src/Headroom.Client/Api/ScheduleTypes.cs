@@ -42,10 +42,12 @@ public record ScheduleTimeOff(Guid Id, DateOnly StartDate, string StartPart, Dat
 /// <summary>
 /// Days has one entry per day from <see cref="ScheduleResponse.StartDate"/> to <see cref="ScheduleResponse.EndDate"/>.
 /// HasPhoto: /api/people/{Id}/photo has the Entra ID photo.
+/// EarlierProjects: Projects with no Allocation of this Person in the range, whose last Allocation ended before today. Newest first. Their Allocations are empty.
 /// </summary>
 public record SchedulePerson(
     string Type, Guid Id, string Name, string Status, bool HasPhoto,
-    IReadOnlyList<ScheduleDay> Days, IReadOnlyList<ScheduleProject> Projects, IReadOnlyList<ScheduleTimeOff> TimeOff);
+    IReadOnlyList<ScheduleDay> Days, IReadOnlyList<ScheduleProject> Projects, IReadOnlyList<ScheduleTimeOff> TimeOff,
+    IReadOnlyList<ScheduleProject> EarlierProjects);
 
 /// <summary>StartDate and EndDate are inclusive. People are sorted by name.</summary>
 public record ScheduleResponse(

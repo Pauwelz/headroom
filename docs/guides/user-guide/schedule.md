@@ -15,6 +15,8 @@ The Schedule view is the main screen.
 - Expand a Person to see one row for each Project, and one row for Time off.
   The row label shows the Client above the Project name.
   The label also shows the span from the first start date to the last end date of the Person's Allocations on that Project.
+- Under the Project rows, **Show N earlier Projects** shows the Projects that ended before today and have no Allocation in the range.
+  Select **Hide earlier Projects** to close the list. These rows work like the other Project rows.
 - Colours: Confirmed, Tentative (also hatched) and Time off. Archived Allocations use the Confirmed colour.
   Public holidays and Company days off are shaded behind the rows.
 - A Person shows when a Contract with hours, an Allocation or Time off falls in the range.
