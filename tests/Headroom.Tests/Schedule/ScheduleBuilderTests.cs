@@ -39,7 +39,11 @@ public class ScheduleBuilderTests
 
     private static ScheduleResponse Build(DateOnly from, DateOnly to, IPublicHolidays? holidays = null,
         IReadOnlyDictionary<DateOnly, string>? companyDays = null, params SchedulePersonInput[] people) =>
-        ScheduleBuilder.Build(from, to, people, holidays ?? new Holidays(), companyDays ?? NoCompanyDays);
+        ScheduleBuilder.Build(from, to, people, holidays ?? new Holidays(), companyDays ?? NoCompanyDays, Mon);
+
+    // Today decides which Projects are current and which are earlier.
+    private static ScheduleResponse BuildOn(DateOnly today, DateOnly from, DateOnly to, params SchedulePersonInput[] people) =>
+        ScheduleBuilder.Build(from, to, people, new Holidays(), NoCompanyDays, today);
 
     private static SchedulePerson One(ScheduleResponse r) => Assert.Single(r.People);
 

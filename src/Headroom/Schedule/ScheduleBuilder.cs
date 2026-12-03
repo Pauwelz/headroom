@@ -28,7 +28,7 @@ public static class ScheduleBuilder
 {
     public static ScheduleResponse Build(
         DateOnly from, DateOnly to, IEnumerable<SchedulePersonInput> people,
-        IPublicHolidays holidays, IReadOnlyDictionary<DateOnly, string> companyDays)
+        IPublicHolidays holidays, IReadOnlyDictionary<DateOnly, string> companyDays, DateOnly today)
     {
         var companyDaysOff = companyDays.Keys.ToHashSet();
         var days = Enumerable.Range(0, to.DayNumber - from.DayNumber + 1).Select(from.AddDays).ToList();
