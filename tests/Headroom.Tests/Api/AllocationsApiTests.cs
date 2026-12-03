@@ -316,6 +316,40 @@ public class AllocationsApiTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     }
 
     [Fact]
+    public async Task RemovingAPersonFromAProjectDeletesAllTheirAllocationsOnItOnly()
+    {
+        var project = await NewProject();
+        var other = await NewProject();
+        await Create(_floId, project.Id, March(2), March(6));
+        await Create(_floId, project.Id, new DateOnly(2026, 6, 1), new DateOnly(2026, 6, 5));
+        await Create(_annId, project.Id, March(2), March(6));
+        await Create(_floId, other.Id, March(2), March(6));
+        var url = $"/api/allocations?personId={_floId}&projectId={project.Id}";
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await _viewer.DeleteAsync(url, TestContext.Current.CancellationToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await _planner.DeleteAsync(url, TestContext.Current.CancellationToken)).StatusCode);
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
+        Assert.False(await db.Allocations.AnyAsync(a => a.PersonId == _floId && a.ProjectId == project.Id, TestContext.Current.CancellationToken));
+        Assert.Single(await Bars(_annId, project.Id));
+        Assert.Single(await Bars(_floId, other.Id));
+    }
+
+    [Fact]
+    public async Task AnArchivedProjectRefusesRemovingAPerson()
+    {
+        var project = await NewProject();
+        await Create(_floId, project.Id, March(2), March(6));
+        await _planner.PutAsJsonAsync($"/api/projects/{project.Id}", new UpdateProjectRequest(project.Name, project.ClientId, "archived"), cancellationToken: TestContext.Current.CancellationToken);
+
+        var response = await _planner.DeleteAsync($"/api/allocations?personId={_floId}&projectId={project.Id}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Single(await Bars(_floId, project.Id));
+    }
+
+    [Fact]
     public async Task ANonPlannerCannotSplitOrDeleteAndAnArchivedProjectRefusesBoth()
     {
         var project = await NewProject();

@@ -79,6 +79,8 @@ This does not work over the names.
 
   ![The bar menu of an Allocation with Edit, Split here and Delete](images/schedule-bar-menu.png)
 
+- To take a Person off a Project, select the X next to the Project name and confirm.
+  This deletes all Allocations of the Person on that Project, also those outside the shown days.
 - An Allocation of an Archived Project is read-only. It has no percentage control, no drag and no menu.
 
 For one Person and Project, only one Allocation covers a day.

@@ -16,6 +16,7 @@ public static class AllocationEndpoints
         allocations.MapPut("/{id:guid}", Update);
         allocations.MapPost("/{id:guid}/split", Split);
         allocations.MapDelete("/{id:guid}", Delete);
+        allocations.MapDelete("", DeleteAll);
     }
 
     private static async Task<IResult> Create(CreateAllocationRequest request, HeadroomDbContext db, HttpContext http) =>
@@ -28,6 +29,9 @@ public static class AllocationEndpoints
         Result((await AllocationWrites.SplitAsync(db, http.User.PersonId(), id, request)).Refusal);
 
     private static async Task<IResult> Delete(Guid id, HeadroomDbContext db) => Result(await AllocationWrites.DeleteAsync(db, id));
+
+    private static async Task<IResult> DeleteAll(Guid personId, Guid projectId, HeadroomDbContext db) =>
+        Result(await AllocationWrites.DeleteAllAsync(db, personId, projectId));
 
     private static IResult Result(Refusal? refusal) => refusal is null ? Results.NoContent() : Problem(refusal);
 }

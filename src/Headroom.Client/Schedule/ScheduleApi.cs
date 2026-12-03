@@ -21,4 +21,8 @@ public class ScheduleApi(HttpClient http)
         ApiCall.SendAsync(http.PostAsJsonAsync($"api/allocations/{id}/split", new SplitAllocationRequest(date)));
 
     public Task<string?> DeleteAllocationAsync(Guid id) => ApiCall.SendAsync(http.DeleteAsync($"api/allocations/{id}"));
+
+    // Takes the Person off the Project: deletes all their Allocations on it.
+    public Task<string?> DeleteAllocationsAsync(Guid personId, Guid projectId) =>
+        ApiCall.SendAsync(http.DeleteAsync($"api/allocations?personId={personId}&projectId={projectId}"));
 }

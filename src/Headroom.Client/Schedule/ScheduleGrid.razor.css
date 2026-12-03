@@ -9,6 +9,8 @@
 .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sub-label { padding-left: 40px; }
 .sub-label .name { display: flex; flex-direction: column; line-height: 1.2; }
+.sub-label ::deep .remove { opacity: .6; }
+.sub-label ::deep .remove:hover, .sub-label ::deep .remove:focus-visible { opacity: 1; }
 .client { color: var(--mud-palette-text-secondary); font-size: 0.7rem; }
 /* A long Client name gets an ellipsis. The span stays whole. */
 .sub-label .client { display: flex; gap: 4px; min-width: 0; }

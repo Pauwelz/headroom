@@ -240,6 +240,8 @@
     private readonly HashSet<Guid> _earlierOpen = [];
     // Sub-rows added with "+ Project" that have no Allocation yet.
     private readonly Dictionary<Guid, List<ScheduleProject>> _added = [];
+    // The row of a Project the Person was just taken off. It must not come back as an empty row.
+    private (Guid PersonId, Guid ProjectId)? _removed;
     private (Guid PersonId, Guid ProjectId, DateOnly Day)? _start;
     private DateOnly? _hover;
     private Dictionary<DateOnly, ScheduleDayOff> _daysOff = [];
@@ -261,8 +263,9 @@
                 var now = Data.People.FirstOrDefault(p => p.Id == before.Id);
                 if (now is null) continue;
                 Guid? pending = _start is { } s && s.PersonId == before.Id ? s.ProjectId : null;
-                _added[before.Id] = PersonRows.Kept(Rows(before), now, pending).ToList();
+                _added[before.Id] = PersonRows.Kept(Rows(before).Where(r => _removed != (before.Id, r.ProjectId)), now, pending).ToList();
             }
+        if (!ReferenceEquals(_previous, Data)) _removed = null;
         _previous = Data;
     }
 
@@ -284,6 +287,12 @@
                     </small>
                     <MudLink Href="@($"/projects/{project.ProjectId}")" Typo="Typo.body2">@project.ProjectName</MudLink>
                 </div>
+                @if (editable)
+                {
+                    <MudIconButton Class="remove" Icon="@Icons.Material.Filled.Close" Size="Size.Small"
+                                   aria-label="@($"Remove {person.Name} from {project.ProjectName}")" title="Remove from Project"
+                                   OnClick="() => RemoveAsync(person, project)" />
+                }
             </div>
             @foreach (var day in Dates)
             {
@@ -461,6 +470,16 @@
         if (d.IsClick) { if (Pending(personId, projectId)) await PickAsync(personId, projectId, day); }
         else if (d.Changed)
             await RunAsync(Api.UpdateAllocationAsync(d.Bar.Id, start, end, d.Bar.Percentage));
+    }
+
+    private async Task RemoveAsync(SchedulePerson person, ScheduleProject project)
+    {
+        var message = $"Remove {person.Name} from {project.ProjectName}? This deletes all their Allocations on it, also outside the shown days.";
+        if (await Dialogs.ShowMessageBoxAsync("Remove from Project", message, yesText: "Remove", cancelText: "Cancel") != true) return;
+        if (await Api.DeleteAllocationsAsync(person.Id, project.ProjectId) is { } error) { Snackbar.Add(error, Severity.Error); return; }
+        _added.GetValueOrDefault(person.Id)?.RemoveAll(p => p.ProjectId == project.ProjectId);
+        _removed = (person.Id, project.ProjectId);
+        await OnChanged.InvokeAsync();
     }
 
     private Task EditAsync(SchedulePerson person, ScheduleProject project, ScheduleAllocation a) =>
