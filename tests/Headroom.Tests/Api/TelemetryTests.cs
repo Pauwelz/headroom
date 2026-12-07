@@ -211,8 +211,10 @@ public class TelemetryTests : IAsyncLifetime
         Assert.DoesNotContain(spans, s => s.TraceId == probeTrace);
         Assert.Single(spans, s => s.TraceId == pollTrace); // the test's own span, not the query
         Assert.Contains(spans, s => s.TraceId == traced && s.Kind == ActivityKind.Server);
-        Assert.Contains(spans, s => s.Source.Name == "Npgsql"); // other queries still make spans
-        Assert.DoesNotContain(spans, s => s.Events.Any(e => e.Name == "received-first-response"));
+        // Only the own trace: the listener also sees queries of other hosts and fixtures in this process.
+        var queries = spans.Where(s => s.TraceId == traced && s.Source.Name == "Npgsql").ToArray();
+        Assert.NotEmpty(queries); // a traced request still makes query spans
+        Assert.DoesNotContain(queries, s => s.Events.Any(e => e.Name == "received-first-response"));
     }
 
     // The first login on an empty Instance creates the first Planner from the name and the preferred_username.
