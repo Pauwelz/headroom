@@ -3,6 +3,7 @@ using System.Text;
 using Headroom.Data;
 using Headroom.Telemetry;
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry;
 
 namespace Headroom.Events;
 
@@ -30,11 +31,14 @@ public class EventSender(HeadroomDbContext db, IHttpClientFactory clients, TimeP
     public async Task SendPendingAsync(CancellationToken ct = default)
     {
         var now = time.GetUtcNow();
-        var pending = await Pending(db.Events, now)
-            .Where(e => e.NextAttemptAt == null || e.NextAttemptAt <= now)
-            .OrderBy(e => e.DateCreated).Take(100)
-            .Join(db.Webhooks, e => e.WebhookId, w => w.Id, (e, w) => new { Event = e, w.Url, w.Secret })
-            .ToListAsync(ct);
+        // The poll runs every 5 seconds and mostly finds nothing, so it makes no span. A send still does.
+        List<PendingSend> pending;
+        using (SuppressInstrumentationScope.Begin())
+            pending = await Pending(db.Events, now)
+                .Where(e => e.NextAttemptAt == null || e.NextAttemptAt <= now)
+                .OrderBy(e => e.DateCreated).Take(100)
+                .Join(db.Webhooks, e => e.WebhookId, w => w.Id, (e, w) => new PendingSend(e, w.Url, w.Secret))
+                .ToListAsync(ct);
         var client = clients.CreateClient(ClientName);
         foreach (var item in pending)
         {
@@ -59,6 +63,8 @@ public class EventSender(HeadroomDbContext db, IHttpClientFactory clients, TimeP
             await db.SaveChangesAsync(ct);
         }
     }
+
+    private sealed record PendingSend(Event Event, string Url, string Secret);
 
     // Standard Webhooks: sign "id.timestamp.body" with HMAC-SHA256. The key is the base64 text after "whsec_".
     private HttpRequestMessage BuildRequest(Event e, string url, string secret)
