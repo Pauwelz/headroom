@@ -25,3 +25,5 @@ ADR 0001 and ADR 0004 name Azure Container Apps Express as the host. That is the
 - Anyone can pull the image. It holds no secret or company data.
 - Test images share the package with releases. The cleanup workflow deletes only untagged versions and PR or dev builds. It never deletes a release.
 - An Operator who wants Bicep, Terraform or a pipeline writes their own, from the configuration contract.
+
+Superseded in part by [ADR 0023](0023-instances-run-on-azure.md): Instances run on Azure.
