@@ -1,0 +1,42 @@
+.calendar { border-top: 1px solid var(--mud-palette-lines-default); border-left: 1px solid var(--mud-palette-lines-default); }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.head, .day { border-right: 1px solid var(--mud-palette-lines-default); border-bottom: 1px solid var(--mud-palette-lines-default); padding: 4px; }
+.head { font-weight: 500; text-align: center; }
+.day { grid-row: 1 / -1; min-height: 4rem; overflow-wrap: anywhere; }
+.number { font-size: 0.75rem; color: var(--mud-palette-text-secondary); }
+.weekend { background: var(--hr-shade-weekend); }
+.ph { background: var(--hr-shade-ph); }
+.co { background: var(--hr-shade-co); }
+.day-off { font-size: 0.75rem; font-weight: 500; }
+.outside { opacity: 0.5; }
+.bar {
+    z-index: 1;
+    align-self: center;
+    margin: 0 2px 0 calc(2px + 50% / var(--span) * var(--start));
+    margin-right: calc(2px + 50% / var(--span) * var(--end));
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.bar.continues-before { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.bar.continues-after { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* PROTOTYPE variant B: the calendar above is a copy of TimeOffPage.razor.css. These rules make it an editor. */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }
+.panel { position: sticky; top: 5rem; padding: 1rem; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
+button.day { border-top: 0; border-left: 0; font: inherit; color: inherit; text-align: left; display: flex; flex-direction: column; align-items: flex-start; background-color: transparent; cursor: pointer; }
+button.day.weekend { background: var(--hr-shade-weekend); }
+button.day.ph { background: var(--hr-shade-ph); }
+button.day.co { background: var(--hr-shade-co); }
+button.day:hover { outline: 2px solid var(--mud-palette-primary-lighten); outline-offset: -2px; }
+button.day:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
+button.day.picked { background: var(--mud-palette-primary-hover); }
+button.day.today .number { color: var(--mud-palette-primary); font-weight: 700; }
+.bar { pointer-events: none; background: var(--mud-palette-gray-light); color: var(--mud-palette-text-primary); }
+.bar.mine { pointer-events: auto; cursor: pointer; background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .panel { position: static; } }

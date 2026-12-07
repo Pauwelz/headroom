@@ -1,0 +1,125 @@
+@* PROTOTYPE variant B, "Click the calendar": the team calendar is also the editor.
+   Primary affordance: click a first and a last day. Click your own Time off to change it. The form sits beside the calendar. *@
+
+<MudText Class="mud-text-secondary mb-2">
+    @if (_pickStart is { } s)
+    {
+        <text>First day: @DisplayDate.Day(s, Today). Click the last day. </text>
+        <MudLink OnClick="() => _pickStart = null">Cancel</MudLink>
+    }
+    else
+    {
+        <text>Click a first and a last day to add Time off. Click your own Time off to change it.</text>
+    }
+</MudText>
+
+<div class="layout">
+    <div class="calendar">
+        <div class="week">
+            @foreach (var name in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+            {
+                <div class="head">@name</div>
+            }
+        </div>
+        @foreach (var week in Weeks)
+        {
+            <div class="week" style="grid-template-rows: 2.75rem repeat(@(week.Bars.Count == 0 ? 0 : week.Bars.Max(b => b.Lane) + 1), 1.5rem)">
+                @foreach (var (cell, column) in week.Cells.Select((c, i) => (c, i + 1)))
+                {
+                    <button type="button" class="day @(cell.InMonth ? "" : "outside") @(cell.Weekend ? "weekend" : "") @cell.DayOff?.ShadeClass @(Picked(cell.Date) ? "picked" : "") @(cell.Date == Today ? "today" : "")"
+                            style="grid-column: @column" @onclick="() => Click(cell.Date)"
+                            aria-label="@DisplayDate.Day(cell.Date, Today)">
+                        <span class="number">@cell.Date.Day</span>
+                        @if (cell.DayOff is { } off)
+                        {
+                            <span class="day-off">@off.Name</span>
+                        }
+                    </button>
+                }
+                @foreach (var bar in week.Bars)
+                {
+                    var mine = bar.Name == Me.Name; // shortcut: matches on name, fine for the prototype only.
+                    <div class="bar @(mine ? "mine" : "") @(bar.ContinuesBefore ? "continues-before" : "") @(bar.ContinuesAfter ? "continues-after" : "")"
+                         style="grid-column: @(bar.FirstColumn + 1) / @(bar.LastColumn + 2); grid-row: @(bar.Lane + 2); --span: @(bar.LastColumn - bar.FirstColumn + 1); --start: @(bar.StartsHalf ? 1 : 0); --end: @(bar.EndsHalf ? 1 : 0)"
+                         title="@bar.Name" @onclick="() => { if (mine) Click(week.Cells[bar.FirstColumn].Date); }">@(mine ? "You" : bar.Name)</div>
+                }
+            </div>
+        }
+    </div>
+
+    <aside class="panel">
+        @if (_form is { } f)
+        {
+            <MudText Typo="Typo.subtitle1" Class="mb-2">@(f.Existing is null ? "Add Time off" : "Change Time off")</MudText>
+            <PrototypePeriodForm @key="f" Existing="f.Existing" Start="f.Start" End="f.End"
+                                 OnSave="r => Save(f.Existing?.Id, r)" OnDelete="() => Delete(f.Existing!.Id)" OnCancel="() => _form = null" />
+        }
+        else
+        {
+            <MudText Typo="Typo.subtitle1" Class="mb-1">Your Time off this month</MudText>
+            @if (ThisMonth.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">None. Click two days in the calendar to add Time off.</MudText>
+            }
+            @foreach (var t in ThisMonth)
+            {
+                <MudLink Typo="Typo.body2" Class="d-block" OnClick="() => _form = new(t, t.StartDate, t.EndDate)">
+                    @PrototypeMyTimeOff.Describe(t, Today), @PrototypeMyTimeOff.Days(Mine.WorkingDays(t))
+                </MudLink>
+            }
+        }
+    </aside>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PrototypeMyTimeOff Mine { get; set; } = default!;
+    [Parameter, EditorRequired] public ScheduleResponse Data { get; set; } = default!;
+    [Parameter, EditorRequired] public MeResponse Me { get; set; } = default!;
+    [Parameter] public DateOnly Month { get; set; }
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private sealed record Form(ScheduleTimeOff? Existing, DateOnly Start, DateOnly End);
+
+    private DateOnly? _pickStart;
+    private Form? _form;
+
+    private IReadOnlyList<CalendarWeek> Weeks => TimeOffCalendar.Weeks(Month, Mine.Into(Data, Me.Id));
+
+    private List<ScheduleTimeOff> ThisMonth => Mine.Items
+        .Where(t => t.StartDate <= Month.AddMonths(1).AddDays(-1) && t.EndDate >= Month).ToList();
+
+    private bool Picked(DateOnly d) =>
+        d == _pickStart || (_form is { Existing: null } f && d >= f.Start && d <= f.End);
+
+    private void Click(DateOnly date)
+    {
+        if (_pickStart is null && Mine.On(date) is { } existing)
+        {
+            _form = new(existing, existing.StartDate, existing.EndDate);
+            return;
+        }
+        if (_pickStart is not { } first)
+        {
+            _pickStart = date;
+            _form = null;
+            return;
+        }
+        _form = new(null, first < date ? first : date, first < date ? date : first);
+        _pickStart = null;
+    }
+
+    private Task Save(Guid? id, TimeOffRequest r)
+    {
+        Mine.Save(id, r);
+        _form = null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Delete(Guid id)
+    {
+        Mine.Delete(id);
+        _form = null;
+        return OnChanged.InvokeAsync();
+    }
+}

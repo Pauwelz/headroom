@@ -1,0 +1,72 @@
+@* PROTOTYPE (my Time off variants). The add / change form that every variant uses. The parent resets it with @key. *@
+
+<MudStack Spacing="2">
+    <DateRangeField @bind-DateRange="_range" Label="Days" />
+    @if (Single)
+    {
+        <MudToggleGroup T="string" @bind-Value="_single" SelectionMode="SelectionMode.SingleSelection" Size="Size.Small" Outlined="true" Color="Color.Primary">
+            <MudToggleItem Value="@("whole")" Text="Whole day" />
+            <MudToggleItem Value="@DayPartName.Morning" Text="Morning" />
+            <MudToggleItem Value="@DayPartName.Afternoon" Text="Afternoon" />
+        </MudToggleGroup>
+    }
+    else
+    {
+        <MudText Typo="Typo.caption">First day</MudText>
+        <MudToggleGroup T="bool" @bind-Value="_firstHalf" SelectionMode="SelectionMode.SingleSelection" Size="Size.Small" Outlined="true" Color="Color.Primary">
+            <MudToggleItem Value="false" Text="Whole day" />
+            <MudToggleItem Value="true" Text="Afternoon only" />
+        </MudToggleGroup>
+        <MudText Typo="Typo.caption">Last day</MudText>
+        <MudToggleGroup T="bool" @bind-Value="_lastHalf" SelectionMode="SelectionMode.SingleSelection" Size="Size.Small" Outlined="true" Color="Color.Primary">
+            <MudToggleItem Value="false" Text="Whole day" />
+            <MudToggleItem Value="true" Text="Morning only" />
+        </MudToggleGroup>
+    }
+    <div class="d-flex gap-2 flex-wrap">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="SaveAsync">@(Existing is null ? "Add Time off" : "Save changes")</MudButton>
+        @if (Existing is not null)
+        {
+            <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="OnDelete">Delete Time off</MudButton>
+        }
+        <MudButton Variant="Variant.Text" OnClick="OnCancel">Cancel</MudButton>
+    </div>
+</MudStack>
+
+@code {
+    [Parameter] public ScheduleTimeOff? Existing { get; set; }
+    [Parameter] public DateOnly Start { get; set; }
+    [Parameter] public DateOnly End { get; set; }
+    [Parameter] public EventCallback<TimeOffRequest> OnSave { get; set; }
+    [Parameter] public EventCallback OnDelete { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private DateRange? _range;
+    private string _single = "whole";
+    private bool _firstHalf, _lastHalf;
+
+    private bool Single => DateRangeField.Days(_range) is var (a, b) && a == b;
+
+    protected override void OnInitialized()
+    {
+        var t = Existing ?? new ScheduleTimeOff(Guid.Empty, Start, DayPartName.Morning, End, DayPartName.Afternoon);
+        _range = DateRangeField.Of(t.StartDate, t.EndDate);
+        _firstHalf = t.StartPart == DayPartName.Afternoon;
+        _lastHalf = t.EndPart == DayPartName.Morning;
+        _single = _firstHalf ? DayPartName.Afternoon : _lastHalf ? DayPartName.Morning : "whole";
+    }
+
+    private Task SaveAsync()
+    {
+        if (DateRangeField.Days(_range) is not var (from, to)) return Task.CompletedTask;
+        var (startPart, endPart) = Single
+            ? _single switch
+            {
+                DayPartName.Morning => (DayPartName.Morning, DayPartName.Morning),
+                DayPartName.Afternoon => (DayPartName.Afternoon, DayPartName.Afternoon),
+                _ => (DayPartName.Morning, DayPartName.Afternoon),
+            }
+            : (_firstHalf ? DayPartName.Afternoon : DayPartName.Morning, _lastHalf ? DayPartName.Morning : DayPartName.Afternoon);
+        return OnSave.InvokeAsync(new TimeOffRequest(from, startPart, to, endPart));
+    }
+}

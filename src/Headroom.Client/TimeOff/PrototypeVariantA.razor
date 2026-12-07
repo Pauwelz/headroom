@@ -1,0 +1,93 @@
+@* PROTOTYPE variant A, "Your list first": the user's own Time off as a list above the team calendar.
+   Primary affordance: an Add Time off button and a Change link per row. The calendar below is only for reading. *@
+
+<section class="mine" aria-labelledby="mine-title">
+    <div class="d-flex align-center gap-2 mb-2">
+        <MudText id="mine-title" Typo="Typo.h6" Class="flex-grow-1">Your Time off</MudText>
+        @if (_editing is null)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="() => _editing = Guid.Empty">Add Time off</MudButton>
+        }
+    </div>
+
+    @if (_editing == Guid.Empty)
+    {
+        <div class="row editing">
+            <PrototypePeriodForm Start="Today" End="Today" OnSave="r => Save(null, r)" OnCancel="() => _editing = null" />
+        </div>
+    }
+
+    @if (Upcoming.Count == 0 && _editing != Guid.Empty)
+    {
+        <MudText Class="mud-text-secondary pa-2">You have no Time off planned. Add Time off to plan days away.</MudText>
+    }
+
+    @foreach (var t in Upcoming)
+    {
+        @Row(t)
+    }
+
+    @if (Earlier.Count > 0)
+    {
+        <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => _showEarlier = !_showEarlier">
+            @(_showEarlier ? "Hide earlier Time off" : $"Show earlier Time off ({Earlier.Count})")
+        </MudButton>
+        @if (_showEarlier)
+        {
+            @foreach (var t in Earlier)
+            {
+                @Row(t)
+            }
+        }
+    }
+</section>
+
+<MudText Typo="Typo.h6" Class="mt-6 mb-1">Everyone</MudText>
+
+@code {
+    [Parameter, EditorRequired] public PrototypeMyTimeOff Mine { get; set; } = default!;
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private Guid? _editing; // Guid.Empty: a new Time off.
+    private bool _showEarlier;
+
+    private List<ScheduleTimeOff> Upcoming => Mine.Items.Where(t => t.EndDate >= Today).ToList();
+    private List<ScheduleTimeOff> Earlier => Mine.Items.Where(t => t.EndDate < Today).Reverse().ToList();
+
+    private RenderFragment Row(ScheduleTimeOff t) =>
+        @<div class="row @(_editing == t.Id ? "editing" : "")" @key="t.Id">
+            @if (_editing == t.Id)
+            {
+                <PrototypePeriodForm Existing="t" OnSave="r => Save(t.Id, r)" OnDelete="() => Delete(t.Id)" OnCancel="() => _editing = null" />
+            }
+            else
+            {
+                <span class="when">@PrototypeMyTimeOff.Describe(t, Today)</span>
+                <span class="days">@PrototypeMyTimeOff.Days(Mine.WorkingDays(t))</span>
+                <span class="soon">@Soon(t)</span>
+                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => _editing = t.Id">Change</MudButton>
+            }
+        </div>;
+
+    private string Soon(ScheduleTimeOff t)
+    {
+        if (t.StartDate <= Today && t.EndDate >= Today) return "Now";
+        var days = t.StartDate.DayNumber - Today.DayNumber;
+        return days switch { < 0 => "", 1 => "Tomorrow", < 14 => $"In {days} days", _ => "" };
+    }
+
+    private Task Save(Guid? id, TimeOffRequest r)
+    {
+        Mine.Save(id, r);
+        _editing = null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Delete(Guid id)
+    {
+        Mine.Delete(id);
+        _editing = null;
+        return OnChanged.InvokeAsync();
+    }
+}

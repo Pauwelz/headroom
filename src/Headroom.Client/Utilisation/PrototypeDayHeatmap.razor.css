@@ -1,0 +1,54 @@
+/* PROTOTYPE day heatmap. The band colours copy UtilisationHeatmap.razor.css. */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 12px; }
+.toolbar ::deep .person { max-width: 16rem; }
+.legend { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.75rem; color: var(--mud-palette-text-secondary); }
+.sw { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: middle; border-radius: 3px; border: 1px solid var(--mud-palette-lines-default); }
+.scroll { overflow-x: auto; }
+
+button { padding: 0; border: 0; font: inherit; cursor: pointer; background: var(--mud-palette-surface); }
+button:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; position: relative; z-index: 1; }
+button.past { opacity: 0.6; }
+button.today { box-shadow: inset 0 0 0 2px var(--mud-palette-text-primary); }
+button.sel { outline: 2px solid var(--mud-palette-text-primary); outline-offset: 0; position: relative; z-index: 1; }
+
+.low { background: color-mix(in srgb, var(--mud-palette-info) 22%, var(--mud-palette-surface)); }
+.ideal { background: color-mix(in srgb, var(--mud-palette-success) 45%, var(--mud-palette-surface)); }
+.high { background: color-mix(in srgb, var(--mud-palette-warning) 55%, var(--mud-palette-surface)); }
+.over { background: color-mix(in srgb, var(--mud-palette-error) 55%, var(--mud-palette-surface)); }
+.none { background: var(--mud-palette-action-disabled-background); }
+.weekend { background: var(--hr-shade-weekend); }
+.ph { background: var(--hr-shade-ph); }
+.co { background: var(--hr-shade-co); }
+.timeoff { background: repeating-linear-gradient(45deg, var(--mud-palette-lines-default) 0 2px, var(--mud-palette-surface) 2px 5px); }
+
+/* A: one Person's year. */
+.a-layout { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1.5rem; align-items: start; }
+.a-grid { min-width: 52rem; }
+.a-row { display: grid; grid-template-columns: 3rem repeat(31, minmax(1.25rem, 1fr)); gap: 2px; margin-bottom: 2px; }
+.a-num { text-align: center; font-size: 0.7rem; color: var(--mud-palette-text-secondary); }
+.a-month { font-size: 0.8125rem; display: flex; align-items: center; }
+.a-cell { height: 1.75rem; border-radius: 3px; }
+.a-cell.missing { background: none; }
+.a-side { position: sticky; top: 5rem; }
+.big-number { font-size: 2.5rem; font-weight: 500; line-height: 1.1; }
+
+/* B: every Person, every day. */
+.b-grid { display: grid; grid-template-columns: 10rem repeat(var(--days), 6px) 3.5rem; row-gap: 3px; align-items: stretch; }
+.b-name { position: sticky; left: 0; z-index: 2; background: var(--mud-palette-surface); font-size: 0.8125rem; padding-right: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b-name.me { font-weight: 700; }
+.b-month { font-size: 0.7rem; color: var(--mud-palette-text-secondary); border-left: 1px solid var(--mud-palette-lines-default); padding-left: 2px; }
+.b-cell { height: 1.25rem; }
+.b-cell.month-start { box-shadow: inset 1px 0 0 var(--mud-palette-text-secondary); }
+.b-total { font-size: 0.75rem; font-weight: 700; text-align: center; margin-left: 4px; border-radius: 3px; }
+
+/* C: a small year grid per Person. */
+.c-wrap { display: flex; flex-wrap: wrap; gap: 1.5rem 2rem; }
+.c-person { margin: 0; }
+.c-person figcaption { display: flex; justify-content: space-between; font-size: 0.8125rem; margin-bottom: 4px; }
+.c-person.me .c-name { font-weight: 700; }
+.c-pct { font-weight: 700; }
+.c-row { display: flex; gap: 1px; margin-bottom: 1px; }
+.c-cell { width: 7px; height: 7px; }
+
+.details { margin-top: 1rem; min-height: 4rem; }
+@media (max-width: 1100px) { .a-layout { grid-template-columns: 1fr; } .a-side { position: static; } }

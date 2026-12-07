@@ -1,0 +1,128 @@
+@using Headroom.Client.Schedule
+@* PROTOTYPE variant C, "Your year": a personal page, no team calendar. 12 rows of months, one square per day.
+   Primary affordance: see the whole year at once, with a running total. Click two days to add, click a filled day to change. *@
+
+<div class="d-flex align-center gap-2 mb-3 flex-wrap">
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous year" Disabled="_year <= MinYear" OnClick="() => _year--" />
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next year" Disabled="_year >= MaxYear" OnClick="() => _year++" />
+    <MudText Typo="Typo.h6">Your Time off in @_year</MudText>
+</div>
+
+<div class="layout">
+    <div class="year" role="grid" aria-label="Your Time off in @_year">
+        @for (var m = 1; m <= 12; m++)
+        {
+            var month = new DateOnly(_year, m, 1);
+            <div class="month" role="row">
+                <span class="name">@DisplayDate.Month(month, true)</span>
+                @for (var d = 1; d <= 31; d++)
+                {
+                    if (d > DateTime.DaysInMonth(_year, m))
+                    {
+                        <span class="cell none"></span>
+                        continue;
+                    }
+                    var date = new DateOnly(_year, m, d);
+                    var off = Mine.On(date);
+                    var dayOff = Mine.DayOff(date);
+                    <button type="button" role="gridcell"
+                            class="cell @(ScheduleRange.IsWeekend(date) ? "weekend" : "") @dayOff?.ShadeClass @(off is null ? "" : "off " + PrototypeMyTimeOff.HalfOn(off, date)) @(Picked(date) ? "picked" : "") @(date == Today ? "today" : "")"
+                            title="@Title(date, off, dayOff)" aria-label="@Title(date, off, dayOff)"
+                            @onclick="() => Click(date)"></button>
+                }
+            </div>
+        }
+        <div class="legend">
+            <span><i class="cell off full"></i> Time off</span>
+            <span><i class="cell off am"></i> Morning off</span>
+            <span><i class="cell ph"></i> Public holiday</span>
+            <span><i class="cell co"></i> Company day off</span>
+            <span><i class="cell weekend"></i> Weekend</span>
+        </div>
+    </div>
+
+    <aside class="panel">
+        <div class="total">@PrototypeMyTimeOff.Days(InYear.Sum(t => Mine.WorkingDays(t)))</div>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">of Time off in @_year</MudText>
+
+        @if (_form is { } f)
+        {
+            <MudText Typo="Typo.subtitle1" Class="mb-2">@(f.Existing is null ? "Add Time off" : "Change Time off")</MudText>
+            <PrototypePeriodForm @key="f" Existing="f.Existing" Start="f.Start" End="f.End"
+                                 OnSave="r => Save(f.Existing?.Id, r)" OnDelete="() => Delete(f.Existing!.Id)" OnCancel="() => _form = null" />
+        }
+        else if (_pickStart is { } s)
+        {
+            <MudText Typo="Typo.body2">First day: @DisplayDate.Day(s, Today). Click the last day.</MudText>
+            <MudLink Typo="Typo.body2" OnClick="() => _pickStart = null">Cancel</MudLink>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">Click a first and a last day to add Time off. Click a coloured day to change it.</MudText>
+            @foreach (var t in InYear)
+            {
+                <MudLink Typo="Typo.body2" Class="d-block" OnClick="() => _form = new(t, t.StartDate, t.EndDate)">
+                    @PrototypeMyTimeOff.Describe(t, Today), @PrototypeMyTimeOff.Days(Mine.WorkingDays(t))
+                </MudLink>
+            }
+        }
+    </aside>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public PrototypeMyTimeOff Mine { get; set; } = default!;
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public int MinYear { get; set; }
+    [Parameter] public int MaxYear { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private sealed record Form(ScheduleTimeOff? Existing, DateOnly Start, DateOnly End);
+
+    private int _year;
+    private DateOnly? _pickStart;
+    private Form? _form;
+
+    protected override void OnInitialized() => _year = Today.Year;
+
+    // shortcut: a Time off over New Year counts fully in the year it starts in. Clip per year if C wins.
+    private List<ScheduleTimeOff> InYear => Mine.Items.Where(t => t.StartDate.Year == _year).ToList();
+
+    private bool Picked(DateOnly d) =>
+        d == _pickStart || (_form is { } f && d >= f.Start && d <= f.End);
+
+    private string Title(DateOnly date, ScheduleTimeOff? off, ScheduleDayOff? dayOff) =>
+        DisplayDate.Day(date, Today)
+        + (dayOff is null ? "" : $", {dayOff.Name}")
+        + (off is null ? "" : $", Time off ({PrototypeMyTimeOff.Describe(off, Today)})");
+
+    private void Click(DateOnly date)
+    {
+        if (_pickStart is null && Mine.On(date) is { } existing)
+        {
+            _form = new(existing, existing.StartDate, existing.EndDate);
+            return;
+        }
+        if (_pickStart is not { } first)
+        {
+            _pickStart = date;
+            _form = null;
+            return;
+        }
+        _form = new(null, first < date ? first : date, first < date ? date : first);
+        _pickStart = null;
+    }
+
+    private Task Save(Guid? id, TimeOffRequest r)
+    {
+        Mine.Save(id, r);
+        _form = null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Delete(Guid id)
+    {
+        Mine.Delete(id);
+        _form = null;
+        return OnChanged.InvokeAsync();
+    }
+}

@@ -1,0 +1,160 @@
+@* PROTOTYPE: three variants of a day-level Utilisation heatmap, after the year grid of the my-Time-off prototype C.
+   A: one Person's year, months down and days across. B: every Person, every day of the year in one strip.
+   C: a small year grid per Person, side by side. Read-only. Click a day for its numbers. *@
+
+<div class="toolbar">
+    @if (Variant == "A")
+    {
+        <MudSelect T="Guid" Value="_personId" ValueChanged="Pick" Label="Person" Dense="true" Variant="MudBlazor.Variant.Outlined" Class="person">
+            @foreach (var p in Year.People)
+            {
+                <MudSelectItem Value="p.Id">@p.Name</MudSelectItem>
+            }
+        </MudSelect>
+    }
+    <span class="legend">
+        <span><i class="sw low"></i>under 75%</span>
+        <span><i class="sw ideal"></i>75-90%</span>
+        <span><i class="sw high"></i>90-100%</span>
+        <span><i class="sw over"></i>above 100%</span>
+        <span><i class="sw timeoff"></i>Time off</span>
+        <span><i class="sw ph"></i>Public holiday</span>
+        <span><i class="sw co"></i>Company day off</span>
+        <span><i class="sw weekend"></i>Weekend</span>
+        <span><i class="sw none"></i>no Capacity</span>
+    </span>
+</div>
+
+@if (Variant == "A" && Person is { } me)
+{
+    <div class="a-layout">
+        <div class="scroll">
+            <div class="a-grid">
+                <div class="a-row">
+                    <span></span>
+                    @for (var d = 1; d <= 31; d++)
+                    {
+                        <span class="a-num">@d</span>
+                    }
+                </div>
+                @for (var m = 1; m <= 12; m++)
+                {
+                    <div class="a-row">
+                        <span class="a-month">@DisplayDate.Month(new DateOnly(Year.Year, m, 1), true)</span>
+                        @for (var d = 1; d <= 31; d++)
+                        {
+                            if (d > DateTime.DaysInMonth(Year.Year, m))
+                            {
+                                <span class="a-cell missing"></span>
+                                continue;
+                            }
+                            @Day(me, new DateOnly(Year.Year, m, d), "a-cell")
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+        <aside class="a-side">
+            <div class="big-number">@UtilisationBand.Percent(PrototypeYear.YearUtilisation(me))</div>
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Utilisation of @me.Name in @Year.Year</MudText>
+            <MudText Typo="Typo.body2" Class="mt-2">@PrototypeYear.OverDays(me) over-allocated days</MudText>
+            @Details()
+        </aside>
+    </div>
+}
+else if (Variant == "B")
+{
+    <div class="scroll">
+        <div class="b-grid" style="--days: @DaysInYear">
+            <span class="b-name"></span>
+            @for (var m = 1; m <= 12; m++)
+            {
+                var first = new DateOnly(Year.Year, m, 1);
+                <span class="b-month" style="grid-column: span @DateTime.DaysInMonth(Year.Year, m)">@DisplayDate.Month(first, true)</span>
+            }
+            <span class="b-total">Year</span>
+            @foreach (var p in Year.People)
+            {
+                <span class="b-name @(p.Id == MeId ? "me" : "")">@p.Name</span>
+                @for (var i = 0; i < DaysInYear; i++)
+                {
+                    var date = new DateOnly(Year.Year, 1, 1).AddDays(i);
+                    @Day(p, date, $"b-cell {(date.Day == 1 ? "month-start" : "")}")
+                }
+                <span class="b-total @UtilisationBand.Of(PrototypeYear.YearUtilisation(p))">@UtilisationBand.Percent(PrototypeYear.YearUtilisation(p))</span>
+            }
+        </div>
+    </div>
+    @Details()
+}
+else if (Variant == "C")
+{
+    <div class="c-wrap">
+        @foreach (var p in Year.People)
+        {
+            <figure class="c-person @(p.Id == MeId ? "me" : "")">
+                <figcaption>
+                    <span class="c-name">@p.Name</span>
+                    <span class="c-pct">@UtilisationBand.Percent(PrototypeYear.YearUtilisation(p))</span>
+                </figcaption>
+                @for (var m = 1; m <= 12; m++)
+                {
+                    <div class="c-row">
+                        @for (var d = 1; d <= DateTime.DaysInMonth(Year.Year, m); d++)
+                        {
+                            @Day(p, new DateOnly(Year.Year, m, d), "c-cell")
+                        }
+                    </div>
+                }
+            </figure>
+        }
+    </div>
+    @Details()
+}
+
+@code {
+    [Parameter, EditorRequired] public PrototypeYear Year { get; set; } = default!;
+    [Parameter, EditorRequired] public string Variant { get; set; } = default!;
+    [Parameter] public Guid MeId { get; set; }
+    [Parameter] public DateOnly Today { get; set; }
+
+    private Guid _personId;
+    private (PrototypeYearPerson Person, DateOnly Date)? _selected;
+
+    private int DaysInYear => DateTime.IsLeapYear(Year.Year) ? 366 : 365;
+
+    private PrototypeYearPerson? Person => Year.People.FirstOrDefault(p => p.Id == _personId) ?? Year.People.FirstOrDefault();
+
+    protected override void OnInitialized() => _personId = MeId;
+
+    private void Pick(Guid id)
+    {
+        _personId = id;
+        _selected = null;
+    }
+
+    private RenderFragment Day(PrototypeYearPerson p, DateOnly date, string cls) =>
+        @<button type="button" class="@cls @Year.Kind(p, date) @(date < Today ? "past" : "") @(date == Today ? "today" : "") @(_selected is { } s && s.Person.Id == p.Id && s.Date == date ? "sel" : "")"
+                 title="@Year.Describe(p, date, Today)" aria-label="@Year.Describe(p, date, Today)"
+                 @onclick="() => _selected = (p, date)"></button>;
+
+    private RenderFragment Details() => @<div class="details">
+        @if (_selected is { } s)
+        {
+            <MudText Typo="Typo.subtitle1">@s.Person.Name, @DisplayDate.Day(s.Date, Today)</MudText>
+            @if (s.Person.Days.TryGetValue(s.Date, out var day) && day.Capacity > 0)
+            {
+                <MudText Typo="Typo.body2">@UtilisationBand.Hours(day.Hours) h allocated of @UtilisationBand.Hours(day.Capacity) h Capacity: @UtilisationBand.Percent(day.Utilisation)</MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2">@Year.Describe(s.Person, s.Date, Today)</MudText>
+            }
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">The Schedule shows the Projects of this day.</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Click a day to see its hours.</MudText>
+        }
+    </div>;
+}

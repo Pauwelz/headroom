@@ -2,6 +2,7 @@
 @using Headroom.Client.Schedule
 @using Headroom.Client.Utilisation
 @inject UtilisationApi Api
+@inject ScheduleApi ScheduleApi
 @inject TimeProvider Time
 
 <PageTitle>Utilisation - Headroom</PageTitle>
@@ -13,7 +14,10 @@
     <MudText Typo="Typo.body2" Class="mud-text-secondary">@DisplayDate.Format(_range.From) - @DisplayDate.Format(_range.To)</MudText>
 </div>
 
-<MudTabs Elevation="0" Rounded="true">
+@* PROTOTYPE: a day heatmap tab with three variants, switchable with ?variant=A|B|C. Throwaway: fold the winner in, delete the rest. *@
+<PrototypeSwitcher Variants="DayVariants" Current="@DayVariant" />
+
+<MudTabs Elevation="0" Rounded="true" @bind-ActivePanelIndex="_tab">
     <MudTabPanel Text="Heatmap">
         @if (_data is null)
         {
@@ -34,6 +38,17 @@
             <UtilisationTable Data="_data" MeId="Me.Id" />
         }
     </MudTabPanel>
+    <MudTabPanel Text="Days (prototype)">
+        @if (_year is null)
+        {
+            <LoadingSkeleton />
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-2">Every day of @_year.Year, the year in which the range starts.</MudText>
+            <PrototypeDayHeatmap @key="(_year.Year, DayVariant)" Year="_year" Variant="@DayVariant" MeId="Me.Id" Today="_today" />
+        }
+    </MudTabPanel>
 </MudTabs>
 
 @code {
@@ -44,10 +59,18 @@
     private string _period = "week";
     private UtilisationResponse? _data;
 
+    [SupplyParameterFromQuery(Name = "variant")] public string? VariantKey { get; set; }
+    private static readonly IReadOnlyList<(string Key, string Name)> DayVariants =
+        [("A", "One Person's year"), ("B", "Everyone, every day"), ("C", "A small year per Person")];
+    private string DayVariant => DayVariants.Any(v => v.Key == VariantKey) ? VariantKey! : "A";
+    private int _tab;
+    private PrototypeYear? _year;
+
     protected override async Task OnInitializedAsync()
     {
         _today = ScheduleRange.TodayInBrussels(Time);
         _range = UtilisationRange.Default(_today);
+        if (VariantKey is not null) _tab = 2; // a variant link opens the prototype tab
         await LoadAsync();
     }
 
@@ -63,5 +86,9 @@
         await LoadAsync();
     }
 
-    private async Task LoadAsync() => _data = await Api.GetAsync(_range, _period);
+    private async Task LoadAsync()
+    {
+        _data = await Api.GetAsync(_range, _period);
+        if (_year?.Year != _range.From.Year) _year = await PrototypeYear.LoadAsync(ScheduleApi, _range.From.Year);
+    }
 }

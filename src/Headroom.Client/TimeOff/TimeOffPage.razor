@@ -5,6 +5,20 @@
 
 <PageTitle>Time off - Headroom</PageTitle>
 
+@* PROTOTYPE: four variants of "manage your own Time off" on this page, switchable with ?variant=A|B|C|D.
+   Edits stay in memory (PrototypeMyTimeOff). Throwaway: fold the winner in and delete the rest. *@
+<PrototypeSwitcher Variants="Variants" Current="@Shown" />
+
+@if (Shown == "C" && _mine is not null)
+{
+    <PrototypeVariantC Mine="_mine" Today="Today" MinYear="Today.Year - 1" MaxYear="Today.Year + 1" OnChanged="StateHasChanged" />
+    return;
+}
+@if (Shown == "A" && _mine is not null)
+{
+    <PrototypeVariantA Mine="_mine" Today="Today" OnChanged="StateHasChanged" />
+}
+
 <div class="d-flex align-center gap-2 mb-3 flex-wrap">
     <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous" OnClick="@(() => ShowAsync(_month.AddMonths(-1)))" />
     <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next" OnClick="@(() => ShowAsync(_month.AddMonths(1)))" />
@@ -16,9 +30,13 @@
 {
     <MudAlert Severity="Severity.Warning">@_failed</MudAlert>
 }
-else if (_weeks is null)
+else if (_data is null || _mine is null)
 {
     <LoadingSkeleton />
+}
+else if (Shown == "B")
+{
+    <PrototypeVariantB Mine="_mine" Data="_data" Me="Me" Month="_month" Today="Today" OnChanged="StateHasChanged" />
 }
 else
 {
@@ -29,7 +47,7 @@ else
                 <div class="head">@name</div>
             }
         </div>
-        @foreach (var week in _weeks)
+        @foreach (var week in TimeOffCalendar.Weeks(_month, _mine.Into(_data, Me.Id)))
         {
             <div class="week" style="grid-template-rows: 2.75rem repeat(@(week.Bars.Count == 0 ? 0 : week.Bars.Max(b => b.Lane) + 1), 1.5rem)">
                 @foreach (var (cell, column) in week.Cells.Select((c, i) => (c, i + 1)))
@@ -54,14 +72,46 @@ else
     </div>
 }
 
+@if (Shown == "D" && _mine is not null && _data is not null)
+{
+    <PrototypeVariantD Mine="_mine" Today="Today" MinYear="Today.Year - 1" MaxYear="Today.Year + 1" OnChanged="StateHasChanged" />
+}
+
 @code {
+    [CascadingParameter] public MeResponse Me { get; set; } = default!;
+    [SupplyParameterFromQuery(Name = "variant")] public string? VariantKey { get; set; }
+
+    private static readonly IReadOnlyList<(string Key, string Name)> Variants =
+        [("A", "Your list first"), ("B", "Click the calendar"), ("C", "Your year"), ("D", "Team calendar, then your year")];
+
+    private string Shown => Variants.Any(v => v.Key == VariantKey) ? VariantKey! : "A";
+
     private DateOnly _month;
-    private IReadOnlyList<CalendarWeek>? _weeks;
+    private ScheduleResponse? _data;
+    private PrototypeMyTimeOff? _mine;
     private string? _failed;
 
     private DateOnly Today => ScheduleRange.TodayInBrussels(Time);
 
-    protected override Task OnInitializedAsync() => ShowAsync(Today);
+    protected override async Task OnInitializedAsync()
+    {
+        // PROTOTYPE: load the user's own Time off for last year to next year once. Edits then change only this copy.
+        // The API serves at most 140 days per call, so load 4 months at a time.
+        try
+        {
+            var first = new DateOnly(Today.Year - 1, 1, 1);
+            var chunks = await Task.WhenAll(Enumerable.Range(0, 9)
+                .Select(i => Api.GetAsync(first.AddMonths(i * 4), first.AddMonths(i * 4 + 4).AddDays(-1))));
+            var mine = chunks.SelectMany(c => c.People.Where(p => p.Id == Me.Id).SelectMany(p => p.TimeOff)).DistinctBy(t => t.Id).ToList();
+            _mine = new PrototypeMyTimeOff(mine, chunks.SelectMany(c => c.DaysOff).DistinctBy(d => d.Date).ToList());
+        }
+        catch (HttpRequestException)
+        {
+            _failed = "Your Time off did not load. Try again.";
+            return;
+        }
+        await ShowAsync(Today);
+    }
 
     private async Task ShowAsync(DateOnly month)
     {
@@ -73,7 +123,7 @@ else
             var data = await Api.GetAsync(from, to);
             // A slower earlier load must not replace a newer month.
             if (requested != _month) return;
-            _weeks = TimeOffCalendar.Weeks(_month, data);
+            _data = data;
             _failed = null;
         }
         catch (HttpRequestException)

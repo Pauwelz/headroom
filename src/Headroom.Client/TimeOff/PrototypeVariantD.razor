@@ -1,0 +1,95 @@
+@* PROTOTYPE variant D, "Team calendar, then your year": A with the parts swapped.
+   The team calendar (from the page) stays on top. Below it: a list of your own Time off for a whole year, with a year switch. *@
+
+<section class="list" aria-labelledby="list-title">
+    <div class="d-flex align-center gap-2 mt-6 mb-2 flex-wrap">
+        <MudText id="list-title" Typo="Typo.h6">Your Time off in @_year</MudText>
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" aria-label="Previous year" Disabled="_year <= MinYear" OnClick="() => Go(_year - 1)" />
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" aria-label="Next year" Disabled="_year >= MaxYear" OnClick="() => Go(_year + 1)" />
+        <MudText Typo="Typo.body2" Class="mud-text-secondary flex-grow-1">@PrototypeMyTimeOff.Days(InYear.Sum(t => Mine.WorkingDays(t))) in total</MudText>
+        @if (!_adding)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Add">Add Time off</MudButton>
+        }
+    </div>
+
+    @if (_adding)
+    {
+        <div class="item editing">
+            <PrototypePeriodForm Start="Today" End="Today" OnSave="r => Save(null, r)" OnCancel="() => _adding = false" />
+        </div>
+    }
+    @if (InYear.Count == 0 && !_adding)
+    {
+        <MudText Class="mud-text-secondary pa-2">You have no Time off in @_year. Add Time off to plan days away.</MudText>
+    }
+    @foreach (var t in InYear)
+    {
+        <div class="item @(_editing == t.Id ? "editing" : "") @(t.EndDate < Today ? "done" : "")" @key="t.Id">
+            @if (_editing == t.Id)
+            {
+                <PrototypePeriodForm Existing="t" OnSave="r => Save(t.Id, r)" OnDelete="() => Delete(t.Id)" OnCancel="() => _editing = null" />
+            }
+            else
+            {
+                <span class="when">@PrototypeMyTimeOff.Describe(t, Today)</span>
+                <span class="days">@PrototypeMyTimeOff.Days(Mine.WorkingDays(t))</span>
+                <span class="soon">@Soon(t)</span>
+                <MudButton Variant="Variant.Text" Size="Size.Small" OnClick="() => { _adding = false; _editing = t.Id; }">Change</MudButton>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PrototypeMyTimeOff Mine { get; set; } = default!;
+    [Parameter] public DateOnly Today { get; set; }
+    [Parameter] public int MinYear { get; set; }
+    [Parameter] public int MaxYear { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private int _year;
+    private bool _adding;
+    private Guid? _editing;
+
+    protected override void OnInitialized() => _year = Today.Year;
+
+    // shortcut: a Time off over New Year shows in both years and counts in both totals. Clip per year if D wins.
+    private List<ScheduleTimeOff> InYear => Mine.Items.Where(t => t.StartDate.Year <= _year && t.EndDate.Year >= _year).ToList();
+
+    private string Soon(ScheduleTimeOff t)
+    {
+        if (t.EndDate < Today) return "Taken";
+        if (t.StartDate <= Today) return "Now";
+        var days = t.StartDate.DayNumber - Today.DayNumber;
+        return days switch { 1 => "Tomorrow", < 14 => $"In {days} days", _ => "Planned" };
+    }
+
+    private void Go(int year)
+    {
+        _year = year;
+        _adding = false;
+        _editing = null;
+    }
+
+    private void Add()
+    {
+        _editing = null;
+        _adding = true;
+    }
+
+    private Task Save(Guid? id, TimeOffRequest r)
+    {
+        Mine.Save(id, r);
+        _adding = false;
+        _editing = null;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Delete(Guid id)
+    {
+        Mine.Delete(id);
+        _editing = null;
+        return OnChanged.InvokeAsync();
+    }
+}
