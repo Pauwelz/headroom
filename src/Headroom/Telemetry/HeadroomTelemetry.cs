@@ -2,7 +2,9 @@ using System.Diagnostics;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Headroom.Auth;
 using Headroom.Data;
+using Npgsql;
 using OpenTelemetry;
+using OpenTelemetry.Instrumentation.AspNetCore;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
@@ -34,6 +36,14 @@ public static class HeadroomTelemetry
     public static bool ExporterSet(IConfiguration configuration) =>
         !string.IsNullOrEmpty(configuration[ConnectionStringKey]) || OtlpEndpointKeys.Any(key => !string.IsNullOrEmpty(configuration[key]));
 
+    // Probes and static files are not operations anyone reads, and they hid the real requests in Application Insights.
+    public static bool Traced(HttpContext http) => http.Request.Path != "/health" && !Path.HasExtension(http.Request.Path.Value);
+
+    // No span inside a request that is not traced, such as the database check of /health.
+    // No "received-first-response" event: Azure Monitor exports each one as a trace, one per query.
+    public static void ConfigureNpgsql(NpgsqlTracingOptionsBuilder tracing) =>
+        tracing.ConfigureCommandFilter(_ => Activity.Current is not { Recorded: false }).EnableFirstResponseEvent(false);
+
     // Exports only when a connection string or an OTLP endpoint is set. Without either, the Azure exporter throws at startup.
     // Both may be on together. The personal-data filter runs before every exporter.
     public static IServiceCollection AddHeadroomTelemetry(this IServiceCollection services, IConfiguration configuration)
@@ -45,6 +55,12 @@ public static class HeadroomTelemetry
         // Registered before the exporters, so the processor runs before they see the span.
         services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(Name).AddSource("Npgsql").AddSource(McpSourceName).AddProcessor(new StripPersonalData()));
         services.ConfigureOpenTelemetryMeterProvider(metrics => metrics.AddMeter(Name));
+        // PostConfigure runs after the Azure Monitor distro, so it keeps any filter the distro sets.
+        services.PostConfigure<AspNetCoreTraceInstrumentationOptions>(options =>
+        {
+            var inner = options.Filter;
+            options.Filter = http => Traced(http) && (inner?.Invoke(http) ?? true);
+        });
         var builder = services.AddOpenTelemetry();
         if (azureMonitor)
             builder.UseAzureMonitor(options =>
@@ -69,8 +85,8 @@ public static class HeadroomTelemetry
     {
         return app.Use(async (http, next) =>
         {
-            // No Activity means no exporter and no span, so there is nothing to tag and no need to read.
-            if (Activity.Current is { } activity)
+            // No recorded Activity means no exporter or a filtered request, so there is nothing to tag and no need to read.
+            if (Activity.Current is { Recorded: true } activity)
             {
                 var (endUserId, clientAddress) = await http.RequestServices.GetRequiredService<TelemetryPrivacy>().GetAsync(http.RequestServices.GetRequiredService<HeadroomDbContext>(), http.RequestAborted);
                 if (endUserId && http.User.PersonId() is { } id) activity.SetTag("enduser.id", id.ToString());

@@ -168,6 +168,53 @@ public class TelemetryTests : IAsyncLifetime
         AssertNothingLeaks(true, [Email, "Zebulon", "Quillfeather", secret, .. endUserId ? Array.Empty<string>() : [person.Id.ToString()]]);
     }
 
+    [Theory]
+    [InlineData("/health", false)]
+    [InlineData("/_framework/blazor.web.js", false)]
+    [InlineData("/fonts/barlow-latin-400-normal.woff2", false)]
+    [InlineData("/favicon.ico", false)]
+    [InlineData("/", true)]
+    [InlineData("/api/schedule", true)]
+    [InlineData("/mcp/", true)]
+    public void ProbesAndStaticFilesAreNotTraced(string path, bool traced) =>
+        Assert.Equal(traced, HeadroomTelemetry.Traced(new Microsoft.AspNetCore.Http.DefaultHttpContext { Request = { Path = path } }));
+
+    // A probe and an idle Event poll export no span, and no query exports the first-response event.
+    [Fact]
+    public async Task AProbeAndAnIdlePollExportNoSpans()
+    {
+        var factory = StartFactory();
+        var client = factory.CreateClient();
+        var probeTrace = ActivityTraceId.CreateRandom();
+        using (var probe = new HttpRequestMessage(HttpMethod.Get, "/health"))
+        {
+            probe.Headers.Add("traceparent", $"00-{probeTrace}-{ActivitySpanId.CreateRandom()}-01");
+            (await client.SendAsync(probe, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
+        }
+        var traced = ActivityTraceId.CreateRandom();
+        using (var request = new HttpRequestMessage(HttpMethod.Get, "/login"))
+        {
+            request.Headers.Add("traceparent", $"00-{traced}-{ActivitySpanId.CreateRandom()}-01");
+            await client.SendAsync(request, TestContext.Current.CancellationToken);
+        }
+        using var source = new ActivitySource(HeadroomTelemetry.Name);
+        ActivityTraceId pollTrace;
+        using (var poll = source.StartActivity("poll")!)
+        {
+            pollTrace = poll.TraceId;
+            using var scope = factory.Services.CreateScope();
+            await scope.ServiceProvider.GetRequiredService<Headroom.Events.EventSender>().SendPendingAsync(TestContext.Current.CancellationToken);
+        }
+
+        await FlushAndStopAsync(factory);
+        var spans = _spans.Snapshot();
+        Assert.DoesNotContain(spans, s => s.TraceId == probeTrace);
+        Assert.Single(spans, s => s.TraceId == pollTrace); // the test's own span, not the query
+        Assert.Contains(spans, s => s.TraceId == traced && s.Kind == ActivityKind.Server);
+        Assert.Contains(spans, s => s.Source.Name == "Npgsql"); // other queries still make spans
+        Assert.DoesNotContain(spans, s => s.Events.Any(e => e.Name == "received-first-response"));
+    }
+
     // The first login on an empty Instance creates the first Planner from the name and the preferred_username.
     // OTLP alone, and OTLP next to Azure Monitor, use the same filter. Each OTLP endpoint key switches it on.
     [Theory]

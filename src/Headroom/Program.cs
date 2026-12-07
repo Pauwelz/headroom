@@ -12,7 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 builder.Services.AddDbContext<HeadroomDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Headroom")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Headroom"),
+        npgsql => npgsql.ConfigureDataSource(source => source.ConfigureTracing(HeadroomTelemetry.ConfigureNpgsql))));
 if (builder.Environment.IsDevelopment())
     builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks().AddCheck<Headroom.Data.DatabaseHealthCheck>("database");
