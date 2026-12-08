@@ -44,16 +44,16 @@ public class UtilisationCellClassTests
 
     [Fact]
     public void A_weekend_day_with_a_public_holiday_hour_still_gets_holiday() =>
-        Assert.Equal("holiday", UtilisationCellClass.Of(Day(7), Cell(holiday: 8)));
+        Assert.Equal("holiday", UtilisationCellClass.Of(Day(7), Cell(contract: 8, holiday: 8)));
 
     [Fact]
-    public void A_weekday_public_holiday_gets_holiday() => Assert.Equal("holiday", UtilisationCellClass.Of(Day(4), Cell(holiday: 8)));
+    public void A_weekday_public_holiday_gets_holiday() => Assert.Equal("holiday", UtilisationCellClass.Of(Day(4), Cell(contract: 8, holiday: 8)));
 
     [Fact]
-    public void A_weekday_Company_day_off_gets_company() => Assert.Equal("company", UtilisationCellClass.Of(Day(4), Cell(company: 8)));
+    public void A_weekday_Company_day_off_gets_company() => Assert.Equal("company", UtilisationCellClass.Of(Day(4), Cell(contract: 8, company: 8)));
 
     [Fact]
-    public void A_weekday_of_Time_off_gets_timeoff() => Assert.Equal("timeoff", UtilisationCellClass.Of(Day(4), Cell(timeOff: 8)));
+    public void A_weekday_of_Time_off_gets_timeoff() => Assert.Equal("timeoff", UtilisationCellClass.Of(Day(4), Cell(contract: 8, timeOff: 8)));
 
     [Fact]
     public void A_weekday_before_the_first_Contract_gets_nocontract() => Assert.Equal("nocontract", UtilisationCellClass.Of(Day(4), Cell(contract: 0)));

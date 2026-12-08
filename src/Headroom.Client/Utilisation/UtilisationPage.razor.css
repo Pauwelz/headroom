@@ -4,8 +4,8 @@
 
 .scroll { overflow-x: auto; }
 
-/* One column per week. The cells grow to fill the width. */
-.strip { display: grid; grid-template-columns: 10rem repeat(var(--weeks), minmax(10px, 1fr)) 4rem; row-gap: 3px; align-items: stretch; }
+/* One column per period. The cells grow to fill the width. */
+.strip { display: grid; grid-template-columns: 10rem repeat(var(--cells), minmax(var(--cell-min, 10px), 1fr)) 4rem; row-gap: 3px; align-items: stretch; }
 
 /* The Person names stay in view while the weeks scroll. */
 .who { position: sticky; left: 0; z-index: 2; background: var(--mud-palette-surface); font-size: 0.8125rem; padding-right: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -13,6 +13,10 @@
 
 /* A 2px line starts every month, on the header label and on the first cell. The 4px gap is the same on both, so the lines align. */
 .month { margin-left: 4px; padding-left: 4px; border-left: 2px solid var(--mud-palette-text-secondary); font-size: 0.7rem; color: var(--mud-palette-text-secondary); overflow: hidden; }
+/* Day view: thin cells without a gap. They keep their width and the strip scrolls sideways. */
+.strip.day { --cell-min: 12px; }
+.strip.day .month, .strip.day .cell.month-start { margin-left: 0; }
+.strip.day .cell { margin-right: 0; border-radius: 0 }
 .year-head { font-size: 0.7rem; color: var(--mud-palette-text-secondary); text-align: center; }
 
 .cell { height: 1.5rem; margin-right: 2px; padding: 0; border: 0; border-radius: 2px; font: inherit; cursor: pointer; color: var(--mud-palette-text-primary); background: var(--mud-palette-surface); }
@@ -30,4 +34,5 @@
 .holiday { background: var(--hr-shade-ph); }
 .company { background: var(--hr-shade-co); }
 .timeoff { background: repeating-linear-gradient(45deg, var(--mud-palette-lines-default) 0 2px, var(--mud-palette-surface) 2px 5px); }
+.weekend { background: color-mix(in srgb, var(--mud-palette-lines-default) 35%, var(--mud-palette-surface)); }
 .nocontract { background: var(--mud-palette-action-disabled-background); }
