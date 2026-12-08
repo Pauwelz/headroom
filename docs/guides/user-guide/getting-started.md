@@ -55,13 +55,20 @@ To log out, select **Sign out** in the header.
 - The theme button cycles through Auto, Light and Dark. Auto follows your system.
 - The side drawer has **Schedule**, **Time off**, **Projects**, **Utilisation** and **Account**, and for Planners also **People** and **Settings**.
 
-## Install the app
+## Open Headroom in its own window
 
-You can install Headroom as an app. It opens in its own window and has its own icon.
+Your browser can add Headroom to your computer or phone. Headroom then opens in its own window and has its own icon.
 It still needs a network connection.
 
-- In Chrome or Edge, select the install icon in the address bar.
-- On iOS, open Headroom in Safari. Select **Share**, then **Add to Home Screen**.
+In Chrome or Edge:
+
+1. Select the install icon in the address bar.
+
+On iOS:
+
+1. Open Headroom in Safari.
+2. Select **Share**.
+3. Select **Add to Home Screen**.
 
 ## Planners: first steps
 

@@ -12,6 +12,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - An expanded Person also shows Projects with an Allocation that ends today or later, even when that Allocation is outside the shown days. The row has an empty grid and the span.
 - Under an expanded Person, "Show N earlier Projects" shows the Projects whose Allocations all ended before today, newest first. A Planner edits these rows like any other row, unless the Project is Archived. GET /api/schedule returns them as `EarlierProjects`.
 - Schedule: a Planner takes a Person off a Project with the X next to the Project name. This deletes all Allocations of the Person on that Project, also those outside the shown days. The API has `DELETE /api/allocations?personId=&projectId=` for it.
+- Your browser can add Headroom to your computer or phone. Headroom then opens in its own window, with the Headroom icon. It still needs a network connection.
 
 ## [0.7.0] - 2026-11-30
 
