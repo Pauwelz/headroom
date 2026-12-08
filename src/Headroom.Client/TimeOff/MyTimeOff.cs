@@ -1,7 +1,11 @@
 using System.Globalization;
 using Headroom.Client.Api;
+using Headroom.Client.Schedule;
 
 namespace Headroom.Client.TimeOff;
+
+/// <summary>Which part of a day is off.</summary>
+public enum DayCover { Whole, Morning, Afternoon }
 
 // The logic of "Your Time off in <year>" on the Time off calendar page. The page only renders it.
 public static class MyTimeOff
@@ -26,7 +30,7 @@ public static class MyTimeOff
         for (var d = first; d <= last; d = d.AddDays(1))
         {
             if (d.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || off.Contains(d)) continue;
-            total += HalfOn(t, d) == "full" ? 1m : 0.5m;
+            total += HalfOn(t, d) == DayCover.Whole ? 1m : 0.5m;
         }
         return total;
     }
@@ -57,12 +61,28 @@ public static class MyTimeOff
     public static ScheduleTimeOff? On(IEnumerable<ScheduleTimeOff> timeOff, DateOnly date) =>
         timeOff.FirstOrDefault(t => t.StartDate <= date && date <= t.EndDate);
 
-    /// <summary>"am" or "pm" when only that half of the day is off, else "full".</summary>
-    public static string HalfOn(ScheduleTimeOff t, DateOnly date)
+    /// <summary>Morning or Afternoon when only that half of the day is off, else Whole.</summary>
+    public static DayCover HalfOn(ScheduleTimeOff t, DateOnly date)
     {
         var offMorning = date != t.StartDate || t.StartPart == DayPartName.Morning;
         var offAfternoon = date != t.EndDate || t.EndPart == DayPartName.Afternoon;
-        return offMorning && offAfternoon ? "full" : offMorning ? "am" : "pm";
+        return offMorning && offAfternoon ? DayCover.Whole : offMorning ? DayCover.Morning : DayCover.Afternoon;
+    }
+
+    /// <summary>The CSS classes of one heatmap cell. The only place that maps a day to classes.</summary>
+    public static string CellClass(ScheduleTimeOff? off, ScheduleDayOff? dayOff, DateOnly date, Guid? picked, DateOnly today)
+    {
+        var classes = new List<string> { "cell" };
+        if (ScheduleRange.IsWeekend(date)) classes.Add("weekend");
+        if (dayOff?.ShadeClass is { } shade) classes.Add(shade);
+        if (off is not null)
+        {
+            classes.Add("off");
+            classes.Add(HalfOn(off, date) switch { DayCover.Morning => "am", DayCover.Afternoon => "pm", _ => "full" });
+            if (off.Id == picked) classes.Add("picked");
+        }
+        if (date == today) classes.Add("today");
+        return string.Join(' ', classes);
     }
 
     /// <summary>Taken, Now, Tomorrow, "In n days" (under 14 days) or Planned.</summary>

@@ -9,7 +9,7 @@
             {
                 <MudAlert Severity="Severity.Error">@_error</MudAlert>
             }
-            <DateRangeField @bind-DateRange="_range" Label="Days" />
+            <DateRangeField DateRange="_range" DateRangeChanged="OnRangeChanged" Label="Days" />
             @if (Single)
             {
                 <MudToggleGroup T="string" @bind-Value="_single" SelectionMode="SelectionMode.SingleSelection" Size="Size.Small" Outlined="true" Color="Color.Primary">
@@ -69,6 +69,16 @@
         _firstHalf = TimeOffChanges.FirstDayIsHalf(t);
         _lastHalf = TimeOffChanges.LastDayIsHalf(t);
         _single = t.StartDate != t.EndDate ? Whole : _firstHalf ? DayPartName.Afternoon : _lastHalf ? DayPartName.Morning : Whole;
+    }
+
+    // A range starts as whole days, so a change between one day and several days resets the half options.
+    private void OnRangeChanged(DateRange? range)
+    {
+        var wasSingle = Single;
+        _range = range;
+        if (Single == wasSingle) return;
+        _single = Whole;
+        _firstHalf = _lastHalf = false;
     }
 
     private Task SaveAsync()

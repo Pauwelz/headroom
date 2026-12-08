@@ -1,11 +1,12 @@
 @using Headroom.Client.Api
 @using Headroom.Client.Schedule
 
-<div class="year mt-6" role="grid" aria-label="Your Time off in @Year">
+<div class="year mt-6">
+<div role="grid" aria-label="Your Time off in @Year">
     @for (var m = 1; m <= 12; m++)
     {
         <div class="month" role="row">
-            <span class="name">@DisplayDate.Month(new DateOnly(Year, m, 1), true)</span>
+            <span class="name" role="rowheader">@DisplayDate.Month(new DateOnly(Year, m, 1), true)</span>
             @for (var d = 1; d <= 31; d++)
             {
                 if (d > DateTime.DaysInMonth(Year, m))
@@ -18,12 +19,13 @@
                 var dayOff = DaysOff.FirstOrDefault(x => x.Date == date);
                 var title = DisplayDate.Day(date, Today) + (dayOff is null ? "" : $", {dayOff.Name}") + (off is null ? "" : $", Time off ({MyTimeOff.Describe(off, Today)})");
                 <button type="button" role="gridcell"
-                        class="cell @(ScheduleRange.IsWeekend(date) ? "weekend" : "") @dayOff?.ShadeClass @(off is null ? "" : "off " + MyTimeOff.HalfOn(off, date)) @(off is not null && off.Id == Picked ? "picked" : "") @(date == Today ? "today" : "")"
+                        class="@MyTimeOff.CellClass(off, dayOff, date, Picked, Today)"
                         title="@title" aria-label="@title" disabled="@(off is null)"
                         @onclick="() => OnPick.InvokeAsync(off)"></button>
             }
         </div>
     }
+</div>
     <div class="legend">
         <span><i class="cell off full"></i> Time off</span>
         <span><i class="cell off am"></i> Morning off</span>

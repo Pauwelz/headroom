@@ -1,4 +1,5 @@
 @using Headroom.Client.Api
+@using Headroom.Client.People
 @using Headroom.Client.Schedule
 @inject ScheduleApi Api
 @inject TimeProvider Time
@@ -75,7 +76,7 @@
             (_timeOff, _daysOff) = MyTimeOff.Merge(parts, Me.Id);
             _failed = null;
         }
-        catch (HttpRequestException)
+        catch (Exception e) when (e is HttpRequestException or ApiException)
         {
             _failed = "Your Time off did not load. Try again.";
         }
@@ -89,7 +90,7 @@
         var dialog = await Dialogs.ShowAsync<TimeOffDialog>(t is null ? "Add Time off" : "Change Time off", parameters, new DialogOptions { MaxWidth = MaxWidth.Small });
         var result = await dialog.Result;
         _picked = null;
-        if (result!.Canceled) return;
+        if (result is null || result.Canceled) return;
         await LoadAsync();
         await OnChanged.InvokeAsync();
     }

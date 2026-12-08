@@ -121,9 +121,9 @@ public class MyTimeOffTests
     {
         var t = Whole(new(2026, 6, 1), new(2026, 6, 3));
 
-        Assert.Equal("full", MyTimeOff.HalfOn(t, new(2026, 6, 1)));
-        Assert.Equal("full", MyTimeOff.HalfOn(t, new(2026, 6, 2)));
-        Assert.Equal("full", MyTimeOff.HalfOn(t, new(2026, 6, 3)));
+        Assert.Equal(DayCover.Whole, MyTimeOff.HalfOn(t, new(2026, 6, 1)));
+        Assert.Equal(DayCover.Whole, MyTimeOff.HalfOn(t, new(2026, 6, 2)));
+        Assert.Equal(DayCover.Whole, MyTimeOff.HalfOn(t, new(2026, 6, 3)));
     }
 
     [Fact]
@@ -131,16 +131,28 @@ public class MyTimeOffTests
     {
         var t = Off(new(2026, 6, 1), Pm, new(2026, 6, 3), Am);
 
-        Assert.Equal("pm", MyTimeOff.HalfOn(t, new(2026, 6, 1)));
-        Assert.Equal("full", MyTimeOff.HalfOn(t, new(2026, 6, 2)));
-        Assert.Equal("am", MyTimeOff.HalfOn(t, new(2026, 6, 3)));
+        Assert.Equal(DayCover.Afternoon, MyTimeOff.HalfOn(t, new(2026, 6, 1)));
+        Assert.Equal(DayCover.Whole, MyTimeOff.HalfOn(t, new(2026, 6, 2)));
+        Assert.Equal(DayCover.Morning, MyTimeOff.HalfOn(t, new(2026, 6, 3)));
     }
 
     [Fact]
     public void HalfOnForASingleHalfDay()
     {
-        Assert.Equal("am", MyTimeOff.HalfOn(Off(new(2026, 6, 1), Am, new(2026, 6, 1), Am), new(2026, 6, 1)));
-        Assert.Equal("pm", MyTimeOff.HalfOn(Off(new(2026, 6, 1), Pm, new(2026, 6, 1), Pm), new(2026, 6, 1)));
+        Assert.Equal(DayCover.Morning, MyTimeOff.HalfOn(Off(new(2026, 6, 1), Am, new(2026, 6, 1), Am), new(2026, 6, 1)));
+        Assert.Equal(DayCover.Afternoon, MyTimeOff.HalfOn(Off(new(2026, 6, 1), Pm, new(2026, 6, 1), Pm), new(2026, 6, 1)));
+    }
+
+    [Fact]
+    public void CellClassNamesTheDayAndItsTimeOff()
+    {
+        var friday = new DateOnly(2026, 6, 5);
+        var t = Off(friday, Pm, new(2026, 6, 8), Am);
+        var holiday = Holiday(friday);
+
+        Assert.Equal("cell ph off pm picked today", MyTimeOff.CellClass(t, holiday, friday, t.Id, friday));
+        Assert.Equal("cell weekend off full", MyTimeOff.CellClass(t, null, new(2026, 6, 6), null, Today));
+        Assert.Equal("cell", MyTimeOff.CellClass(null, null, new(2026, 6, 4), Guid.NewGuid(), Today));
     }
 
     [Fact]
