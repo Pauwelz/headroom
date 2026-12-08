@@ -6,11 +6,12 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-08
+
 ### Added
 
 - Utilisation shows one calendar year as a heatmap, with a **Day / Week / Month** switch and arrows for the previous and next year. Select a cell for a breakdown of its hours under the grid. A **Year** column shows the Utilisation of the whole year.
 - `GET /api/utilisation` accepts a range of one calendar year (366 days) and `period=day`.
-
 - Each Project row of an expanded Person on the Schedule shows the span of the Person's Allocations on that Project, for example "Acme · 2026-02-03 – 2026-06-28". The span also counts Allocations outside the shown days. GET /api/schedule returns it as `FirstStartDate` and `LastEndDate`.
 - An expanded Person also shows Projects with an Allocation that ends today or later, even when that Allocation is outside the shown days. The row has an empty grid and the span.
 - Under an expanded Person, "Show N earlier Projects" shows the Projects whose Allocations all ended before today, newest first. A Planner edits these rows like any other row, unless the Project is Archived. GET /api/schedule returns them as `EarlierProjects`.
