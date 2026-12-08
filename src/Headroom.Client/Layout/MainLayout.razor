@@ -1,9 +1,10 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 @using Headroom.Client.Help
 @using Headroom.Client.Shell
 @inject SessionApi Session
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@implements IDisposable
 
 <MudThemeProvider @ref="_themeProvider" Theme="HeadroomTheme.Theme" IsDarkMode="_isDark" />
 <MudPopoverProvider />
@@ -51,7 +52,11 @@
             else
             {
                 @* Pages read the logged-in Person with [CascadingParameter] public MeResponse Me. *@
-                <CascadingValue Value="_me">@Body</CascadingValue>
+                @* PROTOTYPE: the page header layout follows ?variant= and stays while you navigate. *@
+                <CascadingValue Name="HeaderVariant" Value="_variant">
+                    <CascadingValue Value="_me">@Body</CascadingValue>
+                </CascadingValue>
+                <PrototypeSwitcher Variants="HeaderVariants" Current="@_variant" />
             }
         </MudContainer>
     </MudMainContent>
@@ -74,6 +79,25 @@
     private bool _systemIsDark;
     private ThemeChoice _theme = ThemeChoice.Auto;
 
+    // PROTOTYPE: the page header layouts. NavLinks drop the query, so the last ?variant= is kept here.
+    private static readonly IReadOnlyList<(string Key, string Name)> HeaderVariants =
+        [("A", "Title row, then period and filters"), ("B", "One sticky bar"), ("C", "The period is the headline")];
+    private string _variant = "A";
+
+    private void ReadVariant()
+    {
+        var key = System.Web.HttpUtility.ParseQueryString(new Uri(Navigation.Uri).Query)["variant"];
+        if (HeaderVariants.Any(v => v.Key == key)) _variant = key!;
+    }
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+    {
+        ReadVariant();
+        StateHasChanged();
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
     private string ThemeTooltip => $"Theme: {_theme}. Click for {_theme.Next()}.";
 
     private string ThemeIcon => _theme switch
@@ -85,6 +109,8 @@
 
     protected override async Task OnInitializedAsync()
     {
+        ReadVariant();
+        Navigation.LocationChanged += OnLocationChanged;
         _me = await Session.GetMeAsync();
         if (_me is null)
         {

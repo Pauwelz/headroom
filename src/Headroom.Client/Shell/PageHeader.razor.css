@@ -1,0 +1,30 @@
+/* PROTOTYPE: the three page header layouts. ::deep reaches the slots and PeriodNav. */
+.hr-page-head { margin-bottom: 16px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.nav, .filters, .actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.hr-page-head ::deep .title { margin: 0; }
+
+/* A: two rows. */
+.a .row + .row { margin-top: 8px; }
+
+/* B: one sticky bar on Surface, under the app bar. */
+/* One fixed height on every page: the controls centre in it, whatever the page puts there. */
+.b { display: flex; flex-wrap: nowrap; align-items: center; gap: 16px; position: sticky; top: var(--mud-appbar-height); z-index: 3;
+     box-sizing: border-box; height: 64px; margin: -16px -24px 16px; padding: 0 24px; overflow-x: auto; overflow-y: hidden;
+     background: var(--mud-palette-surface); border-bottom: 1px solid var(--mud-palette-lines-default); }
+.b ::deep .title { white-space: nowrap; }
+/* Fields lose their outer margins in the bar, so a labelled picker and a dense field are equally tall. */
+.b ::deep .mud-input-control { margin-top: 0; margin-bottom: 0; }
+.b .nav, .b .filters, .b .actions { flex-wrap: nowrap; }
+/* Narrow screens: the bar grows and wraps instead of scrolling sideways. */
+@media (max-width: 960px) { .b { height: auto; min-height: 64px; padding: 8px 24px; flex-wrap: wrap; overflow: visible; } .b .nav, .b .filters, .b .actions { flex-wrap: wrap; } }
+.b ::deep .title { padding-right: 16px; border-right: 1px solid var(--mud-palette-lines-default); }
+/* A page with only a title has nothing to separate. */
+.b:not(:has(.nav, .filters, .actions)) ::deep .title { border-right: 0; }
+
+/* C: the period is the headline; the page name sits above it with the amber ceiling. */
+.c .eyebrow { margin: 0; font-family: var(--hr-display); font-size: 1rem; font-weight: 600; color: var(--mud-palette-text-secondary);
+              padding-top: 10px; background: linear-gradient(var(--hr-amber), var(--hr-amber)) left top / 32px 3px no-repeat; }
+.c ::deep .title { padding-top: 14px; background: linear-gradient(var(--hr-amber), var(--hr-amber)) left top / 40px 4px no-repeat; }
+.c ::deep .period-label { font-size: 2rem; letter-spacing: -.01em; }
+.c .row.filters { margin-top: 12px; }

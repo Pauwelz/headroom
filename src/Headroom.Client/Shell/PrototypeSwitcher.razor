@@ -1,0 +1,33 @@
+@* PROTOTYPE: the floating variant switcher of a UI prototype. Only in the Development environment. Delete with the prototype. *@
+@using Microsoft.AspNetCore.Components.WebAssembly.Hosting
+@inject NavigationManager Nav
+@inject IWebAssemblyHostEnvironment Env
+@inject IJSRuntime JS
+
+@if (Env.IsDevelopment())
+{
+    <div class="switcher" role="toolbar" aria-label="Prototype variants">
+        <button id="proto-prev" type="button" aria-label="Previous variant" @onclick="() => Go(-1)">&lsaquo;</button>
+        <span>Prototype @Current: @Variants.FirstOrDefault(v => v.Key == Current).Name (page header layout)</span>
+        <button id="proto-next" type="button" aria-label="Next variant" @onclick="() => Go(1)">&rsaquo;</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<(string Key, string Name)> Variants { get; set; } = default!;
+    [Parameter, EditorRequired] public string Current { get; set; } = default!;
+
+    private void Go(int step)
+    {
+        var i = Variants.ToList().FindIndex(v => v.Key == Current);
+        var next = Variants[((i + step) % Variants.Count + Variants.Count) % Variants.Count].Key;
+        Nav.NavigateTo(Nav.GetUriWithQueryParameter("variant", next), replace: true);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !Env.IsDevelopment()) return;
+        var module = await JS.InvokeAsync<IJSObjectReference>("import", "./Shell/PrototypeSwitcher.razor.js");
+        await module.InvokeVoidAsync("init");
+    }
+}

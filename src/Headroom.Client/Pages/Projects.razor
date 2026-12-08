@@ -9,11 +9,12 @@
 
 <PageTitle>Projects - Headroom</PageTitle>
 
-<div class="toolbar">
+<PageHeader Title="Projects">
+    <Filters>
     <MudTextField T="string" @bind-Value="_search" Immediate="true" Placeholder="Search Client or Project"
                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Clearable="true"
-                  Variant="Variant.Outlined" Margin="Margin.Dense" Class="search" />
-    <MudSelect T="StatusFilter" @bind-Value="_status" Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense" Class="status">
+                  Variant="Variant.Outlined" Margin="Margin.Dense" Style="width: 20rem" />
+    <MudSelect T="StatusFilter" @bind-Value="_status" Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width: 10rem">
         @foreach (var filter in Enum.GetValues<StatusFilter>())
         {
             <MudSelectItem T="StatusFilter" Value="@filter">@filter</MudSelectItem>
@@ -24,11 +25,14 @@
     {
         <MudSwitch T="bool" Value="_onlyMine" ValueChanged="SetOnlyMine" Label="Only my Projects" Color="Color.Primary" />
     }
-    @if (Me.IsPlanner)
-    {
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AddClient">+ Client</MudButton>
-    }
-</div>
+    </Filters>
+    <Actions>
+        @if (Me.IsPlanner)
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AddClient">Add Client</MudButton>
+        }
+    </Actions>
+</PageHeader>
 
 @if (_clients is null)
 {

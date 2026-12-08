@@ -1,5 +1,5 @@
 /* The desk: one box per job. Only "Add a Person" always shows. */
-.desk { display: grid; gap: 20px; max-width: 72rem; padding-top: 8px; }
+.desk { display: grid; gap: 20px; max-width: var(--hr-content-width); }
 .box { padding: 16px 20px; background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
 .box.add { border-top: 3px solid var(--mud-palette-primary); }
 h2 { margin: 0 0 10px; font-family: var(--hr-display); font-size: 1.25rem; font-weight: 600; }

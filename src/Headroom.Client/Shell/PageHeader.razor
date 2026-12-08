@@ -1,0 +1,65 @@
+@* PROTOTYPE: the one header of every page: a title, an optional period navigator, filters and actions.
+   Three layouts, picked with ?variant=A|B|C (MainLayout keeps the choice while you navigate). Fold the winner in, delete the rest. *@
+<header class="hr-page-head @Layout.ToLowerInvariant()">
+    @switch (Layout)
+    {
+        case "B":
+            @* One bar: everything on a single sticky Surface strip, like a tool bar. *@
+            <MudText Typo="Typo.h6" HtmlTag="h1" Class="title">@Title</MudText>
+            @if (Nav is not null) { <span class="nav">@Nav</span> }
+            <MudSpacer />
+            @if (Filters is not null) { <span class="filters">@Filters</span> }
+            @if (Actions is not null) { <span class="actions">@Actions</span> }
+            break;
+        case "C":
+            @* The period is the headline. Without a period, the title is. *@
+            @if (Nav is not null)
+            {
+                <h1 class="eyebrow">@Title</h1>
+                <div class="row">
+                    <span class="nav">@Nav</span>
+                    <MudSpacer />
+                    @if (Actions is not null) { <span class="actions">@Actions</span> }
+                </div>
+            }
+            else
+            {
+                <div class="row">
+                    <MudText Typo="Typo.h4" HtmlTag="h1" Class="title">@Title</MudText>
+                    <MudSpacer />
+                    @if (Actions is not null) { <span class="actions">@Actions</span> }
+                </div>
+            }
+            @if (Filters is not null) { <div class="row filters">@Filters</div> }
+            break;
+        default:
+            @* Two rows: the title and the actions, then the period and the filters. *@
+            <div class="row">
+                <MudText Typo="Typo.h5" HtmlTag="h1" Class="title">@Title</MudText>
+                <MudSpacer />
+                @if (Actions is not null) { <span class="actions">@Actions</span> }
+            </div>
+            @if (Nav is not null || Filters is not null)
+            {
+                <div class="row">
+                    @if (Nav is not null)
+                    {
+                        <span class="nav">@Nav</span>
+                        <MudSpacer />
+                    }
+                    @if (Filters is not null) { <span class="filters">@Filters</span> }
+                </div>
+            }
+            break;
+    }
+</header>
+
+@code {
+    [CascadingParameter(Name = "HeaderVariant")] public string? Variant { get; set; }
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? Nav { get; set; }
+    [Parameter] public RenderFragment? Filters { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private string Layout => Variant is "B" or "C" ? Variant : "A";
+}

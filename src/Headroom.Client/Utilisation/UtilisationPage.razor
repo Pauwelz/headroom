@@ -8,16 +8,19 @@
 
 <PageTitle>Utilisation - Headroom</PageTitle>
 
-<div class="d-flex align-center gap-2 mb-3 flex-wrap">
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous year" OnClick="@(() => PageAsync(-1))" />
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next year" OnClick="@(() => PageAsync(1))" />
-    <MudText Typo="Typo.subtitle1">@_year</MudText>
-    <MudToggleGroup T="string" Value="@_period" ValueChanged="PeriodPickedAsync" Class="ml-4" aria-label="View">
-        <MudToggleItem Value="UtilisationApi.Day" Text="Day" />
-        <MudToggleItem Value="UtilisationApi.Week" Text="Week" />
-        <MudToggleItem Value="UtilisationApi.Month" Text="Month" />
-    </MudToggleGroup>
-</div>
+<PageHeader Title="Utilisation">
+    <Nav>
+        <PeriodNav Unit="year" Label="@_year.ToString()" OnPrevious="@(() => PageAsync(-1))" OnNext="@(() => PageAsync(1))" />
+    </Nav>
+    <Filters>
+        <MudToggleGroup T="string" Value="@_period" ValueChanged="PeriodPickedAsync" aria-label="View"
+                        SelectionMode="SelectionMode.SingleSelection" Size="Size.Small" Outlined="true" Color="Color.Primary">
+            <MudToggleItem Value="UtilisationApi.Day" Text="Day" />
+            <MudToggleItem Value="UtilisationApi.Week" Text="Week" />
+            <MudToggleItem Value="UtilisationApi.Month" Text="Month" />
+        </MudToggleGroup>
+    </Filters>
+</PageHeader>
 
 @if (_error is not null)
 {
@@ -44,7 +47,7 @@ else if (_data is not null)
         </span>
     </div>
 
-    <div class="scroll">
+    <div class="scroll hr-panel">
         <div class="strip @_data.Period" style="--cells:@_data.Periods.Count">
             <span class="who"></span>
             @foreach (var g in _groups)
@@ -67,7 +70,7 @@ else if (_data is not null)
         }
         else
         {
-            <MudText Color="Color.Secondary">Select a cell to see the hours behind it.</MudText>
+            <MudText Class="mud-text-secondary">Select a cell to see the hours behind it.</MudText>
         }
     </div>
 }

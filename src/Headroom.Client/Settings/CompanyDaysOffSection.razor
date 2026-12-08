@@ -3,9 +3,7 @@
 
 <SettingsSection Id="days-off" Title="Company days off" Summary="@SettingsSummary.DaysOff(_days, _year, Today)">
     <Actions>
-        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous year" OnClick="() => ChangeYearAsync(-1)" />
-        <MudText Typo="Typo.subtitle1">@_year</MudText>
-        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next year" OnClick="() => ChangeYearAsync(1)" />
+        <PeriodNav Unit="year" Label="@_year.ToString()" Compact="true" OnPrevious="() => ChangeYearAsync(-1)" OnNext="() => ChangeYearAsync(1)" />
     </Actions>
     <ChildContent>
         <MudText Typo="Typo.body2" Class="mb-2">
@@ -28,11 +26,12 @@
                 {
                     @if (day.Type == DayOffTypeName.PublicHoliday)
                     {
-                        <tr style="color: var(--mud-palette-text-disabled)">
-                            <td>@DisplayDate.Format(day.Date)</td>
-                            <td>@Weekday(day.Date)</td>
-                            <td>@day.Name (public holiday)</td>
-                            <td>@DayOffNotes.ForPublicHoliday(day.Date)</td>
+                        @* The table colours each cell, so the reference colour goes on the cells. *@
+                        <tr>
+                            <td class="mud-text-secondary">@DisplayDate.Format(day.Date)</td>
+                            <td class="mud-text-secondary">@Weekday(day.Date)</td>
+                            <td class="mud-text-secondary">@day.Name (public holiday)</td>
+                            <td class="mud-text-secondary">@DayOffNotes.ForPublicHoliday(day.Date)</td>
                             <td></td>
                         </tr>
                     }

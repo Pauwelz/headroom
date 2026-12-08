@@ -18,6 +18,10 @@
                 <td><MudButton Color="Color.Error" OnClick="() => OnRevoke.InvokeAsync(connection)">Revoke</MudButton></td>
             </tr>
         }
+        @if (Connections.Count == 0)
+        {
+            <tr><td colspan="@(ShowPerson ? 6 : 5)" class="mud-text-secondary">No Connected app has a Connection yet.</td></tr>
+        }
     </tbody>
 </MudSimpleTable>
 
