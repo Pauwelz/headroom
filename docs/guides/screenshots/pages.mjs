@@ -56,7 +56,7 @@ const shots = {
   },
   'utilisation': async () => {
     const page = await open('planner', '/utilisation');
-    await page.locator('td', { hasText: '75%' }).filter({ hasText: 'incl.' }).last().click();
+    await page.locator('button.cell.high:not(.past)').first().click();
     await settle(page);
     // The breakdown shows below all People; a full-page shot breaks the sticky header.
     await page.getByText(/^Utilisation: /).scrollIntoViewIfNeeded();
