@@ -7,11 +7,15 @@
 <PageTitle>Utilisation - Headroom</PageTitle>
 
 <div class="d-flex align-center gap-2 mb-3 flex-wrap">
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous quarter" OnClick="@(() => PageAsync(-1))" />
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next quarter" OnClick="@(() => PageAsync(1))" />
-    <MudText Typo="Typo.subtitle1">@_range.Label</MudText>
-    <MudText Typo="Typo.body2" Class="mud-text-secondary">@DisplayDate.Format(_range.From) - @DisplayDate.Format(_range.To)</MudText>
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous year" OnClick="@(() => PageAsync(-1))" />
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next year" OnClick="@(() => PageAsync(1))" />
+    <MudText Typo="Typo.subtitle1">@_year</MudText>
 </div>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+}
 
 <MudTabs Elevation="0" Rounded="true">
     <MudTabPanel Text="Heatmap">
@@ -21,7 +25,7 @@
         }
         else
         {
-            <UtilisationHeatmap Data="_data" MeId="Me.Id" Today="_today" OnPeriod="PeriodAsync" />
+            <UtilisationHeatmap Data="_data" MeId="Me.Id" Today="_today" />
         }
     </MudTabPanel>
     <MudTabPanel Text="Table">
@@ -40,28 +44,40 @@
     [CascadingParameter] public MeResponse Me { get; set; } = default!;
 
     private DateOnly _today;
-    private UtilisationRange _range = default!;
-    private string _period = "week";
+    private int _year;
+    private int _request;
+    private string? _error;
     private UtilisationResponse? _data;
 
     protected override async Task OnInitializedAsync()
     {
         _today = ScheduleRange.TodayInBrussels(Time);
-        _range = UtilisationRange.Default(_today);
+        _year = _today.Year;
         await LoadAsync();
     }
 
     private async Task PageAsync(int direction)
     {
-        _range = _range.Page(direction);
+        _year += direction;
         await LoadAsync();
     }
 
-    private async Task PeriodAsync(string period)
+    // A later choice wins: a slower earlier load must not replace the data of the year on screen.
+    private async Task LoadAsync()
     {
-        _period = period;
-        await LoadAsync();
+        var request = ++_request;
+        _data = null;
+        _error = null;
+        try
+        {
+            var data = await Api.GetYearAsync(_year);
+            if (request != _request) return;
+            _data = data;
+        }
+        catch (HttpRequestException)
+        {
+            if (request != _request) return;
+            _error = $"Utilisation of {_year} did not load. Try again.";
+        }
     }
-
-    private async Task LoadAsync() => _data = await Api.GetAsync(_range, _period);
 }

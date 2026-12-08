@@ -265,6 +265,18 @@ public class McpTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     }
 
     [Fact]
+    public async Task GetUtilisationStillRefusesMoreThan190Days()
+    {
+        await using var mcp = await ConnectAsync();
+
+        var ok = await mcp.CallToolAsync("get_utilisation", new Dictionary<string, object?> { ["from"] = "2026-01-01", ["to"] = "2026-07-09" }, cancellationToken: TestContext.Current.CancellationToken);
+        var tooLong = await mcp.CallToolAsync("get_utilisation", new Dictionary<string, object?> { ["from"] = "2026-01-01", ["to"] = "2026-07-10" }, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(true, ok.IsError);
+        Assert.True(tooLong.IsError);
+    }
+
+    [Fact]
     public async Task McpNeedsAnAccessToken()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().PostAsync("/mcp", Json(), cancellationToken: TestContext.Current.CancellationToken)).StatusCode);

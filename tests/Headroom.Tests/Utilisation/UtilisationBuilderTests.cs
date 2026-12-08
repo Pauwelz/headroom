@@ -112,6 +112,29 @@ public class UtilisationBuilderTests
     }
 
     [Fact]
+    public void A_calendar_year_gives_53_week_cells_in_2026_and_52_in_2027()
+    {
+        Assert.Equal(53, UtilisationBuilder.Periods(new(2026, 1, 1), new(2026, 12, 31), UtilisationBuilder.Week).Count);
+        Assert.Equal(52, UtilisationBuilder.Periods(new(2027, 1, 1), new(2027, 12, 31), UtilisationBuilder.Week).Count);
+    }
+
+    [Fact]
+    public void The_edge_weeks_of_a_year_count_all_seven_days_and_the_Total_covers_exactly_the_range()
+    {
+        // 2026: the first week starts on Mon 29 Dec 2025, the last ends on Sun 3 Jan 2027. The Contract starts on 1 Jan 2026.
+        var year = UtilisationBuilder.Build(new(2026, 1, 1), new(2026, 12, 31), UtilisationBuilder.Week,
+            [Person("Ann", 8)], new Holidays(), NoCompanyDays);
+
+        var row = year.People.Single();
+
+        Assert.Equal(new DateOnly(2025, 12, 29), year.Periods[0].StartDate);
+        Assert.Equal(new DateOnly(2027, 1, 3), year.Periods[^1].EndDate);
+        Assert.Equal(16m, row.Cells[0].ContractHours);   // Thu 1 Jan and Fri 2 Jan 2026
+        Assert.Equal(40m, row.Cells[^1].ContractHours);  // Mon 28 Dec 2026 to Fri 1 Jan 2027
+        Assert.Equal(261 * 8m, row.Total.ContractHours);
+    }
+
+    [Fact]
     public void A_week_belongs_to_the_range_when_its_Thursday_is_inside_it()
     {
         // 1 Oct 2026 is a Thursday: its week starts 28 Sep. 31 Mar 2027 is a Wednesday: the week of 29 Mar is out.
