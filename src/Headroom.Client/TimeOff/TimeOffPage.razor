@@ -5,16 +5,16 @@
 
 <PageTitle>Time off - Headroom</PageTitle>
 
-<div class="d-flex align-center gap-2 mb-3 flex-wrap">
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous" OnClick="@(() => ShowAsync(_month.AddMonths(-1)))" />
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next" OnClick="@(() => ShowAsync(_month.AddMonths(1)))" />
-    <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="@(() => ShowAsync(Today))">Today</MudButton>
-    <MudText Typo="Typo.h6">@DisplayDate.Month(_month, false)</MudText>
-</div>
+<PageHeader Title="Time off">
+    <Nav>
+        <PeriodNav Unit="month" Label="@DisplayDate.Month(_month, false)" OnToday="@(() => ShowAsync(Today))"
+                   OnPrevious="@(() => ShowAsync(_month.AddMonths(-1)))" OnNext="@(() => ShowAsync(_month.AddMonths(1)))" />
+    </Nav>
+</PageHeader>
 
 @if (_failed is not null)
 {
-    <MudAlert Severity="Severity.Warning">@_failed</MudAlert>
+    <MudAlert Severity="Severity.Error">@_failed</MudAlert>
 }
 else if (_weeks is null)
 {

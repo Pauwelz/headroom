@@ -8,14 +8,18 @@
 
 <PageTitle>Schedule - Headroom</PageTitle>
 
-<div class="d-flex align-center gap-2 mb-3 flex-wrap">
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous" OnClick="@(() => ChangeAsync(_range.Move(-1)))" />
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next" OnClick="@(() => ChangeAsync(_range.Move(1)))" />
-    @* No width limit: a narrow picker cuts off the calendar. *@
-    <MudDateRangePicker @key="_pickerKey" DateRange="_picked" DateRangeChanged="RangePickedAsync" Label="Range" Editable="true" AutoClose="true"
-                        DateFormat="@DisplayDate.Pattern" FirstDayOfWeek="DayOfWeek.Monday" ShowToolbar="false" Variant="Variant.Text" />
-    <MudText Typo="Typo.body2" Class="mud-text-secondary">@_range.Days days</MudText>
-    <MudSpacer />
+<PageHeader Title="Schedule">
+    <Nav>
+        <PeriodNav Unit="period" OnPrevious="@(() => ChangeAsync(_range.Move(-1)))" OnNext="@(() => ChangeAsync(_range.Move(1)))">
+            <LabelContent>
+                @* A fixed width: the picker shows two dates, and a narrow one cuts off the calendar. *@
+                <MudDateRangePicker @key="_pickerKey" DateRange="_picked" DateRangeChanged="RangePickedAsync" Label="Range" Editable="true" AutoClose="true"
+                                    DateFormat="@DisplayDate.Pattern" FirstDayOfWeek="DayOfWeek.Monday" ShowToolbar="false" Style="width: 16rem" />
+                <MudText Typo="Typo.body2" Class="mud-text-secondary ml-2">@_range.Days days</MudText>
+            </LabelContent>
+        </PeriodNav>
+    </Nav>
+    <Filters>
     <MudToggleGroup T="ScheduleRange.Preset" Value="@ActivePreset" ValueChanged="PresetPickedAsync"
                     SelectionMode="SelectionMode.SingleSelection" Size="Size.Small" Outlined="true" Color="Color.Primary">
         @foreach (var preset in ScheduleRange.Presets)
@@ -30,7 +34,8 @@
             <MudToggleItem Value="true" Text="Only me" />
         </MudToggleGroup>
     }
-</div>
+    </Filters>
+</PageHeader>
 
 @if (_data is null)
 {

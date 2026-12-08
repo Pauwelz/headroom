@@ -1,0 +1,15 @@
+@* The header of every page: one sticky bar with the title, then the period, the filters and the actions. *@
+<header class="hr-page-head @(Nav is null && Filters is null && Actions is null ? "title-only" : null)">
+    <MudText Typo="Typo.h6" HtmlTag="h1" Class="title">@Title</MudText>
+    @if (Nav is not null) { <span class="nav">@Nav</span> }
+    <MudSpacer />
+    @if (Filters is not null) { <span class="filters">@Filters</span> }
+    @if (Actions is not null) { <span class="actions">@Actions</span> }
+</header>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? Nav { get; set; }
+    [Parameter] public RenderFragment? Filters { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+}

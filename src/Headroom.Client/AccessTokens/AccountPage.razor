@@ -1,13 +1,13 @@
 @page "/account"
 @inject AccessTokenApi Api
 
-<PageTitle>Account</PageTitle>
+<PageTitle>Account - Headroom</PageTitle>
 
-<MudText Typo="Typo.h4" Class="mb-4">Account</MudText>
+<PageHeader Title="Account" />
 
-<MudText Typo="Typo.h6">Access tokens</MudText>
-
+<div class="hr-content">
 <MudPaper Class="pa-4">
+    <MudText Typo="Typo.h6">Access tokens</MudText>
     <MudText Typo="Typo.body2" Class="mb-2">
         An Access token lets a script or an AI assistant act as you. It has your rights.
         It can only read, unless you allow it to change things (Can change). A Person can then change only their own Time off, a Planner more. It stops working when it expires. Send it in the header <code>Authorization: Bearer &lt;token&gt;</code>.
@@ -70,6 +70,7 @@
     </MudText>
     <ConnectionsTable Connections="_connections" OnRevoke="RevokeConnectionAsync" />
 </MudPaper>
+</div>
 
 @code {
     [CascadingParameter] public MeResponse Me { get; set; } = default!;

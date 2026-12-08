@@ -8,15 +8,15 @@
 <div class="layout">
 <section class="list" aria-labelledby="my-time-off-title">
     <div class="d-flex align-center gap-2 mt-6 mb-2 flex-wrap">
-        <MudText id="my-time-off-title" Typo="Typo.h6">Your Time off in @_year</MudText>
-        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" aria-label="Previous year" Disabled="_year <= Today.Year - 1" OnClick="() => _year--" />
-        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" aria-label="Next year" Disabled="_year >= Today.Year + 1" OnClick="() => _year++" />
+        <MudText id="my-time-off-title" Typo="Typo.h6">Your Time off</MudText>
+        <PeriodNav Unit="year" Label="@_year.ToString()" Compact="true" PreviousDisabled="_year <= Today.Year - 1" NextDisabled="_year >= Today.Year + 1"
+                   OnPrevious="() => _year--" OnNext="() => _year++" />
         @if (_timeOff is not null)
         {
             <MudText Typo="Typo.body2" Class="mud-text-secondary">@MyTimeOff.Days(InYear.Sum(t => MyTimeOff.WorkingDays(t, _daysOff, _year))) in total</MudText>
         }
         <MudSpacer />
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="() => OpenAsync(null)">Add Time off</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Add" OnClick="() => OpenAsync(null)">Add Time off</MudButton>
     </div>
 
     @if (_failed is not null)

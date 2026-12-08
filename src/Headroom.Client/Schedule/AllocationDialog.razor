@@ -8,7 +8,7 @@
                 <MudAlert Severity="Severity.Error">@_error</MudAlert>
             }
             <DateRangeField @bind-DateRange="_range" Label="Period" />
-            <MudSelect T="int" @bind-Value="_percentage" Label="Percentage" Variant="Variant.Outlined">
+            <MudSelect T="int" @bind-Value="_percentage" Label="Percentage">
                 @foreach (var step in Enumerable.Range(1, 20).Select(i => i * 5))
                 {
                     <MudSelectItem Value="@step">@step%</MudSelectItem>

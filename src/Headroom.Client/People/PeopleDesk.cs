@@ -52,5 +52,5 @@ public static class PeopleDesk
         };
     }
 
-    private static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    public static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 }

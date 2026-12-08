@@ -6,6 +6,21 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Every page opens with the same header bar. It shows the page name, then the period, the filters and the actions, and it stays in view when you scroll. Schedule, Time off, Utilisation and Settings use the same arrows to move between periods.
+- Time off is purple on every screen: the Schedule, the Time off calendar, the year heatmap and Utilisation.
+- Utilisation uses the band colours of the Schedule, so a colour means the same on both screens. Days without a Contract show as an empty outline. The heatmap is easier to read in light mode.
+- The Time off calendar and the Utilisation grid sit on a white panel, like the Schedule.
+- Hours show as "40 h". The add buttons say **Add Client** and **Add Contract**.
+
+### Fixed
+
+- Public holidays in **Settings > Company days off** are readable again.
+- The hint under the Utilisation grid and the version on the Help page were purple. They are grey now.
+- The browser tab of Account and Settings shows "- Headroom" after the page name.
+- Account shows a line when you have no Connections, instead of an empty table.
+
 ## [0.8.0] - 2026-12-08
 
 ### Added

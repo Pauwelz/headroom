@@ -1,6 +1,3 @@
-.toolbar { display: flex; gap: 12px; align-items: center; position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--mud-palette-background); }
-.toolbar .search { flex: 1; }
-.toolbar .status { max-width: 160px; }
 
 /* The list on the left, the selected Project on the right. One column on a narrow screen. */
 .split { display: grid; grid-template-columns: minmax(260px, 2fr) 5fr; gap: 16px; align-items: start; }
@@ -54,4 +51,3 @@
 /* Tentative as on the Schedule: a hatch, with the % on a solid chip. */
 .bar.tentative { background: repeating-linear-gradient(45deg, var(--mud-palette-primary) 0 6px, color-mix(in srgb, var(--mud-palette-primary) 55%, transparent) 6px 9px); outline: 1px dashed var(--mud-palette-primary); }
 .bar.tentative .pct { display: inline-block; padding: 0 4px; border-radius: 3px; background: var(--mud-palette-primary); }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

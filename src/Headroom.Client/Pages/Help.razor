@@ -9,11 +9,11 @@
 
 @if (_failed is not null)
 {
-    <MudAlert Severity="Severity.Warning">@_failed</MudAlert>
+    <MudAlert Severity="Severity.Error">@_failed</MudAlert>
 }
 else if (_html is null)
 {
-    <MudProgressLinear Indeterminate="true" />
+    <LoadingSkeleton />
 }
 else
 {
@@ -24,7 +24,7 @@ else
             <a class="back" href="/help">Back to Help</a>
         }
         @((MarkupString)_html)
-        <MudText Typo="Typo.caption" Color="Color.Secondary">@AppVersion.Text</MudText>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">@AppVersion.Text</MudText>
     </article>
 }
 
