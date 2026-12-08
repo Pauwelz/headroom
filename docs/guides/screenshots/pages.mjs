@@ -83,6 +83,9 @@ const shots = {
   },
   'time-off': async () => {
     const page = await open('person', '/time-off');
+    // Below 1300px the heatmap sits under the list: a taller viewport keeps it and the sidebar in the shot.
+    await page.setViewportSize({ width: 1280, height: 980 });
+    await settle(page);
     return page;
   },
   'account': async () => {
