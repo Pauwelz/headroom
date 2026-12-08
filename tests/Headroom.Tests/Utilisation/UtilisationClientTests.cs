@@ -1,4 +1,6 @@
+using System.Net;
 using Headroom.Client.Api;
+using Headroom.Client.People;
 using Headroom.Client.Utilisation;
 
 namespace Headroom.Tests.Utilisation;
@@ -35,5 +37,19 @@ public class UtilisationClientTests
 
         Assert.Equal(44m, UtilisationBand.Allocated(cell));
         Assert.Equal(-4m, UtilisationBand.Free(cell));
+    }
+
+    private sealed class StatusHandler(HttpStatusCode status) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Task.FromResult(new HttpResponseMessage(status));
+    }
+
+    [Fact]
+    public async Task A_refused_load_throws_ApiException()
+    {
+        var api = new UtilisationApi(new HttpClient(new StatusHandler(HttpStatusCode.InternalServerError)) { BaseAddress = new Uri("http://x/") });
+
+        await Assert.ThrowsAsync<ApiException>(() => api.GetYearAsync(2026, UtilisationApi.Week));
     }
 }

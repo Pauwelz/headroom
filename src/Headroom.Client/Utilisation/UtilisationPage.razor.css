@@ -25,7 +25,8 @@
 .cell.today { box-shadow: inset 0 0 0 2px var(--mud-palette-text-primary); }
 .cell.sel { outline: 2px solid var(--mud-palette-text-primary); position: relative; z-index: 1; }
 .cell:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; position: relative; z-index: 1; }
-.cell.year { margin: 0 0 0 4px; font-size: 0.75rem; font-weight: 700; border-radius: 3px; }
+.cell.year { margin: 0 0 0 4px; font-size: 0.75rem; border-radius: 3px; cursor: default; display: flex; align-items: center; justify-content: center; }
+.cell.me { font-weight: 700; }
 
 .low { background: color-mix(in srgb, var(--mud-palette-info) 22%, var(--mud-palette-surface)); }
 .ideal { background: color-mix(in srgb, var(--mud-palette-success) 45%, var(--mud-palette-surface)); }

@@ -8,11 +8,18 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Utilisation shows one calendar year as a heatmap, with a **Day / Week / Month** switch and arrows for the previous and next year. Select a cell for a breakdown of its hours under the grid. A **Year** column shows the Utilisation of the whole year.
+- `GET /api/utilisation` accepts a range of one calendar year (366 days) and `period=day`.
+
 - Each Project row of an expanded Person on the Schedule shows the span of the Person's Allocations on that Project, for example "Acme · 2026-02-03 – 2026-06-28". The span also counts Allocations outside the shown days. GET /api/schedule returns it as `FirstStartDate` and `LastEndDate`.
 - An expanded Person also shows Projects with an Allocation that ends today or later, even when that Allocation is outside the shown days. The row has an empty grid and the span.
 - Under an expanded Person, "Show N earlier Projects" shows the Projects whose Allocations all ended before today, newest first. A Planner edits these rows like any other row, unless the Project is Archived. GET /api/schedule returns them as `EarlierProjects`.
 - Schedule: a Planner takes a Person off a Project with the X next to the Project name. This deletes all Allocations of the Person on that Project, also those outside the shown days. The API has `DELETE /api/allocations?personId=&projectId=` for it.
 - Your browser can add Headroom to your computer or phone. Headroom then opens in its own window, with the Headroom icon. It still needs a network connection.
+
+### Removed
+
+- Utilisation no longer has a Table tab or a quarter picker. The heatmap replaces them.
 
 ## [0.7.0] - 2026-11-30
 

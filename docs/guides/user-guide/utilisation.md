@@ -2,7 +2,7 @@
 
 Utilisation is allocated hours divided by Capacity.
 Allocated hours include Confirmed, Tentative and Archived Allocations.
-Everyone sees the whole report, read-only. Your own row is highlighted.
+Everyone sees the whole report, read-only. Your own row is in bold.
 
 - The page shows one calendar year. It opens on the current year.
   Select the arrows to go to the previous or next year.
@@ -16,7 +16,7 @@ Everyone sees the whole report, read-only. Your own row is highlighted.
 
 ![The Utilisation heatmap with the breakdown of one cell](images/utilisation.png)
 
-- People are rows. Days, weeks or months are columns. The first row is **All People**. The last column, **Year**, is the Utilisation of the whole year.
+- People are rows. Days, weeks or months are columns. The first row is **All People**. The last column, **Year**, is the Utilisation of the whole year. It has no breakdown.
 - The cells grow to fill the page width, so the whole year fits. The Person names stay in view when you scroll.
 - A week belongs to the month of its Thursday. A line marks the start of each month.
   The first and last week of the year count all seven days, also when some days are in the next or the previous year.
