@@ -1,7 +1,8 @@
 # Time off calendar
 
 The Time off calendar shows who is off on each day. Every Person can open it.
-The page is read-only. To change Time off, use the Schedule. See [Schedule view](schedule.md).
+Every Person sees everyone's Time off here and manages their own Time off below the calendar.
+A Planner changes the Time off of other People in the Schedule. See [Schedule view](schedule.md).
 
 ![The Time off calendar for November 2026 with two Time off bars and three days off](images/time-off.png)
 
@@ -21,3 +22,29 @@ The page is read-only. To change Time off, use the Schedule. See [Schedule view]
 ## Move around
 
 Select the arrows to go to the previous or next month. Select **Today** to return to the current month.
+
+## Manage your own Time off
+
+Below the calendar, the section **Your Time off in <year>** lists your Time off for that year.
+Each item shows the dates, the working days and a status. Select the arrows next to the year to look back or ahead.
+You need no approval, and you can also change Time off in the past.
+
+1. Select **Add Time off** to add Time off. Select **Change** on an item to change it.
+2. Choose the days. For one day, choose **Whole day**, **Morning** or **Afternoon**.
+3. For more days, choose if the first day is **Afternoon only** and if the last day is **Morning only**.
+4. Select **Save**. Select **Delete** in the form of an existing Time off to remove it. Select **Cancel** to close the form without a save.
+
+## Read the year heatmap
+
+To the right of the list, the heatmap shows your whole year. On a screen narrower than 1300 pixels, it sits under the list.
+It has one row for each month and one square for each day. The year arrows move the list and the heatmap together.
+
+- A whole day off is filled with the primary colour. A morning off fills the left half of the square. An afternoon off fills the right half.
+- Public holidays, Company days off and weekends have their own shades. Today has an outline.
+- The legend under the heatmap explains the colours.
+- Point at a day, or use a screen reader, to read its date, the name of the day off and the Time off.
+- Select a coloured day, or move to it with the Tab key and press Enter, to open the form of that Time off.
+  The days of that Time off get an outline while the form is open. Empty days do nothing.
+
+The server applies its rules. Time off that overlaps other Time off merges into one item.
+Headroom refuses Time off after your end date and shows the reason. The list and the calendar update after each save.

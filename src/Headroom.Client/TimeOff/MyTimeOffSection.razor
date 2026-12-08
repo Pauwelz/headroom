@@ -1,0 +1,97 @@
+@using Headroom.Client.Api
+@using Headroom.Client.People
+@using Headroom.Client.Schedule
+@inject ScheduleApi Api
+@inject TimeProvider Time
+@inject IDialogService Dialogs
+
+<div class="layout">
+<section class="list" aria-labelledby="my-time-off-title">
+    <div class="d-flex align-center gap-2 mt-6 mb-2 flex-wrap">
+        <MudText id="my-time-off-title" Typo="Typo.h6">Your Time off in @_year</MudText>
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" aria-label="Previous year" Disabled="_year <= Today.Year - 1" OnClick="() => _year--" />
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" aria-label="Next year" Disabled="_year >= Today.Year + 1" OnClick="() => _year++" />
+        @if (_timeOff is not null)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@MyTimeOff.Days(InYear.Sum(t => MyTimeOff.WorkingDays(t, _daysOff, _year))) in total</MudText>
+        }
+        <MudSpacer />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="() => OpenAsync(null)">Add Time off</MudButton>
+    </div>
+
+    @if (_failed is not null)
+    {
+        <MudAlert Severity="Severity.Warning">@_failed</MudAlert>
+    }
+    else if (_timeOff is null)
+    {
+        <LoadingSkeleton />
+    }
+    else if (InYear.Count == 0)
+    {
+        <MudText Class="mud-text-secondary pa-2">You have no Time off in @_year.</MudText>
+    }
+    else
+    {
+        @foreach (var t in InYear)
+        {
+            <div class="item @(t.EndDate < Today ? "done" : "")" @key="t.Id">
+                <span class="when">@MyTimeOff.Describe(t, Today)</span>
+                <span class="days">@MyTimeOff.Days(MyTimeOff.WorkingDays(t, _daysOff, _year))</span>
+                <span class="soon">@MyTimeOff.Status(t, Today)</span>
+                <MudButton Size="Size.Small" OnClick="() => OpenAsync(t)" aria-label="@($"Change {MyTimeOff.Describe(t, Today)}")">Change</MudButton>
+            </div>
+        }
+    }
+</section>
+<MyTimeOffHeatmap Year="_year" TimeOff="InYear" DaysOff="_daysOff" Today="Today" Picked="_picked" OnPick="t => OpenAsync(t)" />
+</div>
+
+@code {
+    [CascadingParameter] public MeResponse Me { get; set; } = default!;
+    /// <summary>Raised after a save or delete, so the team calendar reloads too.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private int _year;
+    private IReadOnlyList<ScheduleTimeOff>? _timeOff;
+    private IReadOnlyList<ScheduleDayOff> _daysOff = [];
+    private string? _failed;
+    private Guid? _picked;
+
+    private DateOnly Today => ScheduleRange.TodayInBrussels(Time);
+
+    private IReadOnlyList<ScheduleTimeOff> InYear => MyTimeOff.InYear(_timeOff ?? [], _year);
+
+    protected override Task OnInitializedAsync()
+    {
+        _year = Today.Year;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var parts = await Task.WhenAll(MyTimeOff.LoadParts(Today.Year).Select(p => Api.GetAsync(p.From, p.To)));
+            (_timeOff, _daysOff) = MyTimeOff.Merge(parts, Me.Id);
+            _failed = null;
+        }
+        catch (Exception e) when (e is HttpRequestException or ApiException)
+        {
+            _failed = "Your Time off did not load. Try again.";
+        }
+    }
+
+    // The server can merge Time off, so reload everything after a write.
+    private async Task OpenAsync(ScheduleTimeOff? t)
+    {
+        _picked = t?.Id;
+        var parameters = new DialogParameters<TimeOffDialog> { { x => x.Bar, t }, { x => x.PersonId, Me.Id }, { x => x.Start, Today } };
+        var dialog = await Dialogs.ShowAsync<TimeOffDialog>(t is null ? "Add Time off" : "Change Time off", parameters, new DialogOptions { MaxWidth = MaxWidth.Small });
+        var result = await dialog.Result;
+        _picked = null;
+        if (result is null || result.Canceled) return;
+        await LoadAsync();
+        await OnChanged.InvokeAsync();
+    }
+}

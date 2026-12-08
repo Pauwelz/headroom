@@ -54,6 +54,8 @@ else
     </div>
 }
 
+<MyTimeOffSection OnChanged="() => ShowAsync(_month)" />
+
 @code {
     private DateOnly _month;
     private IReadOnlyList<CalendarWeek>? _weeks;

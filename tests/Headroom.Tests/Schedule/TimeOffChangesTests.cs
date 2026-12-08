@@ -40,4 +40,23 @@ public class TimeOffChangesTests
 
         Assert.Equal(new TimeOffRequest(Mon.AddDays(1), start, Mon.AddDays(1), end), TimeOffChanges.SingleDay(bar, choice));
     }
+
+    [Theory]
+    [InlineData("whole", "morning", "afternoon")]
+    [InlineData("morning", "morning", "morning")]
+    [InlineData("afternoon", "afternoon", "afternoon")]
+    public void FormForOneDayOffersWholeDayMorningOrAfternoon(string choice, string start, string end)
+    {
+        Assert.Equal(new TimeOffRequest(Mon, start, Mon, end), TimeOffChanges.FromForm(Mon, Mon, choice, firstHalf: true, lastHalf: true));
+    }
+
+    [Theory]
+    [InlineData(false, false, "morning", "afternoon")]
+    [InlineData(true, false, "afternoon", "afternoon")]
+    [InlineData(false, true, "morning", "morning")]
+    [InlineData(true, true, "afternoon", "morning")]
+    public void FormForARangeHasHalfDaysAtTheEdges(bool firstHalf, bool lastHalf, string start, string end)
+    {
+        Assert.Equal(new TimeOffRequest(Mon, start, Mon.AddDays(4), end), TimeOffChanges.FromForm(Mon, Mon.AddDays(4), "whole", firstHalf, lastHalf));
+    }
 }

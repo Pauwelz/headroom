@@ -1,0 +1,48 @@
+@using Headroom.Client.Api
+@using Headroom.Client.Schedule
+
+<div class="year mt-6">
+<div role="grid" aria-label="Your Time off in @Year">
+    @for (var m = 1; m <= 12; m++)
+    {
+        <div class="month" role="row">
+            <span class="name" role="rowheader">@DisplayDate.Month(new DateOnly(Year, m, 1), true)</span>
+            @for (var d = 1; d <= 31; d++)
+            {
+                if (d > DateTime.DaysInMonth(Year, m))
+                {
+                    <span class="cell none"></span>
+                    continue;
+                }
+                var date = new DateOnly(Year, m, d);
+                var off = MyTimeOff.On(TimeOff, date);
+                var dayOff = DaysOff.FirstOrDefault(x => x.Date == date);
+                var title = DisplayDate.Day(date, Today) + (dayOff is null ? "" : $", {dayOff.Name}") + (off is null ? "" : $", Time off ({MyTimeOff.Describe(off, Today)})");
+                <button type="button" role="gridcell"
+                        class="@MyTimeOff.CellClass(off, dayOff, date, Picked, Today)"
+                        title="@title" aria-label="@title" disabled="@(off is null)"
+                        @onclick="() => OnPick.InvokeAsync(off)"></button>
+            }
+        </div>
+    }
+</div>
+    <div class="legend">
+        <span><i class="cell off full"></i> Time off</span>
+        <span><i class="cell off am"></i> Morning off</span>
+        <span><i class="cell off pm"></i> Afternoon off</span>
+        <span><i class="cell ph"></i> Public holiday</span>
+        <span><i class="cell co"></i> Company day off</span>
+        <span><i class="cell weekend"></i> Weekend</span>
+        <span><i class="cell today"></i> Today</span>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public int Year { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<ScheduleTimeOff> TimeOff { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<ScheduleDayOff> DaysOff { get; set; } = [];
+    [Parameter] public DateOnly Today { get; set; }
+    /// <summary>The Time off being changed. Its days get an outline.</summary>
+    [Parameter] public Guid? Picked { get; set; }
+    [Parameter] public EventCallback<ScheduleTimeOff> OnPick { get; set; }
+}
