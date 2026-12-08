@@ -9,3 +9,5 @@
 @media (max-width: 600px) {
     .item { grid-template-columns: 1fr; }
 }
+.layout { display: grid; grid-template-columns: minmax(24rem, 48rem) max-content; gap: 2rem; align-items: start; }
+@media (max-width: 1300px) { .layout { grid-template-columns: 1fr; } }

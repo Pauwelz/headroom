@@ -4,6 +4,7 @@
 @inject TimeProvider Time
 @inject IDialogService Dialogs
 
+<div class="layout">
 <section class="list" aria-labelledby="my-time-off-title">
     <div class="d-flex align-center gap-2 mt-6 mb-2 flex-wrap">
         <MudText id="my-time-off-title" Typo="Typo.h6">Your Time off in @_year</MudText>
@@ -42,6 +43,8 @@
         }
     }
 </section>
+<MyTimeOffHeatmap Year="_year" TimeOff="InYear" DaysOff="_daysOff" Today="Today" Picked="_picked" OnPick="t => OpenAsync(t)" />
+</div>
 
 @code {
     [CascadingParameter] public MeResponse Me { get; set; } = default!;
@@ -52,6 +55,7 @@
     private IReadOnlyList<ScheduleTimeOff>? _timeOff;
     private IReadOnlyList<ScheduleDayOff> _daysOff = [];
     private string? _failed;
+    private Guid? _picked;
 
     private DateOnly Today => ScheduleRange.TodayInBrussels(Time);
 
@@ -80,9 +84,12 @@
     // The server can merge Time off, so reload everything after a write.
     private async Task OpenAsync(ScheduleTimeOff? t)
     {
+        _picked = t?.Id;
         var parameters = new DialogParameters<TimeOffDialog> { { x => x.Bar, t }, { x => x.PersonId, Me.Id }, { x => x.Start, Today } };
         var dialog = await Dialogs.ShowAsync<TimeOffDialog>(t is null ? "Add Time off" : "Change Time off", parameters, new DialogOptions { MaxWidth = MaxWidth.Small });
-        if ((await dialog.Result)!.Canceled) return;
+        var result = await dialog.Result;
+        _picked = null;
+        if (result!.Canceled) return;
         await LoadAsync();
         await OnChanged.InvokeAsync();
     }

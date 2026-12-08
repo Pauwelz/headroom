@@ -34,5 +34,17 @@ You need no approval, and you can also change Time off in the past.
 3. For more days, choose if the first day is **Afternoon only** and if the last day is **Morning only**.
 4. Select **Save**. Select **Delete** in the form of an existing Time off to remove it. Select **Cancel** to close the form without a save.
 
+## Read the year heatmap
+
+To the right of the list, the heatmap shows your whole year. On a screen narrower than 1300 pixels, it sits under the list.
+It has one row for each month and one square for each day. The year arrows move the list and the heatmap together.
+
+- A whole day off is filled with the primary colour. A morning off fills the left half of the square. An afternoon off fills the right half.
+- Public holidays, Company days off and weekends have their own shades. Today has an outline.
+- The legend under the heatmap explains the colours.
+- Point at a day, or use a screen reader, to read its date, the name of the day off and the Time off.
+- Select a coloured day, or move to it with the Tab key and press Enter, to open the form of that Time off.
+  The days of that Time off get an outline while the form is open. Empty days do nothing.
+
 The server applies its rules. Time off that overlaps other Time off merges into one item.
 Headroom refuses Time off after your end date and shows the reason. The list and the calendar update after each save.

@@ -53,6 +53,10 @@ public static class MyTimeOff
         return $"{start} – {end}";
     }
 
+    /// <summary>The Time off that covers the day, if any. Time off of one Person does not overlap.</summary>
+    public static ScheduleTimeOff? On(IEnumerable<ScheduleTimeOff> timeOff, DateOnly date) =>
+        timeOff.FirstOrDefault(t => t.StartDate <= date && date <= t.EndDate);
+
     /// <summary>"am" or "pm" when only that half of the day is off, else "full".</summary>
     public static string HalfOn(ScheduleTimeOff t, DateOnly date)
     {

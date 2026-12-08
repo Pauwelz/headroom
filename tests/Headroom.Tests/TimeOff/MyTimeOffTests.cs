@@ -203,4 +203,14 @@ public class MyTimeOffTests
         Assert.Equal([shared], timeOff);
         Assert.Equal([day], daysOff);
     }
+
+    [Fact]
+    public void OnFindsTheTimeOffThatCoversADay()
+    {
+        var t = Whole(new(2026, 6, 1), new(2026, 6, 3));
+
+        Assert.Same(t, MyTimeOff.On([t], new(2026, 6, 1)));
+        Assert.Same(t, MyTimeOff.On([t], new(2026, 6, 3)));
+        Assert.Null(MyTimeOff.On([t], new(2026, 6, 4)));
+    }
 }
