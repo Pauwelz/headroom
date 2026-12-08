@@ -1,4 +1,6 @@
 @page "/utilisation"
+@using System.Globalization
+@using Headroom.Client.People
 @using Headroom.Client.Schedule
 @using Headroom.Client.Utilisation
 @inject UtilisationApi Api
@@ -7,61 +9,169 @@
 <PageTitle>Utilisation - Headroom</PageTitle>
 
 <div class="d-flex align-center gap-2 mb-3 flex-wrap">
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous quarter" OnClick="@(() => PageAsync(-1))" />
-    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next quarter" OnClick="@(() => PageAsync(1))" />
-    <MudText Typo="Typo.subtitle1">@_range.Label</MudText>
-    <MudText Typo="Typo.body2" Class="mud-text-secondary">@DisplayDate.Format(_range.From) - @DisplayDate.Format(_range.To)</MudText>
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" aria-label="Previous year" OnClick="@(() => PageAsync(-1))" />
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" aria-label="Next year" OnClick="@(() => PageAsync(1))" />
+    <MudText Typo="Typo.subtitle1">@_year</MudText>
+    <MudToggleGroup T="string" Value="@_period" ValueChanged="PeriodPickedAsync" Class="ml-4" aria-label="View">
+        <MudToggleItem Value="UtilisationApi.Day" Text="Day" />
+        <MudToggleItem Value="UtilisationApi.Week" Text="Week" />
+        <MudToggleItem Value="UtilisationApi.Month" Text="Month" />
+    </MudToggleGroup>
 </div>
 
-<MudTabs Elevation="0" Rounded="true">
-    <MudTabPanel Text="Heatmap">
-        @if (_data is null)
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
+}
+
+@if (_data is null && _error is null)
+{
+    <LoadingSkeleton />
+}
+else if (_data is not null)
+{
+    <div class="toolbar">
+        <span class="legend">
+            <span><i class="sw low"></i>under 75%</span>
+            <span><i class="sw ideal"></i>75-90%</span>
+            <span><i class="sw high"></i>90-100%</span>
+            <span><i class="sw over"></i>above 100%</span>
+            <span><i class="sw timeoff"></i>Time off</span>
+            <span><i class="sw holiday"></i>Public holiday</span>
+            <span><i class="sw company"></i>Company day off</span>
+            <span><i class="sw weekend"></i>Weekend</span>
+            <span><i class="sw nocontract"></i>no Contract</span>
+        </span>
+    </div>
+
+    <div class="scroll">
+        <div class="strip @_data.Period" style="--cells:@_data.Periods.Count">
+            <span class="who"></span>
+            @foreach (var g in _groups)
+            {
+                <span class="month" style="grid-column: span @g.Cells">@DisplayDate.Month(g.Month, true)</span>
+            }
+            <span class="year-head">Year</span>
+            @Row(_data.All)
+            @foreach (var person in _data.People)
+            {
+                @Row(person)
+            }
+        </div>
+    </div>
+
+    <div class="mt-4">
+        @if (_selected is { } s)
         {
-            <LoadingSkeleton />
+            <UtilisationBreakdown Title="@s.Title" Cell="@s.Cell" />
         }
         else
         {
-            <UtilisationHeatmap Data="_data" MeId="Me.Id" Today="_today" OnPeriod="PeriodAsync" />
+            <MudText Color="Color.Secondary">Select a cell to see the hours behind it.</MudText>
         }
-    </MudTabPanel>
-    <MudTabPanel Text="Table">
-        @if (_data is null)
-        {
-            <LoadingSkeleton />
-        }
-        else
-        {
-            <UtilisationTable Data="_data" MeId="Me.Id" />
-        }
-    </MudTabPanel>
-</MudTabs>
+    </div>
+}
 
 @code {
     [CascadingParameter] public MeResponse Me { get; set; } = default!;
 
     private DateOnly _today;
-    private UtilisationRange _range = default!;
-    private string _period = "week";
+    private int _year;
+    private string _period = UtilisationApi.Week;
+    // Measured with the demo data: a year in days is 1.3 MB (35 KB gzip), weeks 216 KB, months 64 KB.
+    // So a view loads when the switch first asks for it. Loaded views stay per year while the page is open.
+    private readonly Dictionary<(int Year, string Period), UtilisationResponse> _loaded = [];
+    private int _request;
+    private string? _error;
     private UtilisationResponse? _data;
 
     protected override async Task OnInitializedAsync()
     {
         _today = ScheduleRange.TodayInBrussels(Time);
-        _range = UtilisationRange.Default(_today);
+        _year = _today.Year;
         await LoadAsync();
     }
 
     private async Task PageAsync(int direction)
     {
-        _range = _range.Page(direction);
+        _year += direction;
         await LoadAsync();
     }
 
-    private async Task PeriodAsync(string period)
+    private async Task PeriodPickedAsync(string? period)
     {
+        if (period is null) return; // Selecting the chosen item again clears the group.
         _period = period;
         await LoadAsync();
     }
 
-    private async Task LoadAsync() => _data = await Api.GetAsync(_range, _period);
+    // A later choice wins: a slower earlier load must not replace the data of the year on screen.
+    private async Task LoadAsync()
+    {
+        var request = ++_request;
+        _data = null;
+        _selected = null;
+        _error = null;
+        try
+        {
+            var key = (_year, _period);
+            if (!_loaded.TryGetValue(key, out var data))
+            {
+                data = await Api.GetYearAsync(_year, _period);
+                if (request != _request) return;
+                _loaded[key] = data;
+            }
+            if (request != _request) return;
+            _data = data;
+            _groups = StripLayout.Months(data.Periods);
+            _monthStarts = _groups.Select(g => g.First).ToHashSet();
+        }
+        catch (Exception e) when (e is ApiException or HttpRequestException or System.Text.Json.JsonException)
+        {
+            if (request != _request) return;
+            _error = e is ApiException ? e.Message : $"Utilisation of {_year} did not load. Try again.";
+        }
+    }
+
+    private record Selection(Guid? Key, int Index, string Title, UtilisationCell Cell);
+
+    private Selection? _selected;
+    private IReadOnlyList<MonthGroup> _groups = [];
+    private HashSet<int> _monthStarts = [];
+
+    private string Label(UtilisationPeriod p) => _data!.Period switch
+    {
+        UtilisationApi.Day => $"{p.StartDate.DayOfWeek.ToString()[..3]} {DisplayDate.Format(p.StartDate)}",
+        UtilisationApi.Month => DisplayDate.Month(p.StartDate, false),
+        _ => $"week {ISOWeek.GetWeekOfYear(p.StartDate.AddDays(3).ToDateTime(TimeOnly.MinValue))}, {DisplayDate.Format(p.StartDate)} - {DisplayDate.Format(p.EndDate)}",
+    };
+
+    private RenderFragment Row(UtilisationRow row)
+    {
+        var mine = row.PersonId is not null && row.PersonId == Me.Id;
+        return @<text>
+            <span class="who @(mine ? "me" : null) @(row.PersonId is null ? "all" : null)">@row.Name</span>
+            @for (var i = 0; i < _data!.Periods.Count; i++)
+            {
+                var p = _data.Periods[i];
+                @Cell(row, row.Cells[i], p, i, $"{row.Name}, {Label(p)}",
+                    $"{(_monthStarts.Contains(i) ? "month-start " : null)}{(p.EndDate < _today ? "past " : null)}{(p.StartDate <= _today && _today <= p.EndDate ? "today" : null)} {(mine ? "me" : null)}")
+            }
+            @Cell(row, row.Total, new(_data!.StartDate, _data.EndDate), -1, $"{row.Name}, year {_data.StartDate.Year}", $"year {(mine ? "me" : null)}")
+        </text>;
+    }
+
+    private RenderFragment Cell(UtilisationRow row, UtilisationCell c, UtilisationPeriod period, int index, string title, string extra)
+    {
+        var text = $"{title}: {UtilisationBand.Hours(UtilisationBand.Allocated(c))} h of {UtilisationBand.Hours(c.Capacity)} h Capacity, Utilisation {UtilisationBand.Percent(c.Utilisation)}";
+        var selected = _selected is { } s && s.Key == row.PersonId && s.Index == index ? "sel" : null;
+        var content = index < 0 || _data!.Period == UtilisationApi.Month ? UtilisationBand.Percent(c.Utilisation) : null;
+        // The Year cell has no breakdown, so it is not a button.
+        if (index < 0)
+        {
+            return @<span role="img" class="cell @UtilisationCellClass.Of(period, c) @extra" title="@text" aria-label="@text">@content</span>;
+        }
+        return @<button type="button" class="cell @UtilisationCellClass.Of(period, c) @extra @selected" title="@text" aria-label="@text"
+                        @onclick="@(() => _selected = new Selection(row.PersonId, index, title, c))">@content</button>;
+    }
 }

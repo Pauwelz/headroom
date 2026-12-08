@@ -11,8 +11,10 @@ namespace Headroom.Endpoints;
 // Utilisation report. Every logged-in Person may read it.
 public static class UtilisationEndpoints
 {
-    // The report asks for two quarters, at most 184 days. The limit adds a margin of 6 days and keeps a request small.
-    private const int MaxDays = 190;
+    // The page asks for one calendar year, at most 366 days.
+    private const int MaxDays = 366;
+    /// <summary>The limit of the MCP tools. It keeps an answer small.</summary>
+    public const int McpMaxDays = 190;
 
     public static void MapUtilisationEndpoints(this RouteGroupBuilder api) =>
         api.MapGet("/utilisation", Get).RequireAuthorization();
@@ -20,18 +22,18 @@ public static class UtilisationEndpoints
     private static async Task<IResult> Get(
         DateOnly from, DateOnly to, string period, HeadroomDbContext db, IPublicHolidays holidays, TimeProvider time)
     {
-        var (report, error) = await QueryAsync(from, to, period, db, holidays, time);
+        var (report, error) = await QueryAsync(from, to, period, db, holidays, time, MaxDays);
         return report is null ? Problem(400, error!) : Results.Ok(report);
     }
 
-    // The endpoint and the MCP tool share this query. The error is a message for the caller.
+    // The endpoint and the MCP tools share this query. Each caller sets its own limit. The error is a message for the caller.
     public static async Task<(UtilisationResponse? Report, string? Error)> QueryAsync(
-        DateOnly from, DateOnly to, string period, HeadroomDbContext db, IPublicHolidays holidays, TimeProvider time)
+        DateOnly from, DateOnly to, string period, HeadroomDbContext db, IPublicHolidays holidays, TimeProvider time, int maxDays)
     {
-        if (to < from || to.DayNumber - from.DayNumber >= MaxDays)
-            return (null, $"Ask for 1 to {MaxDays} days.");
-        if (period is not (UtilisationBuilder.Week or UtilisationBuilder.Month))
-            return (null, "Period is 'week' or 'month'.");
+        if (to < from || to.DayNumber - from.DayNumber >= maxDays)
+            return (null, $"Ask for 1 to {maxDays} days.");
+        if (period is not (UtilisationBuilder.Day or UtilisationBuilder.Week or UtilisationBuilder.Month))
+            return (null, "Period is 'day', 'week' or 'month'.");
 
         // A week at the edge can start before From and end after To. Load the full periods.
         var periods = UtilisationBuilder.Periods(from, to, period);

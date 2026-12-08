@@ -76,6 +76,32 @@ public class ScheduleTests : IClassFixture<HeadroomApp>, IAsyncLifetime
     }
 
     [Fact]
+    public async Task UtilisationAcceptsARangeOf366DaysAndRefuses367()
+    {
+        var zed = await TestLogin.SignInAsync(_factory, "sched-zed@example.com");
+
+        var ok = await zed.GetAsync("/api/utilisation?from=2028-01-01&to=2028-12-31&period=week", TestContext.Current.CancellationToken);
+        var tooLong = await zed.GetAsync("/api/utilisation?from=2028-01-01&to=2029-01-01&period=week", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        Assert.Contains("366", await tooLong.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task UtilisationByDayAcceptsA366DayRangeAndAnUnknownPeriodIsRefused()
+    {
+        var zed = await TestLogin.SignInAsync(_factory, "sched-zed@example.com");
+
+        var ok = await zed.GetAsync("/api/utilisation?from=2028-01-01&to=2028-12-31&period=day", TestContext.Current.CancellationToken);
+        var unknown = await zed.GetAsync("/api/utilisation?from=2028-01-01&to=2028-12-31&period=quarter", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(366, (await ok.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("periods").GetArrayLength());
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+    }
+
+    [Fact]
     public async Task CapacityComesFromTheRulesWithCompanyDaysOff()
     {
         var ann = await TestLogin.SignInAsync(_factory, "sched-ann@example.com");

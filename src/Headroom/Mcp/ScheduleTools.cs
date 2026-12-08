@@ -39,7 +39,7 @@ public sealed class ScheduleTools
         HeadroomDbContext db, IPublicHolidays holidays, TimeProvider time)
     {
         var period = to.DayNumber - from.DayNumber < WeeklyUntilDays ? UtilisationBuilder.Week : UtilisationBuilder.Month;
-        var (report, error) = await UtilisationEndpoints.QueryAsync(from, to, period, db, holidays, time);
+        var (report, error) = await UtilisationEndpoints.QueryAsync(from, to, period, db, holidays, time, UtilisationEndpoints.McpMaxDays);
         return report ?? throw new McpException(error!);
     }
 
@@ -49,7 +49,7 @@ public sealed class ScheduleTools
         HeadroomDbContext db, IPublicHolidays holidays, TimeProvider time,
         [Description("Minimum free hours, exclusive")] decimal hours = 0)
     {
-        var (report, error) = await UtilisationEndpoints.QueryAsync(from, to, UtilisationBuilder.Month, db, holidays, time);
+        var (report, error) = await UtilisationEndpoints.QueryAsync(from, to, UtilisationBuilder.Month, db, holidays, time, UtilisationEndpoints.McpMaxDays);
         return HeadroomFinder.Find(report ?? throw new McpException(error!), hours);
     }
 
