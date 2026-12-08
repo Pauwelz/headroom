@@ -62,12 +62,6 @@ const shots = {
     await page.getByText(/^Utilisation: /).scrollIntoViewIfNeeded();
     return page;
   },
-  'utilisation-table': async () => {
-    const page = await open('planner', '/utilisation');
-    await page.getByRole('tab', { name: 'Table' }).click();
-    await settle(page);
-    return page;
-  },
   'people': async () => {
     const page = await open('planner', '/people');
     await settle(page);
