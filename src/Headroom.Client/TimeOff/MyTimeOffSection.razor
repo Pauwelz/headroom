@@ -1,0 +1,67 @@
+@using Headroom.Client.Api
+@using Headroom.Client.Schedule
+@inject ScheduleApi Api
+@inject TimeProvider Time
+
+<section class="list" aria-labelledby="my-time-off-title">
+    <div class="d-flex align-center gap-2 mt-6 mb-2 flex-wrap">
+        <MudText id="my-time-off-title" Typo="Typo.h6">Your Time off in @_year</MudText>
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="Size.Small" aria-label="Previous year" Disabled="_year <= Today.Year - 1" OnClick="() => _year--" />
+        <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" aria-label="Next year" Disabled="_year >= Today.Year + 1" OnClick="() => _year++" />
+        @if (_timeOff is not null)
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">@MyTimeOff.Days(InYear.Sum(t => MyTimeOff.WorkingDays(t, _daysOff, _year))) in total</MudText>
+        }
+    </div>
+
+    @if (_failed is not null)
+    {
+        <MudAlert Severity="Severity.Warning">@_failed</MudAlert>
+    }
+    else if (_timeOff is null)
+    {
+        <LoadingSkeleton />
+    }
+    else if (InYear.Count == 0)
+    {
+        <MudText Class="mud-text-secondary pa-2">You have no Time off in @_year.</MudText>
+    }
+    else
+    {
+        @foreach (var t in InYear)
+        {
+            <div class="item @(t.EndDate < Today ? "done" : "")" @key="t.Id">
+                <span class="when">@MyTimeOff.Describe(t, Today)</span>
+                <span class="days">@MyTimeOff.Days(MyTimeOff.WorkingDays(t, _daysOff, _year))</span>
+                <span class="soon">@MyTimeOff.Status(t, Today)</span>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    [CascadingParameter] public MeResponse Me { get; set; } = default!;
+
+    private int _year;
+    private IReadOnlyList<ScheduleTimeOff>? _timeOff;
+    private IReadOnlyList<ScheduleDayOff> _daysOff = [];
+    private string? _failed;
+
+    private DateOnly Today => ScheduleRange.TodayInBrussels(Time);
+
+    private IReadOnlyList<ScheduleTimeOff> InYear => MyTimeOff.InYear(_timeOff ?? [], _year);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _year = Today.Year;
+        try
+        {
+            var parts = await Task.WhenAll(MyTimeOff.LoadParts(_year).Select(p => Api.GetAsync(p.From, p.To)));
+            (_timeOff, _daysOff) = MyTimeOff.Merge(parts, Me.Id);
+        }
+        catch (HttpRequestException)
+        {
+            _failed = "Your Time off did not load. Try again.";
+        }
+    }
+}
