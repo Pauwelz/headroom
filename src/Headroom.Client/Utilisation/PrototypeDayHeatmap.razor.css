@@ -52,3 +52,26 @@ button.sel { outline: 2px solid var(--mud-palette-text-primary); outline-offset:
 
 .details { margin-top: 1rem; min-height: 4rem; }
 @media (max-width: 1100px) { .a-layout { grid-template-columns: 1fr; } .a-side { position: static; } }
+
+/* D: every Person, every day, week or month. The cells grow to fill the width. */
+.d-grid { display: grid; grid-template-columns: 10rem repeat(var(--periods), minmax(10px, 1fr)) 3.5rem; gap: 3px 2px; align-items: stretch; }
+.d-grid.day { grid-template-columns: 10rem repeat(var(--periods), minmax(3px, 1fr)) 3.5rem; column-gap: 0; }
+.d-cell { height: 1.25rem; border-radius: 2px; font-size: 0.75rem; }
+.d-grid.day .d-cell { border-radius: 0; }
+.d-grid.month .d-cell { height: 1.5rem; }
+.d-grid .b-month { border-left: 2px solid var(--mud-palette-text-secondary); padding-left: 4px; }
+.d-grid .d-cell.month-start { box-shadow: inset 2px 0 0 var(--mud-palette-text-secondary); }
+.d-grid .d-cell.month-start.today { box-shadow: inset 2px 0 0 var(--mud-palette-text-secondary), inset 0 0 0 2px var(--mud-palette-text-primary); }
+.d-grid:not(.day) { column-gap: 0; }
+.d-grid:not(.day) .d-cell { margin-right: 2px; }
+.d-grid:not(.day) .d-cell.month-start { margin-left: 4px; }
+/* Line up the header line with the cell line: the same 4px gap, and square left corners so the line stays straight. */
+.d-grid:not(.day) .b-month { margin-left: 4px; }
+.d-grid .d-cell.month-start { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+/* The breakdown of a selected cell. Copied from UtilisationHeatmap.razor.css. */
+.breakdown { max-width: 480px; }
+.lines { width: 100%; margin: 8px 0; border-collapse: collapse; }
+.lines td { padding: 2px 4px; }
+.lines td + td { text-align: right; font-variant-numeric: tabular-nums; }
+.lines tr.total td { border-top: 1px solid var(--mud-palette-lines-default); font-weight: 700; }
+.lines small { color: var(--mud-palette-text-secondary); }

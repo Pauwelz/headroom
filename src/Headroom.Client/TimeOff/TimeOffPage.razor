@@ -5,7 +5,7 @@
 
 <PageTitle>Time off - Headroom</PageTitle>
 
-@* PROTOTYPE: four variants of "manage your own Time off" on this page, switchable with ?variant=A|B|C|D.
+@* PROTOTYPE: five variants of "manage your own Time off" on this page, switchable with ?variant=A|B|C|D|E.
    Edits stay in memory (PrototypeMyTimeOff). Throwaway: fold the winner in and delete the rest. *@
 <PrototypeSwitcher Variants="Variants" Current="@Shown" />
 
@@ -72,9 +72,9 @@ else
     </div>
 }
 
-@if (Shown == "D" && _mine is not null && _data is not null)
+@if (Shown is "D" or "E" && _mine is not null && _data is not null)
 {
-    <PrototypeVariantD Mine="_mine" Today="Today" MinYear="Today.Year - 1" MaxYear="Today.Year + 1" OnChanged="StateHasChanged" />
+    <PrototypeVariantD Mine="_mine" Today="Today" MinYear="Today.Year - 1" MaxYear="Today.Year + 1" OnChanged="StateHasChanged" WithYear="@(Shown == "E")" />
 }
 
 @code {
@@ -82,7 +82,7 @@ else
     [SupplyParameterFromQuery(Name = "variant")] public string? VariantKey { get; set; }
 
     private static readonly IReadOnlyList<(string Key, string Name)> Variants =
-        [("A", "Your list first"), ("B", "Click the calendar"), ("C", "Your year"), ("D", "Team calendar, then your year")];
+        [("A", "Your list first"), ("B", "Click the calendar"), ("C", "Your year"), ("D", "Team calendar, then your year"), ("E", "D with the year heatmap")];
 
     private string Shown => Variants.Any(v => v.Key == VariantKey) ? VariantKey! : "A";
 

@@ -1,6 +1,7 @@
+@inject UtilisationApi Api
 @* PROTOTYPE: three variants of a day-level Utilisation heatmap, after the year grid of the my-Time-off prototype C.
    A: one Person's year, months down and days across. B: every Person, every day of the year in one strip.
-   C: a small year grid per Person, side by side. Read-only. Click a day for its numbers. *@
+   C: a small year grid per Person, side by side. D: B with a Day, Week or Month switch; Week and Month fit the whole year. Read-only. Click a day for its numbers. *@
 
 <div class="toolbar">
     @if (Variant == "A")
@@ -112,6 +113,92 @@ else if (Variant == "C")
     @Details()
 }
 
+else if (Variant == "D")
+{
+    var periods = Year.Periods(_unit);
+    // The first period of each month header starts a month: it gets the divider.
+    var monthStarts = periods.GroupBy(x => x.From.Year < Year.Year ? 1 : x.From.Month).Select(g => g.First().From).ToHashSet();
+    <div class="toolbar">
+        <MudToggleGroup T="string" @bind-Value="_unit" SelectionMode="SelectionMode.SingleSelection" Size="Size.Small" Outlined="true" Color="Color.Primary">
+            <MudToggleItem Value="@("day")" Text="Day" />
+            <MudToggleItem Value="@("week")" Text="Week" />
+            <MudToggleItem Value="@("month")" Text="Month" />
+        </MudToggleGroup>
+    </div>
+    <div class="scroll">
+        <div class="d-grid @_unit" style="--periods: @periods.Count">
+            <span class="b-name"></span>
+            @foreach (var month in periods.GroupBy(x => x.From.Year < Year.Year ? 1 : x.From.Month))
+            {
+                <span class="b-month" style="grid-column: span @month.Count()">@DisplayDate.Month(new DateOnly(Year.Year, month.Key, 1), true)</span>
+            }
+            <span class="b-total">Year</span>
+            @foreach (var p in Year.People)
+            {
+                <span class="b-name @(p.Id == MeId ? "me" : "")">@p.Name</span>
+                @foreach (var (from, to) in periods)
+                {
+                    var title = Year.DescribePeriod(p, from, to, Today);
+                    <button type="button" class="d-cell @(monthStarts.Contains(from) ? "month-start" : "") @Year.PeriodKind(p, from, to) @(to < Today ? "past" : "") @(from <= Today && Today <= to ? "today" : "") @(_selected is { } picked && picked.Person.Id == p.Id && picked.Date == from ? "sel" : "")"
+                            title="@title" aria-label="@title" @onclick="() => SelectAsync(p, from, to)">
+                        @if (_unit == "month")
+                        {
+                            @UtilisationBand.Percent(PrototypeYear.PeriodUtilisation(p, from, to))
+                        }
+                    </button>
+                }
+                <span class="b-total @UtilisationBand.Of(PrototypeYear.YearUtilisation(p))">@UtilisationBand.Percent(PrototypeYear.YearUtilisation(p))</span>
+            }
+        </div>
+    </div>
+    <div class="details">
+        @if (_selected is { } s && periods.FirstOrDefault(x => x.From == s.Date) is { From.Year: > 1 } period)
+        {
+            @* The breakdown of the old Heatmap tab, for the selected Person and period. *@
+            <MudPaper Class="pa-4 breakdown" Outlined="true">
+                <MudText Typo="Typo.h6">@Year.DescribePeriod(s.Person, period.From, period.To, Today)</MudText>
+                @if (_cell is not { } c)
+                {
+                    <MudProgressLinear Indeterminate="true" Class="my-2" />
+                }
+                else
+                {
+                    <table class="lines">
+                        <tr><td>Contract hours</td><td>@UtilisationBand.Hours(c.ContractHours) h</td></tr>
+                        <tr><td>- Public holidays</td><td>@UtilisationBand.Hours(c.PublicHolidayHours) h</td></tr>
+                        <tr><td>- Company days off</td><td>@UtilisationBand.Hours(c.CompanyDayOffHours) h</td></tr>
+                        <tr><td>- Time off</td><td>@UtilisationBand.Hours(c.TimeOffHours) h</td></tr>
+                        <tr class="total"><td>Capacity</td><td>@UtilisationBand.Hours(c.Capacity) h</td></tr>
+                    </table>
+                    <table class="lines">
+                        @foreach (var project in c.Projects)
+                        {
+                            <tr>
+                                <td>@project.ProjectName <small>@project.ClientName, @project.Status</small></td>
+                                <td>@UtilisationBand.Hours(project.Hours) h</td>
+                            </tr>
+                        }
+                        @if (c.Projects.Count == 0)
+                        {
+                            <tr><td><small>No Allocations</small></td><td></td></tr>
+                        }
+                        <tr class="total"><td>Allocated</td><td>@UtilisationBand.Hours(UtilisationBand.Allocated(c)) h</td></tr>
+                    </table>
+                    <MudText>Utilisation: @UtilisationBand.Percent(c.Utilisation) @UtilisationBand.TentativeNote(c)</MudText>
+                    @if (c.OverDays > 0)
+                    {
+                        <MudText Color="Color.Error">@c.OverDays over-allocated day(s)</MudText>
+                    }
+                }
+            </MudPaper>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mud-text-secondary">Click a @_unit to see its hours.</MudText>
+        }
+    </div>
+}
+
 @code {
     [Parameter, EditorRequired] public PrototypeYear Year { get; set; } = default!;
     [Parameter, EditorRequired] public string Variant { get; set; } = default!;
@@ -119,7 +206,19 @@ else if (Variant == "C")
     [Parameter] public DateOnly Today { get; set; }
 
     private Guid _personId;
+    private string _unit = "week";
     private (PrototypeYearPerson Person, DateOnly Date)? _selected;
+    private UtilisationCell? _cell;
+
+    // Variant D: the numbers of one cell come from /api/utilisation for exactly that period.
+    private async Task SelectAsync(PrototypeYearPerson p, DateOnly from, DateOnly to)
+    {
+        _selected = (p, from);
+        _cell = null;
+        var report = await Api.GetAsync(from, to, _unit == "month" ? "month" : "week");
+        // A slower earlier click must not replace a newer selection.
+        if (_selected == (p, from)) _cell = report.People.FirstOrDefault(r => r.PersonId == p.Id)?.Total;
+    }
 
     private int DaysInYear => DateTime.IsLeapYear(Year.Year) ? 366 : 365;
 

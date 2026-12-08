@@ -1,6 +1,9 @@
+@using Headroom.Client.Schedule
 @* PROTOTYPE variant D, "Team calendar, then your year": A with the parts swapped.
-   The team calendar (from the page) stays on top. Below it: a list of your own Time off for a whole year, with a year switch. *@
+   The team calendar (from the page) stays on top. Below it: a list of your own Time off for a whole year, with a year switch.
+   Variant E (WithYear): D with variant C's year heatmap to the right of the list. Click a coloured day to change it. *@
 
+<div class="@(WithYear ? "layout" : "")">
 <section class="list" aria-labelledby="list-title">
     <div class="d-flex align-center gap-2 mt-6 mb-2 flex-wrap">
         <MudText id="list-title" Typo="Typo.h6">Your Time off in @_year</MudText>
@@ -41,12 +44,50 @@
     }
 </section>
 
+@if (WithYear)
+{
+    <div class="year mt-6" role="grid" aria-label="Your Time off in @_year">
+        @for (var m = 1; m <= 12; m++)
+        {
+            var month = new DateOnly(_year, m, 1);
+            <div class="month" role="row">
+                <span class="name">@DisplayDate.Month(month, true)</span>
+                @for (var d = 1; d <= 31; d++)
+                {
+                    if (d > DateTime.DaysInMonth(_year, m))
+                    {
+                        <span class="cell none"></span>
+                        continue;
+                    }
+                    var date = new DateOnly(_year, m, d);
+                    var off = Mine.On(date);
+                    var dayOff = Mine.DayOff(date);
+                    var title = DisplayDate.Day(date, Today) + (dayOff is null ? "" : $", {dayOff.Name}") + (off is null ? "" : $", Time off ({PrototypeMyTimeOff.Describe(off, Today)})");
+                    <button type="button" role="gridcell"
+                            class="cell @(ScheduleRange.IsWeekend(date) ? "weekend" : "") @dayOff?.ShadeClass @(off is null ? "" : "off " + PrototypeMyTimeOff.HalfOn(off, date)) @(off is not null && off.Id == _editing ? "picked" : "") @(date == Today ? "today" : "")"
+                            title="@title" aria-label="@title" disabled="@(off is null)"
+                            @onclick="() => { if (off is not null) { _adding = false; _editing = off.Id; } }"></button>
+                }
+            </div>
+        }
+        <div class="legend">
+            <span><i class="cell off full"></i> Time off</span>
+            <span><i class="cell off am"></i> Morning off</span>
+            <span><i class="cell ph"></i> Public holiday</span>
+            <span><i class="cell co"></i> Company day off</span>
+            <span><i class="cell weekend"></i> Weekend</span>
+        </div>
+    </div>
+}
+</div>
+
 @code {
     [Parameter, EditorRequired] public PrototypeMyTimeOff Mine { get; set; } = default!;
     [Parameter] public DateOnly Today { get; set; }
     [Parameter] public int MinYear { get; set; }
     [Parameter] public int MaxYear { get; set; }
     [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public bool WithYear { get; set; }
 
     private int _year;
     private bool _adding;
