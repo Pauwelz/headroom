@@ -9,7 +9,7 @@ One installation of the tool with its own data, used by one company.
 _Avoid_: Tenant, workspace
 
 **Operator**:
-Whoever installs, upgrades and restores an Instance in the company's own cloud subscription. It can be the company's IT, a partner or us. An Operator is not a Planner and does not need to be a Person in the Instance. The Operator sets what the Instance needs to start, such as the database and the public URL. Planners set everything else in Settings.
+Whoever installs, upgrades and restores an Instance in the company's own Azure subscription. It can be the company's IT, a partner or us. An Operator is not a Planner and does not need to be a Person in the Instance. The Operator sets what the Instance needs to start, such as the database and the public URL. Planners set everything else in Settings.
 _Avoid_: Admin, installer, host
 
 **Test Instance**:
