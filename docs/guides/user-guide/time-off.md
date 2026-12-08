@@ -1,7 +1,8 @@
 # Time off calendar
 
 The Time off calendar shows who is off on each day. Every Person can open it.
-The page is read-only. To change Time off, use the Schedule. See [Schedule view](schedule.md).
+Every Person sees everyone's Time off here and manages their own Time off below the calendar.
+A Planner changes the Time off of other People in the Schedule. See [Schedule view](schedule.md).
 
 ![The Time off calendar for November 2026 with two Time off bars and three days off](images/time-off.png)
 
@@ -21,3 +22,17 @@ The page is read-only. To change Time off, use the Schedule. See [Schedule view]
 ## Move around
 
 Select the arrows to go to the previous or next month. Select **Today** to return to the current month.
+
+## Manage your own Time off
+
+Below the calendar, the section **Your Time off in <year>** lists your Time off for that year.
+Each item shows the dates, the working days and a status. Select the arrows next to the year to look back or ahead.
+You need no approval, and you can also change Time off in the past.
+
+1. Select **Add Time off** to add Time off. Select **Change** on an item to change it.
+2. Choose the days. For one day, choose **Whole day**, **Morning** or **Afternoon**.
+3. For more days, choose if the first day is **Afternoon only** and if the last day is **Morning only**.
+4. Select **Save**. Select **Delete** in the form of an existing Time off to remove it. Select **Cancel** to close the form without a save.
+
+The server applies its rules. Time off that overlaps other Time off merges into one item.
+Headroom refuses Time off after your end date and shows the reason. The list and the calendar update after each save.

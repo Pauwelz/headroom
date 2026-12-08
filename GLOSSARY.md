@@ -69,7 +69,7 @@ A date on which no Person in the Instance works, set by a Planner. Examples: a r
 _Avoid_: Holiday (for these days), closure day
 
 **Time off calendar**:
-A read-only page that shows who is off when: the Time off of every Person, public holidays and Company days off. Every Person can see it. Time off is changed in the Schedule, not here.
+A page that shows who is off when: the Time off of every Person, public holidays and Company days off. Every Person sees everyone's Time off there and manages their own Time off there. A Planner changes the Time off of others in the Schedule.
 _Avoid_: Leave calendar, absence overview, calendar (alone)
 
 **Calendar feed**:

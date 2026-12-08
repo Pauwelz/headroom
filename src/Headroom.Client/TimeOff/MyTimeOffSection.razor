@@ -2,6 +2,7 @@
 @using Headroom.Client.Schedule
 @inject ScheduleApi Api
 @inject TimeProvider Time
+@inject IDialogService Dialogs
 
 <section class="list" aria-labelledby="my-time-off-title">
     <div class="d-flex align-center gap-2 mt-6 mb-2 flex-wrap">
@@ -12,6 +13,8 @@
         {
             <MudText Typo="Typo.body2" Class="mud-text-secondary">@MyTimeOff.Days(InYear.Sum(t => MyTimeOff.WorkingDays(t, _daysOff, _year))) in total</MudText>
         }
+        <MudSpacer />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="() => OpenAsync(null)">Add Time off</MudButton>
     </div>
 
     @if (_failed is not null)
@@ -34,6 +37,7 @@
                 <span class="when">@MyTimeOff.Describe(t, Today)</span>
                 <span class="days">@MyTimeOff.Days(MyTimeOff.WorkingDays(t, _daysOff, _year))</span>
                 <span class="soon">@MyTimeOff.Status(t, Today)</span>
+                <MudButton Size="Size.Small" OnClick="() => OpenAsync(t)" aria-label="@($"Change {MyTimeOff.Describe(t, Today)}")">Change</MudButton>
             </div>
         }
     }
@@ -41,6 +45,8 @@
 
 @code {
     [CascadingParameter] public MeResponse Me { get; set; } = default!;
+    /// <summary>Raised after a save or delete, so the team calendar reloads too.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
 
     private int _year;
     private IReadOnlyList<ScheduleTimeOff>? _timeOff;
@@ -51,17 +57,33 @@
 
     private IReadOnlyList<ScheduleTimeOff> InYear => MyTimeOff.InYear(_timeOff ?? [], _year);
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync()
     {
         _year = Today.Year;
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
         try
         {
-            var parts = await Task.WhenAll(MyTimeOff.LoadParts(_year).Select(p => Api.GetAsync(p.From, p.To)));
+            var parts = await Task.WhenAll(MyTimeOff.LoadParts(Today.Year).Select(p => Api.GetAsync(p.From, p.To)));
             (_timeOff, _daysOff) = MyTimeOff.Merge(parts, Me.Id);
+            _failed = null;
         }
         catch (HttpRequestException)
         {
             _failed = "Your Time off did not load. Try again.";
         }
+    }
+
+    // The server can merge Time off, so reload everything after a write.
+    private async Task OpenAsync(ScheduleTimeOff? t)
+    {
+        var parameters = new DialogParameters<TimeOffDialog> { { x => x.Bar, t }, { x => x.PersonId, Me.Id }, { x => x.Start, Today } };
+        var dialog = await Dialogs.ShowAsync<TimeOffDialog>(t is null ? "Add Time off" : "Change Time off", parameters, new DialogOptions { MaxWidth = MaxWidth.Small });
+        if ((await dialog.Result)!.Canceled) return;
+        await LoadAsync();
+        await OnChanged.InvokeAsync();
     }
 }

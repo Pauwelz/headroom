@@ -54,7 +54,7 @@ else
     </div>
 }
 
-<MyTimeOffSection />
+<MyTimeOffSection OnChanged="() => ShowAsync(_month)" />
 
 @code {
     private DateOnly _month;

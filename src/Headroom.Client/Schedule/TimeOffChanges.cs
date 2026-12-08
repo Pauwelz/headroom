@@ -32,4 +32,10 @@ public static class TimeOffChanges
         Afternoon => new(t.StartDate, Afternoon, t.EndDate, Afternoon),
         _ => new(t.StartDate, Morning, t.EndDate, Afternoon),
     };
+
+    /// <summary>The Time off form. For one day, singleDay is "whole", Morning or Afternoon. For a range, the first day can be afternoon only and the last day morning only.</summary>
+    public static TimeOffRequest FromForm(DateOnly start, DateOnly end, string singleDay, bool firstHalf, bool lastHalf) =>
+        start == end
+            ? singleDay switch { Morning => new(start, Morning, end, Morning), Afternoon => new(start, Afternoon, end, Afternoon), _ => new(start, Morning, end, Afternoon) }
+            : new(start, firstHalf ? Afternoon : Morning, end, lastHalf ? Morning : Afternoon);
 }
