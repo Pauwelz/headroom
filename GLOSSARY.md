@@ -73,7 +73,7 @@ A page that shows who is off when: the Time off of every Person, public holidays
 _Avoid_: Leave calendar, absence overview, calendar (alone)
 
 **Calendar feed**:
-A URL that a Person adds to their own calendar app to see Time off and days off there. Not built yet.
+A URL that a Person adds to their own calendar app to see Time off and days off there. Out of scope: Headroom does not build it.
 _Avoid_: iCal link, subscription, Time off calendar
 
 **Archived**:
