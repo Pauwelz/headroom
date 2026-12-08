@@ -1,0 +1,36 @@
+@* The numbers behind one selected cell, read from the loaded UtilisationCell. Title names the Person and the period. *@
+
+<MudPaper Class="pa-4 breakdown" Outlined="true">
+    <MudText Typo="Typo.h6">@Title</MudText>
+    <table class="lines">
+        <tr><td>Contract hours</td><td>@UtilisationBand.Hours(Cell.ContractHours) h</td></tr>
+        <tr><td>- Public holidays</td><td>@UtilisationBand.Hours(Cell.PublicHolidayHours) h</td></tr>
+        <tr><td>- Company days off</td><td>@UtilisationBand.Hours(Cell.CompanyDayOffHours) h</td></tr>
+        <tr><td>- Time off</td><td>@UtilisationBand.Hours(Cell.TimeOffHours) h</td></tr>
+        <tr class="total"><td>Capacity</td><td>@UtilisationBand.Hours(Cell.Capacity) h</td></tr>
+    </table>
+    <table class="lines">
+        @foreach (var project in Cell.Projects)
+        {
+            <tr>
+                <td>@project.ProjectName <small>@project.ClientName, @project.Status</small></td>
+                <td>@UtilisationBand.Hours(project.Hours) h</td>
+            </tr>
+        }
+        @if (Cell.Projects.Count == 0)
+        {
+            <tr><td><small>No Allocations</small></td><td></td></tr>
+        }
+        <tr class="total"><td>Allocated</td><td>@UtilisationBand.Hours(UtilisationBand.Allocated(Cell)) h</td></tr>
+    </table>
+    <MudText>Utilisation: @UtilisationBand.Percent(Cell.Utilisation) @UtilisationBand.TentativeNote(Cell)</MudText>
+    @if (Cell.OverDays > 0)
+    {
+        <MudText Color="Color.Error">@Cell.OverDays over-allocated day(s)</MudText>
+    }
+    </MudPaper>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = default!;
+    [Parameter, EditorRequired] public UtilisationCell Cell { get; set; } = default!;
+}

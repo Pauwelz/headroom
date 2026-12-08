@@ -8,8 +8,6 @@ Everyone sees the whole report, read-only. Your own row is highlighted.
   Select the arrows to go to the previous or next year.
   Past weeks are faded. The current week has an outline.
 
-## Heatmap tab
-
 ![The Utilisation heatmap with the breakdown of one cell](images/utilisation.png)
 
 - People are rows. Weeks are columns. The first row is **All People**. The last column, **Year**, is the Utilisation of the whole year.
@@ -17,8 +15,12 @@ Everyone sees the whole report, read-only. Your own row is highlighted.
 - A week belongs to the month of its Thursday. A line marks the start of each month.
   The first and last week of the year count all seven days, also when some days are in the next or the previous year.
 - Hover over a cell for the Person, the week, the hours, the Capacity and the Utilisation.
-- Select a cell for a breakdown: contract hours, public holidays, Company days off, Time off, Capacity,
-  and hours for each Project.
+- Select a cell for its breakdown under the grid. The cell gets an outline. The data is already loaded, so the breakdown shows at once.
+  The breakdown shows:
+  - contract hours, minus public holidays, Company days off and Time off, which gives the Capacity;
+  - the hours for each Project, with its Client and status, and the Allocated total;
+  - the Utilisation, the Tentative share and the over-allocated days.
+- Each cell is a button. Use the keyboard to reach a cell and press Enter to show its breakdown.
 - A week with no Capacity shows the reason: Time off, public holiday, Company day off, or no Contract.
 
 | Utilisation | Meaning |
@@ -30,13 +32,3 @@ Everyone sees the whole report, read-only. Your own row is highlighted.
 | No Capacity | Hatched (Time off), shaded (public holiday or Company day off) or grey (no Contract) |
 
 **All People** is the sum of allocated hours divided by the sum of Capacity.
-
-## Table tab
-
-The table shows totals for the whole year: Capacity, Confirmed, Tentative, Archived and Free hours,
-Utilisation, and the days of over-allocation. Select a column heading to sort. The header row stays in view while you scroll the table.
-
-![The Table tab of the Utilisation report](images/utilisation-table.png)
-
-A deleted Person does not show. Past Utilisation drops when a Planner deletes a Person.
-

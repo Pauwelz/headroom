@@ -18,7 +18,7 @@ public partial class SourceRuleTests
         ["src/Headroom.Client/People/PeopleApi.cs"] = "builds an API query (yyyy-MM-dd)",
         ["src/Headroom.Client/Schedule/ScheduleApi.cs"] = "builds an API query (yyyy-MM-dd)",
         ["src/Headroom.Client/Utilisation/UtilisationApi.cs"] = "builds an API query (yyyy-MM-dd)",
-        ["src/Headroom.Client/Utilisation/UtilisationHeatmap.razor"] = "month column header (MMM yyyy), not a date",
+        ["src/Headroom.Client/Utilisation/UtilisationPage.razor"] = "month column header (MMM yyyy), not a date",
     };
 
     // Status names come from these files only.
