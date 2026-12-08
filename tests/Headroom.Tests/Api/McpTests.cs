@@ -473,7 +473,7 @@ public class McpTests : IClassFixture<HeadroomApp>, IAsyncLifetime
         var id = IdIn(await WriteAsync(mcp, "add_company_day_off", new() { ["date"] = "2033-05-03", ["name"] = "Ids day" }));
         await WriteAsync(mcp, "delete_company_day_off", new() { ["id"] = id });
 
-        Assert.DoesNotContain((await CallAsync(mcp, "list_company_days_off", new() { ["year"] = 2033 })).EnumerateArray(), d => d.TryGetProperty("id", out var x) && x.GetGuid() == id);
+        Assert.DoesNotContain((await CallAsync(mcp, "list_company_days_off", new() { ["year"] = 2033 })).EnumerateArray(), d => d.TryGetProperty("id", out var x) && x.ValueKind == JsonValueKind.String && x.GetGuid() == id);
     }
 
     [Fact]
