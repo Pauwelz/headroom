@@ -153,4 +153,22 @@ public class UtilisationBuilderTests
         Assert.Equal(6, months.Count);
         Assert.Equal(new UtilisationPeriod(new(2027, 2, 1), new(2027, 2, 28)), months[4]);
     }
+
+    [Theory]
+    [InlineData(2026, 365)]
+    [InlineData(2028, 366)]
+    public void A_calendar_year_gives_one_day_cell_per_day_and_12_month_cells(int year, int days)
+    {
+        Assert.Equal(days, UtilisationBuilder.Periods(new(year, 1, 1), new(year, 12, 31), UtilisationBuilder.Day).Count);
+        Assert.Equal(12, UtilisationBuilder.Periods(new(year, 1, 1), new(year, 12, 31), UtilisationBuilder.Month).Count);
+    }
+
+    [Fact]
+    public void A_day_period_is_one_day()
+    {
+        var days = UtilisationBuilder.Periods(Mon, Fri, UtilisationBuilder.Day);
+
+        Assert.Equal(5, days.Count);
+        Assert.All(days, d => Assert.Equal(d.StartDate, d.EndDate));
+    }
 }

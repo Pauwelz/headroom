@@ -32,8 +32,8 @@ public static class UtilisationEndpoints
     {
         if (to < from || to.DayNumber - from.DayNumber >= maxDays)
             return (null, $"Ask for 1 to {maxDays} days.");
-        if (period is not (UtilisationBuilder.Week or UtilisationBuilder.Month))
-            return (null, "Period is 'week' or 'month'.");
+        if (period is not (UtilisationBuilder.Day or UtilisationBuilder.Week or UtilisationBuilder.Month))
+            return (null, "Period is 'day', 'week' or 'month'.");
 
         // A week at the edge can start before From and end after To. Load the full periods.
         var periods = UtilisationBuilder.Periods(from, to, period);

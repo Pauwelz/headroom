@@ -49,4 +49,17 @@ public class StripLayoutTests
 
         Assert.Equal([1, 1, 1], StripLayout.Months(months).Select(g => g.Cells));
     }
+
+    [Fact]
+    public void Day_periods_group_by_their_own_month()
+    {
+        var days = UtilisationBuilder.Periods(new(2026, 1, 1), new(2026, 12, 31), UtilisationBuilder.Day);
+
+        var groups = StripLayout.Months(days);
+
+        Assert.Equal(12, groups.Count);
+        Assert.Equal(31, groups[0].Cells);
+        Assert.Equal(28, groups[1].Cells);
+        Assert.Equal(365, groups.Sum(g => g.Cells));
+    }
 }

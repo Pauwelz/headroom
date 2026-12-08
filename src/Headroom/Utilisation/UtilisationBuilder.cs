@@ -7,6 +7,7 @@ namespace Headroom.Utilisation;
 /// <summary>Builds the Utilisation report from plain inputs with the Capacity rules. No database.</summary>
 public static class UtilisationBuilder
 {
+    public const string Day = "day";
     public const string Week = "week";
     public const string Month = "month";
 
@@ -14,7 +15,11 @@ public static class UtilisationBuilder
     public static List<UtilisationPeriod> Periods(DateOnly from, DateOnly to, string period)
     {
         var periods = new List<UtilisationPeriod>();
-        if (period == Week)
+        if (period == Day)
+        {
+            for (var day = from; day <= to; day = day.AddDays(1)) periods.Add(new(day, day));
+        }
+        else if (period == Week)
         {
             for (var start = MondayOf(from); start <= to; start = start.AddDays(7))
                 if (start.AddDays(3) >= from && start.AddDays(3) <= to) periods.Add(new(start, start.AddDays(6)));
@@ -51,12 +56,12 @@ public static class UtilisationBuilder
     {
         var records = p.Records(holidays, companyDaysOff);
         Cell Of(DateOnly start, DateOnly end) => Enumerable.Range(0, end.DayNumber - start.DayNumber + 1)
-            .Select(i => Day(p, start.AddDays(i), records))
+            .Select(i => OneDay(p, start.AddDays(i), records))
             .Aggregate(Cell.Empty, Cell.Add);
         return new UtilisationRow(p.Id, p.Name, periods.Select(x => Of(x.StartDate, x.EndDate).ToApi()).ToList(), Of(from, to).ToApi());
     }
 
-    private static Cell Day(SchedulePersonInput p, DateOnly day, PersonRecords records)
+    private static Cell OneDay(SchedulePersonInput p, DateOnly day, PersonRecords records)
     {
         // After the end date the Person is gone: no contract hours, Capacity or Allocated hours.
         if (p.EndDate < day) return Cell.Empty;
