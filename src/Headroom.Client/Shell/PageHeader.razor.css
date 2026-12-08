@@ -1,0 +1,18 @@
+/* One sticky bar under the app bar, of one height on every page. ::deep reaches the slots and PeriodNav. */
+.hr-page-head {
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 16px; position: sticky; top: var(--mud-appbar-height); z-index: 3;
+    box-sizing: border-box; height: 64px; margin: -16px -24px 16px; padding: 0 24px; overflow-x: auto; overflow-y: hidden;
+    background: var(--mud-palette-surface); border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+.nav, .filters, .actions { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 8px 12px; }
+.hr-page-head ::deep .title { margin: 0; padding-right: 16px; white-space: nowrap; border-right: 1px solid var(--mud-palette-lines-default); }
+/* A page with only a title has nothing to separate. */
+.title-only ::deep .title { border-right: 0; }
+/* Fields lose their outer margins in the bar, so a labelled picker and a dense field are equally tall. */
+.hr-page-head ::deep .mud-input-control { margin-top: 0; margin-bottom: 0; }
+
+/* Narrow screens: the bar grows and wraps instead of scrolling sideways. */
+@media (max-width: 960px) {
+    .hr-page-head { height: auto; min-height: 64px; padding: 8px 24px; flex-wrap: wrap; overflow: visible; }
+    .nav, .filters, .actions { flex-wrap: wrap; }
+}

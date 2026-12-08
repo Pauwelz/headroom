@@ -1,0 +1,32 @@
+@* The one period navigator of the app: Today (when given), the arrows, then the period.
+   Unit names the step for screen readers: "Previous month". LabelContent replaces the label, for example with a picker. *@
+<span class="period-nav @(Compact ? "compact" : null)">
+    @if (OnToday.HasDelegate)
+    {
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" OnClick="OnToday">Today</MudButton>
+    }
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronLeft" Size="@(Compact ? Size.Small : Size.Medium)" aria-label="@($"Previous {Unit}")"
+                   Disabled="PreviousDisabled" OnClick="OnPrevious" />
+    <MudIconButton Icon="@Icons.Material.Filled.ChevronRight" Size="@(Compact ? Size.Small : Size.Medium)" aria-label="@($"Next {Unit}")"
+                   Disabled="NextDisabled" OnClick="OnNext" />
+    @if (LabelContent is not null)
+    {
+        @LabelContent
+    }
+    else
+    {
+        <span class="period-label">@Label</span>
+    }
+</span>
+
+@code {
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public RenderFragment? LabelContent { get; set; }
+    [Parameter, EditorRequired] public string Unit { get; set; } = "";
+    [Parameter] public EventCallback OnPrevious { get; set; }
+    [Parameter] public EventCallback OnNext { get; set; }
+    [Parameter] public EventCallback OnToday { get; set; }
+    [Parameter] public bool PreviousDisabled { get; set; }
+    [Parameter] public bool NextDisabled { get; set; }
+    [Parameter] public bool Compact { get; set; }
+}

@@ -10,10 +10,10 @@
 .cell.weekend { background: var(--hr-shade-weekend); }
 .cell.ph { background: var(--hr-shade-ph); }
 .cell.co { background: var(--hr-shade-co); }
-.cell.off.full { background: var(--mud-palette-primary); border-color: var(--mud-palette-primary); }
-.cell.off.am { background: linear-gradient(90deg, var(--mud-palette-primary) 50%, var(--mud-palette-surface) 50%); border-color: var(--mud-palette-primary); }
-.cell.off.pm { background: linear-gradient(90deg, var(--mud-palette-surface) 50%, var(--mud-palette-primary) 50%); border-color: var(--mud-palette-primary); }
-.cell.picked { outline: 2px solid var(--mud-palette-secondary); outline-offset: 0; }
+.cell.off.full { background: var(--mud-palette-secondary); border-color: var(--mud-palette-secondary); }
+.cell.off.am { background: linear-gradient(90deg, var(--mud-palette-secondary) 50%, var(--mud-palette-surface) 50%); border-color: var(--mud-palette-secondary); }
+.cell.off.pm { background: linear-gradient(90deg, var(--mud-palette-surface) 50%, var(--mud-palette-secondary) 50%); border-color: var(--mud-palette-secondary); }
+.cell.picked { outline: 2px solid var(--mud-palette-text-primary); outline-offset: 1px; }
 .cell.today { box-shadow: inset 0 0 0 2px var(--mud-palette-text-primary); }
 .cell:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
 .legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-size: 0.8125rem; color: var(--mud-palette-text-secondary); }

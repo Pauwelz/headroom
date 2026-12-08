@@ -27,7 +27,7 @@
 .help ::deep h1,
 .help ::deep h2,
 .help ::deep h3 {
-    font-family: "Barlow Semi Condensed", Barlow, system-ui, sans-serif;
+    font-family: var(--hr-display);
     font-weight: 600;
     line-height: 1.2;
     color: var(--mud-palette-text-primary);

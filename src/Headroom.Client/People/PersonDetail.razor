@@ -18,7 +18,7 @@
             <MudCheckBox T="bool" Value="Person.IsPlanner" ValueChanged="SetPlannerAsync" Label="Planner"
                          Disabled="@(PlannerLockReason is not null)" />
         </ReasonTooltip>
-        <MudText Typo="Typo.body2">Hours per week now: @Person.HoursPerWeekNow</MudText>
+        <MudText Typo="Typo.body2">Hours per week now: @PeopleDesk.Number(Person.HoursPerWeekNow) h</MudText>
     </MudPaper>
 
     <MudPaper Class="pa-4">
@@ -26,7 +26,7 @@
             <MudText Typo="Typo.h6">Contracts</MudText>
             <MudSpacer />
             <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
-                       OnClick="() => ContractAsync(null)">Contract</MudButton>
+                       OnClick="() => ContractAsync(null)">Add Contract</MudButton>
         </MudStack>
         <MudTable Items="Person.Contracts" Dense="true" Elevation="0" Class="mt-2" HorizontalScrollbar="true">
             <HeaderContent>
@@ -39,9 +39,9 @@
                 <MudTd>@DisplayDate.Format(context.EndDate, "open")</MudTd>
                 @foreach (var hours in context.Hours.ToArray())
                 {
-                    <MudTd>@hours</MudTd>
+                    <MudTd>@PeopleDesk.Number(hours)</MudTd>
                 }
-                <MudTd>@context.HoursPerWeek</MudTd>
+                <MudTd>@PeopleDesk.Number(context.HoursPerWeek) h</MudTd>
                 <MudTd>
                     <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Edit Contract"
                                    OnClick="() => ContractAsync(context)" />
