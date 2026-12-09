@@ -1,4 +1,3 @@
-@using System.Globalization
 @inject SettingsApi Api
 
 @* Adds a Company day off. The dialog closes with the picked date, or shows the server error and keeps the input.
@@ -14,7 +13,7 @@
             @if (_date is { } d)
             {
                 var date = DateOnly.FromDateTime(d);
-                <MudText Typo="Typo.body2">@date.ToString("ddd", CultureInfo.InvariantCulture)</MudText>
+                <MudText Typo="Typo.body2">@CompanyDaysOffSection.Weekday(date)</MudText>
                 <MudText Typo="Typo.caption" Color="Color.Warning">@DayOffNotes.ForCompanyDay(date, Days)</MudText>
             }
             <MudTextField @bind-Value="_name" Label="Name, for example Bridge day" MaxLength="200" Immediate="true"

@@ -30,8 +30,7 @@
 
     private async Task SubmitAsync()
     {
-        var lines = _urls.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-        var (created, error) = await Api.AddConnectedAppAsync(_name, lines);
+        var (created, error) = await Api.AddConnectedAppAsync(_name, UrlRules.Lines(_urls));
         _error = error;
         if (created is not null) MudDialog.Close(DialogResult.Ok(created));
     }

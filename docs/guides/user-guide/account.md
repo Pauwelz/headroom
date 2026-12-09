@@ -13,9 +13,9 @@ A Planner's token also reads the People list.
 A token is read only by default. A read-only token cannot change anything.
 Every Person can allow a token to change things with **Can change**.
 
-- Enter a name, choose when the token expires, and select **Create**. Headroom shows the token once. Copy it at once.
+- Select **Add Access token**. Enter a name, choose when the token expires, and select **Add**. Headroom shows the token once. Copy it at once.
   Headroom keeps only a hash, so it cannot show the token again.
-  **Create** stays disabled until you enter a name.
+  **Add** stays disabled until you enter a name.
 - **Can change** is off by default. With it, the token changes data through the REST API and the MCP write tools, with the rights of its Person.
   A Person who is not a Planner can change only their own Time off. A Planner can also change Allocations and the rest of the planning.
   Headroom records each change for that Person. The rights follow the Person: a Planner who loses the role keeps the token, but it changes only their own Time off.

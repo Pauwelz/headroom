@@ -21,7 +21,7 @@ else
     <article class="help">
         @if (Topic is not null && Topic != HelpApi.Contents)
         {
-            <MudLink Href="/help" Color="Color.Secondary" Underline="Underline.Hover" Class="d-inline-block mb-6">Back to Help</MudLink>
+            <MudText Class="mud-text-secondary mb-6"><MudLink Href="/help" Color="Color.Inherit" Underline="Underline.Hover">Back to Help</MudLink></MudText>
         }
         @((MarkupString)_html)
         <MudText Typo="Typo.caption" Class="mud-text-secondary">@AppVersion.Text</MudText>

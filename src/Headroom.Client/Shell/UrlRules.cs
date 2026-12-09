@@ -27,10 +27,14 @@ public static class UrlRules
             ? null
             : "The redirect URL must be an absolute https URL without a fragment.";
 
+    /// <summary>The non-empty lines of a text box, trimmed.</summary>
+    public static List<string> Lines(string? text) =>
+        (text ?? "").Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+
     /// <summary>One URL per line, at least one.</summary>
     public static string? RedirectUrls(string? text)
     {
-        var lines = (text ?? "").Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return lines.Length == 0 ? NoRedirectUrl : lines.Select(line => RedirectUrl(line)).FirstOrDefault(error => error is not null);
+        var lines = Lines(text);
+        return lines.Count == 0 ? NoRedirectUrl : lines.Select(line => RedirectUrl(line)).FirstOrDefault(error => error is not null);
     }
 }

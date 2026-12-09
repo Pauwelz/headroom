@@ -78,14 +78,13 @@
 
     protected override async Task OnInitializedAsync() => _apps = await Api.GetConnectedAppsAsync();
 
-    private static List<string> Lines(string text) => text.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
     private void StartEditApp(ConnectedAppResponse connected) =>
         (_editId, _editName, _editUrls, _error) = (connected.Id, connected.Name, string.Join('\n', connected.RedirectUrls), null);
 
     private async Task ChangeAppAsync(ConnectedAppResponse connected)
     {
-        _error = await Api.ChangeConnectedAppAsync(connected.Id, _editName, Lines(_editUrls));
+        _error = await Api.ChangeConnectedAppAsync(connected.Id, _editName, UrlRules.Lines(_editUrls));
         if (_error is not null) return;
         _editId = null;
         _apps = await Api.GetConnectedAppsAsync();

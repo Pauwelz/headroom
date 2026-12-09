@@ -17,9 +17,9 @@ The page has three groups: **Company**, **Instance** and **Access and integratio
   Use the arrows to change the year.
   - Belgian public holidays show in grey. You cannot change them.
     A public holiday on a Saturday or Sunday shows the note "On a Saturday: add a replacement day?" (or Sunday).
-    To add the replacement day, use the row at the bottom.
-  - Each Company day off has **Edit** and **Delete**.
-  - The row at the bottom adds a date and a name, for example a bridge day.
+    To add the replacement day, select **Add Company day off**.
+  - Each Company day off has an edit button and a delete button.
+  - **Add Company day off** opens a dialog for a date and a name, for example a bridge day.
     **Add** stays disabled until the date and the name are filled in.
   - Each date can have one Company day off.
     A note warns if the date is a public holiday (no effect) or a weekend.
@@ -36,16 +36,17 @@ The page has three groups: **Company**, **Instance** and **Access and integratio
   Each Person creates their own tokens on the [Account page](account.md).
 
 - **Connected apps.** A Connected app is an app, such as Claude or Copilot Studio, that each Person can connect to with their own login.
-  - The row at the bottom adds a Connected app with a name and one or more redirect URLs. Enter one URL per line.
+  - **Add Connected app** opens a dialog for a name and one or more redirect URLs. Enter one URL per line.
     Each redirect URL must be an absolute https URL without a fragment.
     **Add** stays disabled until the name and the redirect URLs are valid.
   - Headroom shows the client ID and the client secret. It shows the secret once. Copy it then.
+  - The ⋮ menu of each Connected app has **Edit**, **New secret** and **Delete**.
   - **Edit** changes the name and the redirect URLs. The client ID and the client secret stay the same, and the Connections keep working.
   - **New secret** replaces the old secret at once. The old secret no longer works. Headroom shows the new secret once.
   - **Delete** removes the Connected app and all its Connections.
   ![The Connected apps section after adding Claude, with the client ID and the client secret](images/settings-connected-apps.png)
 - **Connections.** This list shows the Connections of all People: the Connected app, the Person, the date created, **Last used** and **Can change**.
-  **Revoke** stops one Connection at once. The other Connections keep working.
+  The revoke button stops one Connection at once. The other Connections keep working.
   ![The Connections list in Settings with the Person of each Connection](images/settings-connections.png)
   Each Person sees and revokes their own Connections on the [Account page](account.md).
 
@@ -54,13 +55,13 @@ The page has three groups: **Company**, **Instance** and **Access and integratio
 A Webhook is a URL that receives an Event when an Allocation, Time off or Project status changes.
 For example, a Power Automate flow can post to Teams.
 
-- The row at the bottom adds a Webhook with a name and a URL.
+- **Add Webhook** opens a dialog for a name and a URL.
   Headroom shows the secret (`whsec_...`) once. Copy it then.
 - The URL must use https and must point to a public address, not to an internal address.
   A development instance also accepts http.
   **Add** stays disabled until the name is filled in and the URL is valid.
   The server checks the URL again.
-- Each Webhook has **Rename**, **New secret** and **Delete**. **Delete** also deletes the unsent Events of the Webhook.
+- The ⋮ menu of each Webhook has **Rename**, **New secret** and **Delete**. **Delete** also deletes the unsent Events of the Webhook.
   **New secret** replaces the old secret at once. Headroom shows the new secret once.
 - Headroom sends every Allocation and Time off create, change and delete to every Webhook.
   Headroom also sends an Event when a Project status changes. Other Project edits send no Event.
