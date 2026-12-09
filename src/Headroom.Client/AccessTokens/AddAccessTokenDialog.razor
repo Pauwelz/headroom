@@ -1,7 +1,8 @@
 @inject AccessTokenApi Api
 
 @* Adds an Access token. The dialog closes with the NewAccessTokenResponse, or shows the server error and keeps the input. *@
-<MudDialog>
+@* None: the dialog would take the focus from the AutoFocus field, and the blur shows the Required error. *@
+<MudDialog DefaultFocus="DefaultFocus.None">
     <DialogContent>
         @if (_error is not null)
         {
