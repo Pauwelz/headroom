@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - The sidebar has two sections. **Planning** holds Schedule, Time off, Projects, Utilisation and People. **Settings** holds **My account** and **Company**. The Settings page is now the Company page. Its URL stays `/settings`.
 - Every page opens with the same header bar. It shows the page name, then the period, the filters and the actions, and it stays in view when you scroll. Schedule, Time off, Utilisation and Company use the same arrows to move between periods.
+- On the Schedule, a day at 100% or more fills the whole cell, as public holidays and Time off do.
 - Time off is purple on every screen: the Schedule, the Time off calendar, the year heatmap and Utilisation.
 - Utilisation uses the band colours of the Schedule, so a colour means the same on both screens. Days without a Contract show as an empty outline. The heatmap is easier to read in light mode.
 - The Time off calendar and the Utilisation grid sit on a white panel, like the Schedule.

@@ -96,9 +96,9 @@
 .sub .label { grid-row: 1; grid-column: 1; }
 .sub .cell { grid-row: 1; }
 
-/* A gap above each Person group: the page grey shows through.  The top padding keeps a full bar apart from the row above. Time off is hatched. */
+/* A gap above each Person group: the page grey shows through. A day at 100% fills the whole cell, as the shading does. Time off is hatched. */
 .group { margin-top: 10px; border-top: 1px solid var(--mud-palette-lines-default); border-bottom-width: 2px; }
-.group .cell { border-left-color: transparent; padding-top: 6px; }
+.group .cell { border-left-color: transparent; }
 .b-off { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--mud-palette-secondary) 70%, transparent) 0 2px, transparent 2px 5px); }
 /* From 46 days: the day number only. */
 .narrow .header .head { font-size: 0.6rem; }
