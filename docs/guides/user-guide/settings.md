@@ -1,6 +1,6 @@
-# Settings page (Planners only)
+# Company page (Planners only)
 
-![The Settings page with the nav on the left, and the Company, Instance and Access and integrations groups on the right](images/settings.png)
+![The Company page with the nav on the left, and the Company, Instance and Access and integrations groups on the right](images/settings.png)
 
 The page has three groups: **Company**, **Instance** and **Access and integrations**.
 - The nav on the left lists each area. Click an area to jump to it. On a phone, the nav shows above the page.

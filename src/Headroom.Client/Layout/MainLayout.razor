@@ -36,9 +36,13 @@
     </MudAppBar>
     <MudDrawer @bind-Open="_drawerOpen" Elevation="0" Variant="DrawerVariant.Responsive" ClipMode="DrawerClipMode.Always">
         <MudNavMenu>
-            @foreach (var item in NavItem.For(_me?.IsPlanner == true))
+            @foreach (var section in NavItem.For(_me?.IsPlanner == true).GroupBy(i => i.Section))
             {
-                <MudNavLink Href="@item.Href" Icon="@item.Icon">@item.Label</MudNavLink>
+                <MudText Typo="Typo.overline" Class="px-4 pt-3 d-block">@section.Key</MudText>
+                @foreach (var item in section)
+                {
+                    <MudNavLink Href="@item.Href" Icon="@item.Icon">@item.Label</MudNavLink>
+                }
             }
         </MudNavMenu>
     </MudDrawer>

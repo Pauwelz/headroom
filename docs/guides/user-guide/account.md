@@ -26,7 +26,7 @@ Every Person can allow a token to change things with **Can change**.
   Revoke it to remove it. Headroom does not renew or delete tokens by itself. To get a new token, create one.
 - Send the token in the header `Authorization: Bearer <token>`.
 - **Revoke** stops one token at once. The other tokens keep working.
-- You see only your own tokens on this page. A Planner sees all tokens on the [Settings page](settings.md).
+- You see only your own tokens on this page. A Planner sees all tokens on the [Company page](settings.md).
 - A token stops working when its Person has left, or when a Planner deletes the Person.
 - A token cannot create, list or revoke Access tokens. Use the page for that.
 
@@ -42,6 +42,6 @@ It is not an Access token. Use an Access token only for a client that cannot use
   **Last used** is the date of the newest token of the Connection. A Connection that no one used yet shows "Never".
 - **Can change** shows whether you allowed the app to change the planning. Every Person can allow it. The app then has the rights of that Person.
 - **Revoke** stops one Connection at once. The app must ask you to connect again. Your other Connections keep working.
-- You see only your own Connections on this page. A Planner sees all Connections on the [Settings page](settings.md).
+- You see only your own Connections on this page. A Planner sees all Connections on the [Company page](settings.md).
 - A Connection stops working 30 days after you allowed the app. Use does not extend it. The app then asks you to connect again.
 - A Connection stops working when its Person has left, or when a Planner deletes the Person.
