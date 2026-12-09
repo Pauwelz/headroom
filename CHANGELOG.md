@@ -13,6 +13,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Utilisation uses the band colours of the Schedule, so a colour means the same on both screens. Days without a Contract show as an empty outline. The heatmap is easier to read in light mode.
 - The Time off calendar and the Utilisation grid sit on a white panel, like the Schedule.
 - Hours show as "40 h". The add buttons say **Add Client** and **Add Contract**.
+- Headroom writes log lines for a failed webhook send, a refused Company login with its reason, app start, a People import and the daily delete. No log line holds a Person id, a name, an email or a webhook URL.
 
 ### Fixed
 

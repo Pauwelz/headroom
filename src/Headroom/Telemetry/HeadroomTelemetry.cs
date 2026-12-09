@@ -33,8 +33,11 @@ public static class HeadroomTelemetry
         ["url.path", "url.query", "url.full", "http.url", "http.target", "db.statement", "db.query.text"];
 
     // True when an exporter is set. The settings page and the registration use this one check.
-    public static bool ExporterSet(IConfiguration configuration) =>
-        !string.IsNullOrEmpty(configuration[ConnectionStringKey]) || OtlpEndpointKeys.Any(key => !string.IsNullOrEmpty(configuration[key]));
+    public static bool ExporterSet(IConfiguration configuration) => AzureMonitorOn(configuration) || OtlpOn(configuration);
+
+    public static bool AzureMonitorOn(IConfiguration configuration) => !string.IsNullOrEmpty(configuration[ConnectionStringKey]);
+
+    public static bool OtlpOn(IConfiguration configuration) => OtlpEndpointKeys.Any(key => !string.IsNullOrEmpty(configuration[key]));
 
     // Probes and static files are not operations anyone reads, and they hid the real requests in Application Insights.
     public static bool Traced(HttpContext http) => http.Request.Path != "/health" && !Path.HasExtension(http.Request.Path.Value);
@@ -49,8 +52,8 @@ public static class HeadroomTelemetry
     public static IServiceCollection AddHeadroomTelemetry(this IServiceCollection services, IConfiguration configuration)
     {
         if (!ExporterSet(configuration)) return services;
-        var azureMonitor = !string.IsNullOrEmpty(configuration[ConnectionStringKey]);
-        var otlp = OtlpEndpointKeys.Any(key => !string.IsNullOrEmpty(configuration[key]));
+        var azureMonitor = AzureMonitorOn(configuration);
+        var otlp = OtlpOn(configuration);
 
         // Registered before the exporters, so the processor runs before they see the span.
         services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(Name).AddSource("Npgsql").AddSource(McpSourceName).AddProcessor(new StripPersonalData()));

@@ -37,7 +37,7 @@ public record CompanyIdentity(string Issuer, string Subject, string? Email, stri
         if (Email is not { } email || !PeopleWrites.IsEmail(email)) return;
         // The database collation ignores case, so this compare ignores case too.
         if (await db.People.AnyAsync(p => p.Email == email && p.Id != person.Id))
-            log.LogWarning("Company login kept the old email of Person {PersonId}: another Person has the new email.", person.Id);
+            log.LogWarning("Company login kept the old email: another Person has the new email.");
         else person.Email = email;
     }
 }

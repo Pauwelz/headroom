@@ -170,7 +170,7 @@ public class CompanyLoginTests : IClassFixture<CompanyLoginApp>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task ANewEmailThatAnotherPersonHasKeepsTheOldEmailAndLogsTheIdOnly()
+    public async Task ANewEmailThatAnotherPersonHasKeepsTheOldEmailAndLogsNoPersonalData()
     {
         var email = NewEmail();
         var person = await AddPersonAsync(email);
@@ -183,7 +183,8 @@ public class CompanyLoginTests : IClassFixture<CompanyLoginApp>, IAsyncLifetime
         Assert.Equal("/", callback.Headers.Location!.OriginalString);
         Assert.Equal(HttpStatusCode.OK, await MeAsync(client));
         Assert.Equal(email, (await ReloadAsync(person.Id)).Email);
-        var warning = Assert.Single(_app.Logs.Messages, m => m.Contains(person.Id.ToString()));
+        var warning = Assert.Single(_app.Logs.Messages, m => m.Contains("kept the old email"));
+        Assert.DoesNotContain(person.Id.ToString(), warning);
         Assert.DoesNotContain(other.Email, warning, StringComparison.OrdinalIgnoreCase);
     }
 

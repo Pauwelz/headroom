@@ -14,8 +14,11 @@ public class EntraImportApp : HeadroomApp
 {
     public FakeGraph Graph { get; } = new();
 
+    public LogCapture Logs { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureServices(services => services.AddHttpClient<EntraDirectory>().ConfigurePrimaryHttpMessageHandler(() => Graph));
+        builder.ConfigureServices(services => services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(Logs)
+            .AddHttpClient<EntraDirectory>().ConfigurePrimaryHttpMessageHandler(() => Graph));
 }
 
 public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
@@ -33,6 +36,8 @@ public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
         app.Graph.Members.Clear();
         app.Graph.Photos.Clear();
         app.Graph.Requests.Clear();
+        app.Graph.GroupsError = null;
+        app.Provider.RefuseCode = false;
     }
 
     public async ValueTask InitializeAsync()
@@ -150,6 +155,8 @@ public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
         var result = await response.Content.ReadFromJsonAsync<ImportResultResponse>(Ct);
         Assert.Equal((2, 2, 1), (result!.Added, result.Linked, result.Updated));
         Assert.Contains(gone.Id, result.LeftGroup.Select(p => p.Id));
+        // Counts only: no name or email.
+        Assert.Contains($"The People import added 2, linked 2 and updated 1 People. {result.LeftGroup.Count} People left the group.", _app.Logs.Messages);
 
         await WithDb(async db =>
         {
@@ -207,6 +214,30 @@ public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         await WithDb(async db => Assert.False(await db.People.AnyAsync(p => p.CompanyLoginSubject == "u-first" || p.CompanyLoginSubject == "u-second")));
+    }
+
+    [Fact]
+    public async Task A_Graph_error_logs_the_status_and_not_the_answer()
+    {
+        _app.Graph.GroupsError = """{"error":{"code":"Authorization_RequestDenied","message":"Denied for leaky@example.com"}}""";
+
+        var done = await GraphAsync("/entra-id/groups?text=Team");
+
+        Assert.Contains("entraId=failed", done.Headers.Location!.OriginalString);
+        Assert.Contains("Microsoft Graph failed on the groups request: HttpRequestException Forbidden", _app.Logs.Messages);
+        Assert.DoesNotContain(_app.Logs.Messages, m => m.Contains("leaky@example.com"));
+    }
+
+    [Fact]
+    public async Task A_refused_Graph_sign_in_logs_the_AADSTS_code_only()
+    {
+        _app.Provider.RefuseCode = true;
+
+        var done = await GraphAsync("/entra-id/groups?text=Team");
+
+        Assert.Contains("entraId=failed", done.Headers.Location!.OriginalString);
+        // The whole Headroom line is the code. The OpenID Connect handler still logs the full message itself.
+        Assert.Contains("Entra ID refused the Graph sign-in: AADSTS65001", _app.Logs.Messages);
     }
 
     private static Person Linked(string oid, string name, string email) =>

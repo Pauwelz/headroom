@@ -121,6 +121,8 @@ public static class PeopleImport
         var left = LeftGroup(await db.People.AsNoTracking().ToListAsync(), members, tenant, today);
         await RemoveAsync(db, planner, MembersKind);
         await transaction.CommitAsync();
+        log.LogInformation("The People import added {Added}, linked {Linked} and updated {Updated} People. {Left} People left the group.",
+            added, linkedCount, updated, left.Count);
         return (new("ImportResult", added, linkedCount, updated, left), null);
     }
 
