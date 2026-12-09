@@ -14,10 +14,9 @@
                                OnClick="() => ExpandedChanged.InvokeAsync(!expanded)" />
             }
         </div>
-        @if (Expanded ?? true)
-        {
+        <MudCollapse Expanded="@(Expanded ?? true)">
             <div class="mt-3">@ChildContent</div>
-        }
+        </MudCollapse>
     </MudPaper>
 </section>
 
