@@ -81,7 +81,7 @@ Then follow these steps in order to set up the new Instance.
 
 1. Set the Company days off. Open the **Company** page.
    Add each Company day off for the year. See [Company page](settings.md).
-2. Add the People with their Contracts. Open the **People** page and use the **Add a Person** box.
+2. Add the People with their Contracts. Open the **People** page and select **Add Person**.
    Enter the first Contract in the same dialog. See [People page](people.md).
 3. Add the Clients and Projects. Open the **Projects** page.
    Select **+ Client**, then select **+** on the Client group to add a Project. See [Projects page](projects.md).

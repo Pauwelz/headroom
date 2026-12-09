@@ -1,8 +1,5 @@
-/* The desk: one box per job. Only "Add a Person" always shows. */
+/* The desk: one box per job. */
 .desk { display: grid; gap: 20px; max-width: var(--hr-content-width); }
-/* ::deep: scoped CSS does not reach the root of MudPaper. */
-.desk ::deep .add { border-top: 3px solid var(--mud-palette-primary); }
-.import { margin: 14px 0 0; color: var(--mud-palette-text-secondary); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 
 .who { font-weight: 600; }
 .sub { font-size: .8rem; color: var(--mud-palette-text-secondary); }
@@ -27,6 +24,7 @@
 .everyone-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 8px; }
 .search { flex: 0 1 360px; }
 /* The grid sits on the MudList root. A Person who left shows in grey. */
+/* ::deep: scoped CSS does not reach the root of MudList. */
 .desk ::deep .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 2px 16px; padding: 0; }
 .desk ::deep .names .gone { color: var(--mud-palette-text-secondary); }
 .empty { color: var(--mud-palette-text-secondary); margin: 8px 0 0; }

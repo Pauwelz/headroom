@@ -8,9 +8,18 @@
 
 <PageTitle>People - Headroom</PageTitle>
 
-<PageHeader Title="People" />
+<PageHeader Title="People">
+    <Actions>
+        @* A full page load: the import starts with a short visit to Entra ID. *@
+        <MudTooltip Text="Links People from Microsoft Entra ID, so they can log in.">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CloudDownload"
+                       OnClick="@(() => Navigation.NavigateTo("/entra-id/import", forceLoad: true))">Import from Entra ID</MudButton>
+        </MudTooltip>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AddAsync">Add Person</MudButton>
+    </Actions>
+</PageHeader>
 
-@* Adding People comes first. The New, Leaving and Everyone boxes show only when they have People. *@
+@* The New, Leaving and Everyone boxes show only when they have People. *@
 @if (_people is null)
 {
     <LoadingSkeleton />
@@ -25,17 +34,10 @@ else
     @* Escape closes the side panel, also when the ⋮ menu kept the focus. *@
     <div class="page" @onkeydown="@(e => { if (e.Key == "Escape") _openId = null; })">
     <div class="desk">
-        <MudPaper Outlined="true" Class="pa-4 add">
-            <MudText Typo="Typo.h6" GutterBottom="true">Add a Person</MudText>
-            <AddPersonForm @key="_addCount" Added="AddedAsync" />
-            <p class="import">
-                Is the Person in Microsoft Entra ID?
-                @* A full page load: the import starts with a short visit to Entra ID. *@
-                <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CloudDownload"
-                           OnClick="@(() => Navigation.NavigateTo("/entra-id/import", forceLoad: true))">Import from Entra ID</MudButton>
-                The import links them, so they can log in.
-            </p>
-        </MudPaper>
+        @if (_people.Count == 0)
+        {
+            <MudText Class="mud-text-secondary">No People yet. Select Add Person, or Import from Entra ID.</MudText>
+        }
 
         @if (newPeople.Count > 0)
         {
@@ -122,7 +124,6 @@ else
     private string? _search;
     private bool _showLeft;
     private Guid? _openId;
-    private int _addCount;
     private ElementReference _panel;
     private bool _focusPanel;
 
@@ -146,10 +147,11 @@ else
         catch (ApiException e) { Snackbar.Add(e.Message, Severity.Error); _people ??= []; }
     }
 
-    private async Task AddedAsync(string name)
+    private async Task AddAsync()
     {
+        var dialog = await Dialogs.ShowAsync<AddPersonDialog>("Add Person");
+        if ((await dialog.Result) is not { Canceled: false, Data: string name }) return;
         Snackbar.Add($"Added {name}.", Severity.Success);
-        _addCount++;
         await LoadAsync();
     }
 

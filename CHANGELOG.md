@@ -16,6 +16,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Hours show as "40 h". The add buttons say **Add Client** and **Add Contract**.
 - Every date shows as ISO 8601, for example 2027-02-22. This replaces 22/02/2027 and "22 Feb". You can type a date in this form in each date field.
 - Webhooks, Connected apps, Company days off and Access tokens have an **Add** button that opens a dialog, instead of a row at the bottom of the table.
+- **Add Person** and **Import from Entra ID** are in the header of the People page. **Add Person** opens a dialog, instead of the Add a Person box.
 - Row actions look the same everywhere. A row with one or two actions has icon buttons with a tooltip. A row with more actions has a ⋮ menu. Delete and Revoke are red.
 - The People page, the menu of the Company page, the Utilisation breakdown and the Contracts table use the standard components of the app.
 - Today has one marker on the Schedule, Utilisation and Time off: lines at the sides of the day. The Time off calendar marks today's date. Day cells have the same corners and gaps.

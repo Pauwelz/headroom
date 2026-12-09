@@ -2,9 +2,9 @@
 
 The server refuses this page for a Person who is not a Planner.
 
-The page has up to four boxes. A box shows only when it has People.
+The page header has **Add Person** and **Import from Entra ID**.
+The page has up to three boxes. A box shows only when it has People.
 
-- **Add a Person** is always at the top. It also has the link to the import from Entra ID.
 - **New and starting soon** lists the People whose first Contract started 30 days ago or later, also when it starts in the future.
   The first to start comes first.
 - **Leaving soon** lists the People with an end date of today or later. The first to leave comes first.
@@ -37,7 +37,7 @@ Status values:
 
 The import adds the members of the Entra ID group that a Planner chose in [Settings](settings.md).
 
-1. Select **Import from Entra ID** in the **Add a Person** box. Headroom may send you to Microsoft for a moment, then shows the import page.
+1. Select **Import from Entra ID** in the page header. Headroom may send you to Microsoft for a moment, then shows the import page.
 2. The page lists each member who is not a linked Person yet.
    - A member with the same email as an existing Person links to that Person.
    - For every other member, choose **Add as a new Person** or **Link to** an Unlinked Person.
@@ -51,7 +51,7 @@ The import adds the members of the Entra ID group that a Planner chose in [Setti
 
 ## Add a Person
 
-Use the **Add a Person** box at the top of the page.
+Select **Add Person** in the page header. A dialog opens.
 
 1. Enter the name. You do not enter an email. The Person is an Unlinked Person, for example a future hire.
    They cannot log in until the import links them to their Microsoft account.
@@ -59,7 +59,7 @@ Use the **Add a Person** box at the top of the page.
 3. Choose the **Hours**: 8 h Monday to Friday (the default), 4 days, half time or 0 h.
    For other hours, select the hours in the new row afterwards and edit the Contract.
 4. Tick **Planner** if the Person must be a Planner.
-5. Select **Add Person**. **Add Person** stays disabled until the name and the start date are filled in.
+5. Select **Add**. **Add** stays disabled until the name and the start date are filled in.
    The Person shows in **New and starting soon** and in **Everyone**.
 
 ## Details card
