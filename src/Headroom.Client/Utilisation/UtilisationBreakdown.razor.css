@@ -1,6 +1,4 @@
 .breakdown { max-width: 480px; }
-.lines { width: 100%; margin: 8px 0; border-collapse: collapse; }
-.lines td { padding: 2px 4px; }
-.lines td + td { text-align: right; font-variant-numeric: tabular-nums; }
-.lines tr.total td { border-top: 1px solid var(--mud-palette-lines-default); font-weight: 700; }
-.lines small { color: var(--mud-palette-text-secondary); }
+/* MudSimpleTable has no number-column or total-row styles. */
+.lines ::deep td + td { text-align: right; font-variant-numeric: tabular-nums; }
+.lines ::deep tr.total td { border-top: 1px solid var(--mud-palette-lines-default); font-weight: 700; }

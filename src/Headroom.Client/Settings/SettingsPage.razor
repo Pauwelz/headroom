@@ -13,16 +13,16 @@
 <div class="settings">
     <nav class="settings-nav" aria-label="Settings sections">
         <MudText Typo="Typo.subtitle2">Company</MudText>
-        <a href="settings#company-name">Company name</a>
-        <a href="settings#days-off">Company days off</a>
-        <a href="settings#entra-group">Entra ID group</a>
+        <MudLink Href="settings#company-name" Color="Color.Inherit" Underline="Underline.Hover">Company name</MudLink>
+        <MudLink Href="settings#days-off" Color="Color.Inherit" Underline="Underline.Hover">Company days off</MudLink>
+        <MudLink Href="settings#entra-group" Color="Color.Inherit" Underline="Underline.Hover">Entra ID group</MudLink>
         <MudText Typo="Typo.subtitle2" Class="mt-3">Instance</MudText>
-        <a href="settings#telemetry">Telemetry</a>
+        <MudLink Href="settings#telemetry" Color="Color.Inherit" Underline="Underline.Hover">Telemetry</MudLink>
         <MudText Typo="Typo.subtitle2" Class="mt-3">Access and integrations</MudText>
-        <a href="settings#tokens">Access tokens @Badge(_expiringSoon, SettingsSummary.TokensExpiringSoonLabel(_expiringSoon))</a>
-        <a href="settings#apps">Connected apps</a>
-        <a href="settings#connections">Connections</a>
-        <a href="settings#webhooks">Webhooks @Badge(_failedEventCount, SettingsSummary.FailedEventsLabel(_failedEventCount))</a>
+        <MudLink Href="settings#tokens" Color="Color.Inherit" Underline="Underline.Hover">Access tokens @Badge(_expiringSoon, SettingsSummary.TokensExpiringSoonLabel(_expiringSoon))</MudLink>
+        <MudLink Href="settings#apps" Color="Color.Inherit" Underline="Underline.Hover">Connected apps</MudLink>
+        <MudLink Href="settings#connections" Color="Color.Inherit" Underline="Underline.Hover">Connections</MudLink>
+        <MudLink Href="settings#webhooks" Color="Color.Inherit" Underline="Underline.Hover">Webhooks @Badge(_failedEventCount, SettingsSummary.FailedEventsLabel(_failedEventCount))</MudLink>
     </nav>
 
     <div class="settings-body">
@@ -57,7 +57,7 @@
     private int _failedEventCount;
     private ConnectionsSection? _connections;
 
-    // The nav badge shows the number. Screen readers hear the label instead.
+    // The nav chip shows the number. Screen readers hear the label instead.
     private static RenderFragment Badge(int count, string label) => count == 0 ? _ => { } :
-        @<span><span class="badge" aria-hidden="true">@count</span><span class="sr-only">, @label</span></span>;
+        @<span><MudChip T="string" Size="Size.Small" Color="Color.Warning" aria-hidden="true">@count</MudChip><span class="sr-only">, @label</span></span>;
 }

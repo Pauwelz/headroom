@@ -28,30 +28,39 @@
             <MudButton Size="Size.Small" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
                        OnClick="() => ContractAsync(null)">Add Contract</MudButton>
         </MudStack>
-        <MudTable Items="Person.Contracts" Dense="true" Elevation="0" Class="mt-2" HorizontalScrollbar="true">
-            <HeaderContent>
-                <MudTh>From</MudTh><MudTh>To</MudTh>
-                <MudTh>Mon</MudTh><MudTh>Tue</MudTh><MudTh>Wed</MudTh><MudTh>Thu</MudTh><MudTh>Fri</MudTh><MudTh>Sat</MudTh><MudTh>Sun</MudTh>
-                <MudTh>Hours per week</MudTh><MudTh></MudTh>
-            </HeaderContent>
-            <RowTemplate>
-                <MudTd>@DisplayDate.Format(context.StartDate)</MudTd>
-                <MudTd>@DisplayDate.Format(context.EndDate, "open")</MudTd>
-                @foreach (var hours in context.Hours.ToArray())
+        <MudSimpleTable Dense="true" Class="mt-2">
+            <thead>
+                <tr>
+                    <th>From</th><th>To</th>
+                    <th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th>
+                    <th>Hours per week</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var contract in Person.Contracts)
                 {
-                    <MudTd>@PeopleDesk.Number(hours)</MudTd>
+                    <tr>
+                        <td>@DisplayDate.Format(contract.StartDate)</td>
+                        <td>@DisplayDate.Format(contract.EndDate, "open")</td>
+                        @foreach (var hours in contract.Hours.ToArray())
+                        {
+                            <td>@PeopleDesk.Number(hours)</td>
+                        }
+                        <td>@PeopleDesk.Number(contract.HoursPerWeek) h</td>
+                        <td>
+                            <MudTooltip Text="Edit Contract">
+                                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Edit Contract"
+                                               OnClick="() => ContractAsync(contract)" />
+                            </MudTooltip>
+                            <ReasonTooltip Reason="@(Person.Contracts.Count == 1 ? "A Person keeps at least one Contract." : "Delete Contract")">
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Delete Contract"
+                                               Disabled="@(Person.Contracts.Count == 1)" OnClick="() => DeleteAsync(contract)" />
+                            </ReasonTooltip>
+                        </td>
+                    </tr>
                 }
-                <MudTd>@PeopleDesk.Number(context.HoursPerWeek) h</MudTd>
-                <MudTd>
-                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Edit Contract"
-                                   OnClick="() => ContractAsync(context)" />
-                    <ReasonTooltip Reason="@(Person.Contracts.Count == 1 ? "A Person keeps at least one Contract." : null)">
-                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" aria-label="Delete Contract"
-                                       Disabled="@(Person.Contracts.Count == 1)" OnClick="() => DeleteAsync(context)" />
-                    </ReasonTooltip>
-                </MudTd>
-            </RowTemplate>
-        </MudTable>
+            </tbody>
+        </MudSimpleTable>
     </MudPaper>
 
     <EmploymentCard Person="Person" Everyone="Everyone" Changed="Changed" />
