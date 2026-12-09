@@ -109,6 +109,6 @@
 .months .label { min-height: 0; }
 
 /* Today: a solid header day and two lines through every row, under the sticky label. In a sub-row the lines sit under the bars, so a % label stays readable. */
-.header .head.today, .header .head.today .weekday { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); font-weight: 700; }
-.cell.today::after { content: ""; position: absolute; inset: 0 -1px; z-index: 2; border-left: 2px solid var(--mud-palette-primary); border-right: 2px solid var(--mud-palette-primary); pointer-events: none; }
+.header .head.today, .header .head.today .weekday { background: var(--hr-today-color); color: var(--mud-palette-primary-text); font-weight: 700; }
+.cell.today::after { content: ""; position: absolute; inset: 0 -1px; z-index: 2; border-left: var(--hr-today-width) solid var(--hr-today-color); border-right: var(--hr-today-width) solid var(--hr-today-color); pointer-events: none; }
 .sub .cell.today::after { z-index: 0; }
