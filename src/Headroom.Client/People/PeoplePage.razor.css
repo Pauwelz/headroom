@@ -1,8 +1,7 @@
 /* The desk: one box per job. Only "Add a Person" always shows. */
 .desk { display: grid; gap: 20px; max-width: var(--hr-content-width); }
-.box { padding: 16px 20px; background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
-.box.add { border-top: 3px solid var(--mud-palette-primary); }
-h2 { margin: 0 0 10px; font-family: var(--hr-display); font-size: 1.25rem; font-weight: 600; }
+/* ::deep: scoped CSS does not reach the root of MudPaper. */
+.desk ::deep .add { border-top: 3px solid var(--mud-palette-primary); }
 .import { margin: 14px 0 0; color: var(--mud-palette-text-secondary); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 
 .who { font-weight: 600; }
@@ -26,22 +25,15 @@ h2 { margin: 0 0 10px; font-family: var(--hr-display); font-size: 1.25rem; font-
 .hours:hover { border-color: var(--mud-palette-lines-inputs); }
 
 .everyone-head { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-bottom: 8px; }
-.everyone-head h2 { margin: 0; }
 .search { flex: 0 1 360px; }
-.names { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 2px 16px; }
-.names li { min-width: 0; }
-/* A plain button centres its content; each entry starts at the left edge. */
-.names button { display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; text-align: left;
-                background: none; border: 1px solid transparent; border-radius: 4px; padding: 6px 8px; font: inherit; color: inherit; cursor: pointer; }
-.names button:hover { background: var(--mud-palette-action-default-hover); border-color: var(--mud-palette-lines-default); }
-.names button.gone { color: var(--mud-palette-text-secondary); }
+/* The grid sits on the MudList root. A Person who left shows in grey. */
+.desk ::deep .names { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 2px 16px; padding: 0; }
+.desk ::deep .names .gone { color: var(--mud-palette-text-secondary); }
 .empty { color: var(--mud-palette-text-secondary); margin: 8px 0 0; }
-.text-link { background: none; border: 0; padding: 12px 0 0; color: var(--mud-palette-primary); font: inherit; cursor: pointer; text-decoration: underline; }
-button:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; }
 
 .panel { padding: 12px 20px 24px; outline: none; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.panel-head h2 { margin: 0; font-size: 1.5rem; }
+.panel-head h2 { margin: 0; font-family: var(--hr-display); font-size: 1.5rem; font-weight: 600; }
 
 /* Narrow: each row stacks. The Person on one line, then the date, the Planner switch and the menu. The hours are in Everyone. */
 @media (max-width: 700px) {

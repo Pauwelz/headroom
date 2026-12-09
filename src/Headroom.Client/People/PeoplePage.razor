@@ -25,8 +25,8 @@ else
     @* Escape closes the side panel, also when the ⋮ menu kept the focus. *@
     <div class="page" @onkeydown="@(e => { if (e.Key == "Escape") _openId = null; })">
     <div class="desk">
-        <section class="box add">
-            <h2>Add a Person</h2>
+        <MudPaper Outlined="true" Class="pa-4 add">
+            <MudText Typo="Typo.h6" GutterBottom="true">Add a Person</MudText>
             <AddPersonForm @key="_addCount" Added="AddedAsync" />
             <p class="import">
                 Is the Person in Microsoft Entra ID?
@@ -35,68 +35,68 @@ else
                            OnClick="@(() => Navigation.NavigateTo("/entra-id/import", forceLoad: true))">Import from Entra ID</MudButton>
                 The import links them, so they can log in.
             </p>
-        </section>
+        </MudPaper>
 
         @if (newPeople.Count > 0)
         {
-            <section class="box">
-                <h2>New and starting soon</h2>
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.h6" GutterBottom="true">New and starting soon</MudText>
                 <table class="rows">
                     <tbody>
                         @foreach (var p in newPeople) { @Row(p, $"First day {DisplayDate.Format(p.Contracts[0].StartDate)}") }
                     </tbody>
                 </table>
-            </section>
+            </MudPaper>
         }
 
         @if (leaving.Count > 0)
         {
-            <section class="box">
-                <h2>Leaving soon</h2>
+            <MudPaper Outlined="true" Class="pa-4">
+                <MudText Typo="Typo.h6" GutterBottom="true">Leaving soon</MudText>
                 <table class="rows">
                     <tbody>
                         @foreach (var p in leaving) { @Row(p, $"Last day {DisplayDate.Format(p.EndDate)}") }
                     </tbody>
                 </table>
-            </section>
+            </MudPaper>
         }
 
         @if (_people.Count > 0)
         {
-            <section class="box">
+            <MudPaper Outlined="true" Class="pa-4">
                 <div class="everyone-head">
-                    <h2>Everyone</h2>
+                    <MudText Typo="Typo.h6">Everyone</MudText>
                     <div class="search">
                         <MudTextField @bind-Value="_search" Immediate="true" Placeholder="Search name or email" Clearable="true"
                                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
                                       Variant="Variant.Outlined" Margin="Margin.Dense" />
                     </div>
                 </div>
-                <ul class="names">
+                <MudList T="string" Class="names" Dense="true">
                     @foreach (var p in listed)
                     {
-                        <li>
-                            <button class="@(p.Status == PersonStatus.Left ? "gone" : null)" title="@Summary(p, withName: true)" @onclick="() => Open(p.Id)">
+                        <MudListItem T="string" Class="@(p.Status == PersonStatus.Left ? "gone" : null)" title="@Summary(p, withName: true)" OnClick="() => Open(p.Id)">
+                            <span class="person">
                                 <PersonAvatar Person="p" />
                                 <span class="text">
                                     <span class="who">@p.Name</span>
                                     <span class="sub">@Summary(p, withName: false)</span>
                                 </span>
-                            </button>
-                        </li>
+                            </span>
+                        </MudListItem>
                     }
-                </ul>
+                </MudList>
                 @if (listed.Count == 0)
                 {
                     <p class="empty">No People match. Clear the search@(_showLeft || leftCount == 0 ? "" : " or show the People who left").</p>
                 }
                 @if (leftCount > 0)
                 {
-                    <button class="text-link" @onclick="() => _showLeft = !_showLeft">
+                    <MudButton Variant="Variant.Text" Color="Color.Primary" Class="mt-2" OnClick="() => _showLeft = !_showLeft">
                         @(_showLeft ? "Hide the People who left" : $"Show the {leftCount} who left")
-                    </button>
+                    </MudButton>
                 }
-            </section>
+            </MudPaper>
         }
     </div>
 
