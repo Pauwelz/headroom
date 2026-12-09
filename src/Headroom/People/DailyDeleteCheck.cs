@@ -23,8 +23,9 @@ public sealed class DailyDeleteCheck(IServiceScopeFactory scopes, TimeProvider t
         {
             using var scope = scopes.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
-            await PersonDeleter.DeleteDueAsync(db, today);
-            await EventRetention.DeleteExpiredAsync(db, time.GetUtcNow());
+            var people = await PersonDeleter.DeleteDueAsync(db, today);
+            var events = await EventRetention.DeleteExpiredAsync(db, time.GetUtcNow());
+            log.LogInformation("The daily delete deleted {People} People and {Events} expired Events.", people, events);
         }
         catch (Exception e)
         {

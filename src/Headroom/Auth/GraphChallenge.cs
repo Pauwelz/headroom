@@ -116,7 +116,7 @@ public static class GraphChallenge
         // A linked Planner passed the tenant check at their login.
         if (person is not null && identity is not null && identity.Issuer == person.CompanyLoginIssuer && identity.Subject == person.CompanyLoginSubject)
             return person;
-        log.LogWarning("Graph sign-in of Person {PersonId} came back with another Entra ID account.", id);
+        log.LogWarning("Graph sign-in of a Planner came back with another Entra ID account.");
         return null;
     }
 }

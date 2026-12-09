@@ -96,6 +96,8 @@ app.MapRazorComponents<App>()
     .AddAdditionalAssemblies(typeof(Headroom.Client._Imports).Assembly)
     .RequireAuthorization();
 
+app.Logger.LogInformation("{Version} started. Azure Monitor: {AzureMonitor}. OTLP: {Otlp}.", Headroom.Client.Shell.AppVersion.Text,
+    HeadroomTelemetry.AzureMonitorOn(app.Configuration) ? "on" : "off", HeadroomTelemetry.OtlpOn(app.Configuration) ? "on" : "off");
 app.Run();
 
 // Lets the integration tests start the app.

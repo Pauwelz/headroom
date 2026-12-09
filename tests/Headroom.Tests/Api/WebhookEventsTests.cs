@@ -14,6 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Headroom.Tests.Api;
 
@@ -171,7 +172,8 @@ public class WebhookEventsTests : IClassFixture<WebhookApp>, IAsyncLifetime
     {
         using var scope = _factory.Services.CreateScope();
         var sender = new EventSender(scope.ServiceProvider.GetRequiredService<HeadroomDbContext>(),
-            scope.ServiceProvider.GetRequiredService<IHttpClientFactory>(), new FakeTimeProvider(now));
+            scope.ServiceProvider.GetRequiredService<IHttpClientFactory>(), new FakeTimeProvider(now),
+            scope.ServiceProvider.GetRequiredService<ILogger<EventSender>>());
         await sender.SendPendingAsync();
     }
 

@@ -30,19 +30,20 @@ public static class CompanyLoginCallback
         var tenant = Guid.Parse(http.RequestServices.GetRequiredService<IOptions<EntraIdOptions>>().Value.TenantId);
         var identity = CompanyIdentity.FromClaims(claim => context.Principal?.FindFirstValue(claim));
         // Only the configured tenant may log in.
-        if (identity is not null && !(Guid.TryParse(identity.Issuer, out var tid) && tid == tenant)) identity = null;
+        var wrongTenant = identity is not null && !(Guid.TryParse(identity.Issuer, out var tid) && tid == tenant);
 
         var today = BrusselsTime.Today(time);
-        var person = identity is null ? null
+        var person = identity is null || wrongTenant ? null
             : await db.InstanceSettings.AnyAsync() ? await identity.FindPersonAsync(db) : await AddFirstPlannerAsync(db, identity, today);
-        // Every refusal gives one outcome: the answer never says whether an email is known.
+        var log = http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(CompanyLoginCallback));
+        // Every refusal gives one outcome: the answer never says whether an email is known. Only the log has the reason.
         if (person is null || !person.CanLogIn(today))
         {
+            log.LogInformation("Company login refused: {Reason}.", wrongTenant ? "wrong tenant" : person is null ? "unknown identity" : "the Person cannot log in");
             HeadroomMetrics.Login(success: false);
             http.Response.Redirect($"/login?companyLogin={CompanyLoginOutcome.Refused}");
             return;
         }
-        var log = http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(CompanyLoginCallback));
         await identity!.UpdatePersonAsync(db, person, log);
         await db.SaveChangesAsync(); // keeps the identifier of a first login, and the new name and email
         await LoginEndpoints.SignInAsync(http, person);

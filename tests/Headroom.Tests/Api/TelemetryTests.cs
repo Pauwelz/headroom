@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using Headroom.Auth;
 using Headroom.Client.Api;
 using Headroom.Data;
+using Headroom.Events;
 using Headroom.Telemetry;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -232,6 +233,75 @@ public class TelemetryTests : IAsyncLifetime
         await FlushAndStopAsync(factory);
         AssertNothingLeaks(expectSqlSpans: connectionString is not null, // only the Azure Monitor distro adds the SQL spans
             id, "first-login-ob@example.com", "Zebulon", "Quillfeather");
+    }
+
+    // Faults and rare work write log lines with ids and counts. No line holds a Person id, a name, an email or the webhook URL.
+    [Fact]
+    public async Task FaultsAndRareWorkExportLogLinesWithoutPersonalData()
+    {
+        const string token = "wh-token-91c2";
+        const string endedEmail = "telemetry-ended@example.com";
+        const string unknownEmail = "telemetry-unknown@example.com";
+        var receiver = new FailingReceiver($"Connection to https://receiver.example.com/hook?token={token} failed.");
+        var factory = StartFactory().WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            // The test sends the Events by hand.
+            services.Remove(services.Single(d => d.ImplementationType == typeof(EventSenderService)));
+            services.AddHttpClient(EventSender.ClientName).ConfigurePrimaryHttpMessageHandler(() => receiver);
+        }));
+        var planner = new Person { Name = Name, Email = Email, IsPlanner = true };
+        var ended = new Person { Name = Name, Email = endedEmail, EndDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-2) };
+        var hook = new Webhook { Name = "Flow", Url = $"https://receiver.example.com/hook?token={token}", Secret = EventSender.NewSecret() };
+        var now = DateTimeOffset.UtcNow;
+        Event answered500 = new() { WebhookId = hook.Id, Type = "t", Payload = "{}", DateCreated = now.AddSeconds(-2) },
+            threw = new() { WebhookId = hook.Id, Type = "t", Payload = "{}", DateCreated = now.AddSeconds(-1) };
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
+            db.InstanceSettings.Add(new InstanceSettings { CompanyName = "Acme", LastChangedBy = planner.Id });
+            db.People.AddRange(planner, ended);
+            db.Webhooks.Add(hook);
+            db.Events.AddRange(answered500, threw);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<EventSender>().SendPendingAsync(TestContext.Current.CancellationToken);
+        }
+        var provider = factory.Services.GetRequiredService<FakeProvider>();
+        (string Tenant, string Email)[] refusals =
+            [("22222222-2222-2222-2222-222222222222", Email), (HeadroomApp.TenantId, unknownEmail), (HeadroomApp.TenantId, endedEmail)];
+        foreach (var (tenant, email) in refusals)
+        {
+            var refused = await provider.LoginAsync(TestLogin.NewClient(factory), "/login/company",
+                ("sub", "s-" + email), ("tid", tenant), ("oid", "o-" + email), ("preferred_username", email), ("name", Name));
+            Assert.Equal("/login?companyLogin=refused", refused.Headers.Location!.OriginalString);
+        }
+
+        await FlushAndStopAsync(factory);
+        var logs = _logs.Snapshot();
+        static object? Value(LogRecord log, string key) => log.Attributes!.Single(a => a.Key == key).Value;
+        LogRecord Line(string text, LogLevel level) => Assert.Single(logs, l => l.Body?.Contains(text) == true && l.LogLevel == level);
+
+        var status = Line("the receiver answered {Status}", LogLevel.Warning);
+        Assert.Equal((hook.Id, answered500.Id, 500), (Value(status, "WebhookId"), Value(status, "EventId"), Value(status, "Status")));
+        var exception = Line("{ExceptionType}", LogLevel.Warning);
+        Assert.Equal((hook.Id, threw.Id, "HttpRequestException"), (Value(exception, "WebhookId"), Value(exception, "EventId"), Value(exception, "ExceptionType")));
+        Assert.Equal(["the Person cannot log in", "unknown identity", "wrong tenant"],
+            logs.Where(l => l.Body?.StartsWith("Company login refused") == true && l.LogLevel == LogLevel.Information).Select(l => (string)Value(l, "Reason")!).Order());
+        var start = Line("started. Azure Monitor", LogLevel.Information);
+        Assert.Equal(("on", "off"), (Value(start, "AzureMonitor"), Value(start, "Otlp")));
+        var delete = Line("The daily delete", LogLevel.Information);
+        Assert.Equal((0, 0), (Value(delete, "People"), Value(delete, "Events")));
+        AssertNothingLeaks(true, Email, endedEmail, unknownEmail, "Zebulon", "Quillfeather", planner.Id.ToString(), ended.Id.ToString(), token);
+    }
+
+    // Answers the first send with 500 and throws on the next, with the URL in the message.
+    private sealed class FailingReceiver(string message) : HttpMessageHandler
+    {
+        private int _sends;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            Interlocked.Increment(ref _sends) == 1
+                ? Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.InternalServerError))
+                : throw new HttpRequestException(message);
     }
 
     private static async Task FirstLoginAsync(WebApplicationFactory<Program> factory)

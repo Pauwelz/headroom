@@ -14,8 +14,11 @@ public class EntraImportApp : HeadroomApp
 {
     public FakeGraph Graph { get; } = new();
 
+    public LogCapture Logs { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder) =>
-        builder.ConfigureServices(services => services.AddHttpClient<EntraDirectory>().ConfigurePrimaryHttpMessageHandler(() => Graph));
+        builder.ConfigureServices(services => services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(Logs)
+            .AddHttpClient<EntraDirectory>().ConfigurePrimaryHttpMessageHandler(() => Graph));
 }
 
 public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
@@ -150,6 +153,8 @@ public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
         var result = await response.Content.ReadFromJsonAsync<ImportResultResponse>(Ct);
         Assert.Equal((2, 2, 1), (result!.Added, result.Linked, result.Updated));
         Assert.Contains(gone.Id, result.LeftGroup.Select(p => p.Id));
+        // Counts only: no name or email.
+        Assert.Contains($"The People import added 2, linked 2 and updated 1 People. {result.LeftGroup.Count} People left the group.", _app.Logs.Messages);
 
         await WithDb(async db =>
         {
