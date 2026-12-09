@@ -9,7 +9,7 @@ public static class EventRetention
 {
     public static readonly TimeSpan Period = TimeSpan.FromDays(30);
 
-    public static Task DeleteExpiredAsync(HeadroomDbContext db, DateTimeOffset now)
+    public static Task<int> DeleteExpiredAsync(HeadroomDbContext db, DateTimeOffset now)
     {
         var cutoff = now - Period;
         return db.Events.Where(e => e.DateCreated < cutoff).ExecuteDeleteAsync();

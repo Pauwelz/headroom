@@ -33,10 +33,11 @@ public static class PersonDeleter
         await transaction.CommitAsync();
     }
 
-    public static async Task DeleteDueAsync(HeadroomDbContext db, DateOnly today)
+    public static async Task<int> DeleteDueAsync(HeadroomDbContext db, DateOnly today)
     {
         var limit = today.AddMonths(-RetentionMonths);
         var due = await db.People.Where(p => p.EndDate <= limit).OrderBy(p => p.EndDate).ToListAsync();
         foreach (var person in due) await DeleteAsync(db, person);
+        return due.Count;
     }
 }

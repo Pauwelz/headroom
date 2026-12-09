@@ -76,7 +76,7 @@ public sealed class FakeProvider : HttpMessageHandler, IDisposable
         var form = HttpUtility.ParseQueryString(await request.Content!.ReadAsStringAsync(cancellationToken));
         LastTokenRequest = form.AllKeys.ToDictionary(k => k!, k => form[k]!);
         return RefuseCode
-            ? new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("""{"error":"invalid_client"}""", Encoding.UTF8, "application/json") }
+            ? new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("""{"error":"invalid_client","error_description":"AADSTS65001: refused@example.com has not consented."}""", Encoding.UTF8, "application/json") }
             : new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent($$"""{"id_token":"{{_idToken}}","access_token":"at","token_type":"Bearer","expires_in":3600}""", Encoding.UTF8, "application/json"),

@@ -9,7 +9,7 @@ namespace Headroom.Events;
 
 // Sends stored Events with Standard Webhooks headers. A failed Event keeps LastError and is retried with back-off until GiveUpAfter has passed (ADR 0004).
 // A replica claims an Event with a conditional update before it sends, so two replicas do not send the same Event together.
-public class EventSender(HeadroomDbContext db, IHttpClientFactory clients, TimeProvider time)
+public class EventSender(HeadroomDbContext db, IHttpClientFactory clients, TimeProvider time, ILogger<EventSender> log)
 {
     public const string ClientName = "webhooks";
     public const string SecretPrefix = "whsec_";
@@ -52,12 +52,20 @@ public class EventSender(HeadroomDbContext db, IHttpClientFactory clients, TimeP
                 using var request = BuildRequest(item.Event, item.Url, item.Secret);
                 using var response = await client.SendAsync(request, ct);
                 if (response.IsSuccessStatusCode) (item.Event.DeliveredAt, item.Event.LastError) = (time.GetUtcNow(), null);
-                else item.Event.LastError = $"The receiver answered {(int)response.StatusCode}.";
+                else
+                {
+                    item.Event.LastError = $"The receiver answered {(int)response.StatusCode}.";
+                    // Never the URL: it can hold a token.
+                    log.LogWarning("Webhook {WebhookId} did not take Event {EventId}: the receiver answered {Status}.",
+                        item.Event.WebhookId, item.Event.Id, (int)response.StatusCode);
+                }
                 HeadroomMetrics.WebhookDelivery(response.IsSuccessStatusCode);
             }
             catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException or FormatException)
             {
                 item.Event.LastError = e.Message[..Math.Min(e.Message.Length, 500)];
+                // Never the message: it can hold the URL.
+                log.LogWarning("Webhook {WebhookId} did not take Event {EventId}: {ExceptionType}.", item.Event.WebhookId, item.Event.Id, e.GetType().Name);
                 HeadroomMetrics.WebhookDelivery(false);
             }
             await db.SaveChangesAsync(ct);

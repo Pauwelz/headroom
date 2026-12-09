@@ -21,6 +21,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Row actions look the same everywhere. A row with one or two actions has icon buttons with a tooltip. A row with more actions has a ⋮ menu. Delete and Revoke are red.
 - The People page, the menu of the Company page, the Utilisation breakdown and the Contracts table use the standard components of the app.
 - Today has one marker on the Schedule, Utilisation and Time off: lines at the sides of the day. The Time off calendar marks today's date. Day cells have the same corners and gaps.
+- Headroom writes log lines for a failed webhook send, a refused Company login with its reason, app start, a People import and the daily delete. No log line holds a Person id, a name, an email or a webhook URL.
 
 ### Fixed
 

@@ -95,8 +95,9 @@ public static class GraphChallenge
         // A timeout of HttpClient is a TaskCanceledException while the request itself goes on.
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !http.RequestAborted.IsCancellationRequested)
         {
-            log.LogError("Microsoft Graph failed on the {Purpose} request: {ExceptionType} {Status} {Error}",
-                purpose, ex.GetType().Name, (ex as HttpRequestException)?.StatusCode, ex.Message);
+            // Never the message: it holds the Graph answer, which can name a user.
+            log.LogError("Microsoft Graph failed on the {Purpose} request: {ExceptionType} {Status}",
+                purpose, ex.GetType().Name, (ex as HttpRequestException)?.StatusCode);
             http.Response.Redirect(FailedUrl(purpose));
         }
     }
@@ -116,7 +117,7 @@ public static class GraphChallenge
         // A linked Planner passed the tenant check at their login.
         if (person is not null && identity is not null && identity.Issuer == person.CompanyLoginIssuer && identity.Subject == person.CompanyLoginSubject)
             return person;
-        log.LogWarning("Graph sign-in of Person {PersonId} came back with another Entra ID account.", id);
+        log.LogWarning("Graph sign-in of a Planner came back with another Entra ID account.");
         return null;
     }
 }
