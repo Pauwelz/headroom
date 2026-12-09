@@ -23,6 +23,17 @@ public class TimeOffCalendarTests
     private static IReadOnlyList<CalendarBar> Bars(IReadOnlyList<CalendarWeek> weeks, int week) => weeks[week].Bars;
 
     [Fact]
+    public void OnlyTodayInTheShownMonthIsToday()
+    {
+        var weeks = TimeOffCalendar.Weeks(new(2026, 11, 1), Data());
+
+        Assert.True(Cell(weeks, new(2026, 11, 10)).IsToday(new(2026, 11, 10)));
+        Assert.False(Cell(weeks, new(2026, 11, 11)).IsToday(new(2026, 11, 10)));
+        // 1 Dec is in the last week of the November grid, but outside the month.
+        Assert.False(Cell(weeks, new(2026, 12, 1)).IsToday(new(2026, 12, 1)));
+    }
+
+    [Fact]
     public void RangeOfAMonthThatStartsOnAMondayEndsOnTheSundayAfterTheLastDay()
     {
         // June 2026 starts on a Monday and ends on a Tuesday.
