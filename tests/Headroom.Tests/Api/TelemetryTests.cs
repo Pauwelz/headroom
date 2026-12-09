@@ -242,7 +242,7 @@ public class TelemetryTests : IAsyncLifetime
         const string token = "wh-token-91c2";
         const string endedEmail = "telemetry-ended@example.com";
         const string unknownEmail = "telemetry-unknown@example.com";
-        var receiver = new FailingReceiver($"Connection to https://receiver.example.com/hook?token={token} failed.");
+        var receiver = new FailingReceiver($"Connection to https://receiver.example.com/hook/{token}?token={token} failed.");
         var factory = StartFactory().WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
             // The test sends the Events by hand.
@@ -251,7 +251,7 @@ public class TelemetryTests : IAsyncLifetime
         }));
         var planner = new Person { Name = Name, Email = Email, IsPlanner = true };
         var ended = new Person { Name = Name, Email = endedEmail, EndDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-2) };
-        var hook = new Webhook { Name = "Flow", Url = $"https://receiver.example.com/hook?token={token}", Secret = EventSender.NewSecret() };
+        var hook = new Webhook { Name = "Flow", Url = $"https://receiver.example.com/hook/{token}?token={token}", Secret = EventSender.NewSecret() };
         var now = DateTimeOffset.UtcNow;
         Event answered500 = new() { WebhookId = hook.Id, Type = "t", Payload = "{}", DateCreated = now.AddSeconds(-2) },
             threw = new() { WebhookId = hook.Id, Type = "t", Payload = "{}", DateCreated = now.AddSeconds(-1) };
@@ -274,6 +274,10 @@ public class TelemetryTests : IAsyncLifetime
                 ("sub", "s-" + email), ("tid", tenant), ("oid", "o-" + email), ("preferred_username", email), ("name", Name));
             Assert.Equal("/login?companyLogin=refused", refused.Headers.Location!.OriginalString);
         }
+        // Entra ID refuses the code with a message that holds an email (FakeProvider).
+        provider.RefuseCode = true;
+        var failed = await provider.LoginAsync(TestLogin.NewClient(factory), "/login/company", TestLogin.Claims(Email, Name));
+        Assert.Equal("/login?companyLogin=provider", failed.Headers.Location!.OriginalString);
 
         await FlushAndStopAsync(factory);
         var logs = _logs.Snapshot();
@@ -290,7 +294,7 @@ public class TelemetryTests : IAsyncLifetime
         Assert.Equal(("on", "off"), (Value(start, "AzureMonitor"), Value(start, "Otlp")));
         var delete = Line("The daily delete", LogLevel.Information);
         Assert.Equal((0, 0), (Value(delete, "People"), Value(delete, "Events")));
-        AssertNothingLeaks(true, Email, endedEmail, unknownEmail, "Zebulon", "Quillfeather", planner.Id.ToString(), ended.Id.ToString(), token);
+        AssertNothingLeaks(true, Email, endedEmail, unknownEmail, "Zebulon", "Quillfeather", planner.Id.ToString(), ended.Id.ToString(), token, "refused@example.com");
     }
 
     // Answers the first send with 500 and throws on the next, with the URL in the message.
