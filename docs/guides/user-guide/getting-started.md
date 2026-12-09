@@ -53,7 +53,9 @@ To log out, select **Sign out** in the header.
 - The help button (**?**) opens the help for the screen you are on. On other screens, it opens the contents.
   A help topic has a "Back to Help" link to the contents. Each help page shows the app version at the bottom.
 - The theme button cycles through Auto, Light and Dark. Auto follows your system.
-- The side drawer has **Schedule**, **Time off**, **Projects**, **Utilisation** and **Account**, and for Planners also **People** and **Settings**.
+- The side drawer has two sections.
+  **Planning** has **Schedule**, **Time off**, **Projects** and **Utilisation**, and for Planners also **People**.
+  **Settings** has **My account**, and for Planners also **Company**.
 
 ## Open Headroom in its own window
 
@@ -73,12 +75,12 @@ On iOS:
 ## Planners: first steps
 
 The first person of your company who logs in on a new Instance becomes the first Planner. Headroom takes the name and the email from Microsoft.
-The company name is empty at first. Set it in Settings.
+The company name is empty at first. Set it on the Company page.
 That Planner gets a Contract of 8 hours, Monday to Friday, from the day of the first login.
 Then follow these steps in order to set up the new Instance.
 
-1. Set the Company days off. Open the **Settings** page.
-   Add each Company day off for the year. See [Settings page](settings.md).
+1. Set the Company days off. Open the **Company** page.
+   Add each Company day off for the year. See [Company page](settings.md).
 2. Add the People with their Contracts. Open the **People** page and use the **Add a Person** box.
    Enter the first Contract in the same dialog. See [People page](people.md).
 3. Add the Clients and Projects. Open the **Projects** page.

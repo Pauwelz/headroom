@@ -10,5 +10,5 @@ Headroom shows who works on which Project, who is over-allocated, and who has he
 - [Utilisation report](utilisation.md)
 - [People page](people.md) (Planners only)
 - [Account page](account.md)
-- [Settings page](settings.md) (Planners only), with Webhooks
+- [Company page](settings.md) (Planners only), with Webhooks
 - [Privacy requests](privacy.md)
