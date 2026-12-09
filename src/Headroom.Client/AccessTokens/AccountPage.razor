@@ -1,5 +1,6 @@
 @page "/account"
 @inject AccessTokenApi Api
+@inject IDialogService Dialogs
 
 <PageTitle>Account - Headroom</PageTitle>
 
@@ -22,7 +23,7 @@
             Copy this token now. Headroom shows it only once: <code>@_newSecret</code>
         </MudAlert>
     }
-    <ValidatedForm @ref="_form" @bind-IsValid="_valid">
+    <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Class="mb-2" OnClick="AddAsync">Add Access token</MudButton>
     <MudSimpleTable Dense="true">
         <thead><tr><th>Name</th><th>Created</th><th>Expires</th><th>Can change</th><th></th></tr></thead>
         <tbody>
@@ -42,25 +43,8 @@
                     <td><MudButton Color="Color.Error" OnClick="() => RevokeAsync(token)">Revoke</MudButton></td>
                 </tr>
             }
-            <tr>
-                <td><MudTextField @bind-Value="_name" Label="Name, for example Claude" MaxLength="200" Immediate="true"
-                                  Required="true" RequiredError="Enter a name." /></td>
-                <td>
-                    <MudSelect T="string" @bind-Value="_expiry" Label="Expires after">
-                        @foreach (var choice in AccessTokenExpiry.Choices)
-                        {
-                            <MudSelectItem T="string" Value="@choice.Code">@choice.Label</MudSelectItem>
-                        }
-                    </MudSelect>
-                </td>
-                <td>
-                    <MudCheckBox T="bool" @bind-Value="_canChange" Label="Can change" />
-                </td>
-                <td><MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddAsync" Disabled="@(!_valid)">Create</MudButton></td>
-            </tr>
         </tbody>
     </MudSimpleTable>
-    </ValidatedForm>
 </MudPaper>
 
 <MudPaper Class="pa-4 mt-4">
@@ -74,13 +58,8 @@
 
 @code {
     [CascadingParameter] public MeResponse Me { get; set; } = default!;
-    private ValidatedForm? _form;
-    private bool _valid;
-    private bool _canChange;
     private List<AccessTokenResponse> _tokens = [];
     private List<ConnectionResponse> _connections = [];
-    private string _name = "";
-    private string _expiry = AccessTokenExpiry.DefaultChoice;
     private string? _newSecret;
     private string? _error;
 
@@ -92,11 +71,9 @@
 
     private async Task AddAsync()
     {
-        var (created, error) = await Api.AddAsync(_name, _expiry, _canChange);
-        _error = error;
-        if (created is null) return;
-        (_newSecret, _name, _canChange) = (created.Secret, "", false);
-        _form?.ResetValidation();
+        var dialog = await Dialogs.ShowAsync<AddAccessTokenDialog>("Add Access token");
+        if ((await dialog.Result) is not { Canceled: false, Data: NewAccessTokenResponse created }) return;
+        (_newSecret, _error) = (created.Secret, null);
         _tokens = await Api.GetAsync();
     }
 

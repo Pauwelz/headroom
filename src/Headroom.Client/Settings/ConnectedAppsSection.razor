@@ -21,7 +21,7 @@
         </SettingsAlert>
     }
 
-    <ValidatedForm @ref="_form" @bind-IsValid="_valid">
+    <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Class="mb-2" OnClick="AddAppAsync">Add Connected app</MudButton>
     <MudSimpleTable Dense="true">
         <thead>
             <tr><th>Name</th><th>Client ID</th><th>Redirect URLs</th><th></th></tr>
@@ -55,17 +55,8 @@
                     </tr>
                 }
             }
-            <tr>
-                <td><MudTextField @bind-Value="_name" Label="Name, for example Claude" MaxLength="200" Immediate="true"
-                                  Required="true" RequiredError="Enter a name." /></td>
-                <td></td>
-                <td><MudTextField @bind-Value="_urls" Label="Redirect URLs" Lines="2" MaxLength="2000" Immediate="true"
-                                  Required="true" RequiredError="@UrlRules.NoRedirectUrl" Validation="@(new Func<string?, string?>(UrlRules.RedirectUrls))" /></td>
-                <td><MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddAppAsync" Disabled="@(!_valid)">Add</MudButton></td>
-            </tr>
         </tbody>
     </MudSimpleTable>
-    </ValidatedForm>
 </SettingsSection>
 
 @code {
@@ -75,13 +66,9 @@
     private bool _appsOpen;
     private bool AppsMustShow => _newApp is not null || _error is not null || _editId is not null;
 
-    private ValidatedForm? _form;
-    private bool _valid;
     private List<ConnectedAppResponse> _apps = [];
     private CreatedConnectedAppResponse? _newApp;
     private string? _error;
-    private string _name = "";
-    private string _urls = "";
 
     private string? _editId;
     private string _editName = "";
@@ -104,11 +91,9 @@
 
     private async Task AddAppAsync()
     {
-        var (created, error) = await Api.AddConnectedAppAsync(_name, Lines(_urls));
-        _error = error;
-        if (created is null) return;
-        (_newApp, _name, _urls) = (created, "", "");
-        _form?.ResetValidation();
+        var dialog = await Dialogs.ShowAsync<AddConnectedAppDialog>("Add Connected app");
+        if ((await dialog.Result) is not { Canceled: false, Data: CreatedConnectedAppResponse created }) return;
+        (_newApp, _error) = (created, null);
         _apps = await Api.GetConnectedAppsAsync();
     }
 

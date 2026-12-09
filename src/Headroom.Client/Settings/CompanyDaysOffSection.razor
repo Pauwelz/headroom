@@ -1,5 +1,6 @@
 @using System.Globalization
 @inject SettingsApi Api
+@inject IDialogService Dialogs
 
 <SettingsSection Id="days-off" Title="Company days off" Summary="@SettingsSummary.DaysOff(_days, _year, Today)">
     <Actions>
@@ -16,7 +17,7 @@
             <SettingsAlert OnClose="() => _error = null">@_error</SettingsAlert>
         }
 
-        <ValidatedForm @ref="_dayOffForm" @bind-IsValid="_dayOffValid">
+        <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Class="mb-2" OnClick="AddAsync">Add Company day off</MudButton>
         <MudSimpleTable Dense="true">
             <thead>
                 <tr><th>Date</th><th>Day</th><th>Name</th><th>Note</th><th></th></tr>
@@ -62,28 +63,14 @@
                         </tr>
                     }
                 }
-                @if (_editId is null)
-                {
-                    <tr>
-                        <td><DateField @bind-Date="_formDate" Label="Date" Variant="Variant.Text" Required="true" /></td>
-                        <td>@(_formDate is { } d ? Weekday(DateOnly.FromDateTime(d)) : "")</td>
-                        <td><MudTextField @bind-Value="_formName" Label="Name, for example Bridge day" MaxLength="200" Immediate="true"
-                                          Required="true" RequiredError="Enter a name." /></td>
-                        <td>@FormNote()</td>
-                        <td><MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddAsync" Disabled="@(!_dayOffValid)">Add</MudButton></td>
-                    </tr>
-                }
             </tbody>
         </MudSimpleTable>
-        </ValidatedForm>
     </ChildContent>
 </SettingsSection>
 
 @code {
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 
-    private ValidatedForm? _dayOffForm;
-    private bool _dayOffValid;
     private int _year = DateTime.Today.Year;
     private List<DayOffResponse> _days = [];
     private string? _error;
@@ -115,10 +102,15 @@
         _editId = null;
         _formDate = null;
         _formName = "";
-        _dayOffForm?.ResetValidation();
     }
 
-    private Task AddAsync() => WriteAsync(date => Api.AddAsync(date, _formName));
+    private async Task AddAsync()
+    {
+        var dialog = await Dialogs.ShowAsync<AddCompanyDayOffDialog>("Add Company day off", new DialogParameters<AddCompanyDayOffDialog> { { x => x.Days, _days } });
+        if ((await dialog.Result) is not { Canceled: false, Data: DateOnly date }) return;
+        (_year, _error) = (date.Year, null);
+        await LoadAsync();
+    }
 
     private Task SaveEditAsync(DayOffResponse day) => WriteAsync(date => Api.EditAsync(day.Id!.Value, date, _formName));
 
