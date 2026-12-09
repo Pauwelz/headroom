@@ -36,6 +36,8 @@ public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
         app.Graph.Members.Clear();
         app.Graph.Photos.Clear();
         app.Graph.Requests.Clear();
+        app.Graph.GroupsError = null;
+        app.Provider.RefuseCode = false;
     }
 
     public async ValueTask InitializeAsync()
@@ -212,6 +214,30 @@ public class EntraImportTests : IClassFixture<EntraImportApp>, IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         await WithDb(async db => Assert.False(await db.People.AnyAsync(p => p.CompanyLoginSubject == "u-first" || p.CompanyLoginSubject == "u-second")));
+    }
+
+    [Fact]
+    public async Task A_Graph_error_logs_the_status_and_not_the_answer()
+    {
+        _app.Graph.GroupsError = """{"error":{"code":"Authorization_RequestDenied","message":"Denied for leaky@example.com"}}""";
+
+        var done = await GraphAsync("/entra-id/groups?text=Team");
+
+        Assert.Contains("entraId=failed", done.Headers.Location!.OriginalString);
+        Assert.Contains("Microsoft Graph failed on the groups request: HttpRequestException Forbidden", _app.Logs.Messages);
+        Assert.DoesNotContain(_app.Logs.Messages, m => m.Contains("leaky@example.com"));
+    }
+
+    [Fact]
+    public async Task A_refused_Graph_sign_in_logs_the_AADSTS_code_only()
+    {
+        _app.Provider.RefuseCode = true;
+
+        var done = await GraphAsync("/entra-id/groups?text=Team");
+
+        Assert.Contains("entraId=failed", done.Headers.Location!.OriginalString);
+        // The whole Headroom line is the code. The OpenID Connect handler still logs the full message itself.
+        Assert.Contains("Entra ID refused the Graph sign-in: AADSTS65001", _app.Logs.Messages);
     }
 
     private static Person Linked(string oid, string name, string email) =>

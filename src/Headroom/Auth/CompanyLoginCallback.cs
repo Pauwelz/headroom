@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Headroom.Data;
 using Headroom.Endpoints;
 using Headroom.People;
@@ -55,9 +56,10 @@ public static class CompanyLoginCallback
         context.HandleResponse();
         if (GraphChallenge.PurposeOf(context.Properties) is { } purpose)
         {
-            // The message holds the AADSTS code, for example a missing admin consent.
+            // Only the AADSTS code, for example a missing admin consent: the message can hold the user's email.
+            var code = Regex.Match(context.Failure?.Message ?? "", @"AADSTS\d+") is { Success: true } match ? match.Value : "no AADSTS code";
             context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(GraphChallenge))
-                .LogWarning("Entra ID refused the Graph sign-in: {Error}", context.Failure?.Message);
+                .LogWarning("Entra ID refused the Graph sign-in: {Code}", code);
             context.Response.Redirect(GraphChallenge.FailedUrl(purpose));
         }
         else context.Response.Redirect($"/login?companyLogin={CompanyLoginOutcome.Provider}");

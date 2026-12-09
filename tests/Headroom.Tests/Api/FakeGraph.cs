@@ -18,6 +18,9 @@ public sealed class FakeGraph : HttpMessageHandler
     // When set, every photo request fails like a throttled Graph.
     public bool ThrottlePhotos { get; set; }
 
+    // When set, a group search fails with this body, like a Graph error.
+    public string? GroupsError { get; set; }
+
     // Every request, in order. Tests check the bearer token and the headers.
     public List<HttpRequestMessage> Requests { get; } = [];
 
@@ -26,6 +29,8 @@ public sealed class FakeGraph : HttpMessageHandler
         lock (Requests) Requests.Add(request);
         var path = request.RequestUri!.AbsolutePath;
         var query = HttpUtility.ParseQueryString(request.RequestUri.Query);
+        if (path == "/v1.0/groups" && GroupsError is not null)
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent(GroupsError) });
         if (path == "/v1.0/groups")
             return Json(new { value = Groups.Select(g => new { id = g.Id, displayName = g.Name }) });
         if (path.StartsWith("/v1.0/groups/") && path.EndsWith("/members"))
