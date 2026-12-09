@@ -1,0 +1,43 @@
+@using Microsoft.AspNetCore.Components.WebAssembly.Hosting
+@inject SettingsApi Api
+@inject IWebAssemblyHostEnvironment Env
+
+@* Adds a Webhook. The dialog closes with the CreatedWebhookResponse, or shows the server error and keeps the input. *@
+@* None: the dialog would take the focus from the AutoFocus field, and the blur shows the Required error. *@
+<MudDialog DefaultFocus="DefaultFocus.None">
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2">@_error</MudAlert>
+        }
+        <ValidatedForm @bind-IsValid="_valid">
+            <MudTextField @bind-Value="_name" Label="Name, for example Teams flow" MaxLength="200" Immediate="true" AutoFocus="true"
+                          Required="true" RequiredError="Enter a name." />
+            <MudTextField @bind-Value="_url" Label="URL" MaxLength="2000" Immediate="true"
+                          Required="true" RequiredError="Enter a URL." Validation="@(new Func<string?, string?>(WebhookUrlError))" />
+        </ValidatedForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!_valid)" OnClick="SubmitAsync">Add</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private bool _valid;
+    private string _name = "";
+    private string _url = "";
+    private string? _error;
+
+    // Development allows http, as the server does.
+    private string? WebhookUrlError(string? value) => UrlRules.WebhookUrl(value, Env.IsDevelopment());
+
+    private async Task SubmitAsync()
+    {
+        var (hook, error) = await Api.AddWebhookAsync(_name, _url);
+        _error = error;
+        if (hook is not null) MudDialog.Close(DialogResult.Ok(hook));
+    }
+}

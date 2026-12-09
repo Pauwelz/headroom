@@ -15,7 +15,12 @@
                 <td>@Date(connection.DateCreated)</td>
                 <td>@(connection.LastUsed is { } used ? Date(used) : "Never")</td>
                 <td>@(connection.CanChange ? "Yes" : "No")</td>
-                <td><MudButton Color="Color.Error" OnClick="() => OnRevoke.InvokeAsync(connection)">Revoke</MudButton></td>
+                <td>
+                    <MudTooltip Text="@($"Revoke {connection.ConnectedApp}")">
+                        <MudIconButton Icon="@Icons.Material.Filled.Block" Color="Color.Error" Size="Size.Small" aria-label="@($"Revoke {connection.ConnectedApp}")"
+                                       OnClick="() => OnRevoke.InvokeAsync(connection)" />
+                    </MudTooltip>
+                </td>
             </tr>
         }
         @if (Connections.Count == 0)

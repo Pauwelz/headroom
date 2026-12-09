@@ -5,19 +5,16 @@
 .list, .detail { background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
 
 .list { padding-bottom: 4px; }
-.client-row { display: flex; align-items: center; gap: 4px; padding: 10px 8px 2px 4px; }
-.client-row .name { font-family: var(--hr-display); font-size: 1.05rem; font-weight: 600; }
+.item-body { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.client-name-label { font-family: var(--hr-display); font-size: 1.05rem; font-weight: 600; }
 .count { font-size: 0.75rem; color: var(--mud-palette-text-secondary); white-space: nowrap; }
 .client-actions { display: inline-flex; opacity: .55; }
-.client-row:hover .client-actions, .client-actions:focus-within { opacity: 1; }
-.project-row { display: flex; align-items: center; gap: 10px; margin: 0 6px; padding: 6px 8px 6px 30px; border-radius: 4px; cursor: pointer; }
-.project-row:hover { background: var(--mud-palette-action-default-hover); }
-.project-row:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: -2px; }
-/* The selected row is teal. Its swatch takes the text colour, so the status stays visible. */
-.project-row.selected { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
-.project-row.selected .swatch { --mud-palette-primary: var(--mud-palette-primary-text); }
-.project-row.selected .until { color: inherit; opacity: .85; }
-.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-body:hover .client-actions, .client-actions:focus-within { opacity: 1; }
+/* The selected Project is teal, over the MudBlazor tint. Its swatch takes the text colour, so the status stays visible. */
+.list ::deep .mud-treeview .mud-treeview-item-content.mud-treeview-item-selected { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
+.list ::deep .mud-treeview-item-selected .swatch { --mud-palette-primary: var(--mud-palette-primary-text); }
+.list ::deep .mud-treeview-item-selected .until { color: inherit; opacity: .85; }
+.name { font-family: var(--hr-display); font-size: 1.05rem; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .until { font-family: var(--hr-display); font-size: 0.85rem; color: var(--mud-palette-text-secondary); white-space: nowrap; }
 
 .swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; }

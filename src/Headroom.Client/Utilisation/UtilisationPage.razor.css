@@ -5,7 +5,7 @@
 .scroll { overflow-x: auto; padding: 12px; }
 
 /* One column per period. The cells grow to fill the width. */
-.strip { display: grid; grid-template-columns: 10rem repeat(var(--cells), minmax(var(--cell-min, 10px), 1fr)) 4rem; row-gap: 3px; align-items: stretch; }
+.strip { display: grid; grid-template-columns: 10rem repeat(var(--cells), minmax(var(--cell-min, 10px), 1fr)) 4rem; row-gap: var(--hr-cell-gap); align-items: stretch; }
 
 /* The Person names stay in view while the weeks scroll. */
 .who { position: sticky; left: 0; z-index: 2; background: var(--mud-palette-surface); font-size: 0.8125rem; padding-right: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -21,13 +21,13 @@
 .strip.day .nocontract { box-shadow: none; }
 .year-head { font-size: 0.75rem; color: var(--mud-palette-text-secondary); text-align: center; }
 
-.cell { height: 1.5rem; margin-right: 2px; padding: 0; border: 0; border-radius: 2px; font: inherit; cursor: pointer; color: var(--mud-palette-text-primary); background: var(--mud-palette-surface); }
+.cell { height: 1.5rem; margin-right: var(--hr-cell-gap); padding: 0; border: 0; border-radius: var(--hr-cell-radius); position: relative; font: inherit; cursor: pointer; color: var(--mud-palette-text-primary); background: var(--mud-palette-surface); }
 .cell.month-start { margin-left: 4px; border-left: 2px solid var(--mud-palette-text-secondary); border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .cell.past { opacity: 0.6; }
-.cell.today { box-shadow: inset 0 0 0 2px var(--mud-palette-text-primary); }
+.cell.today::after { content: ""; position: absolute; inset: 0 -1px; border-left: var(--hr-today-width) solid var(--hr-today-color); border-right: var(--hr-today-width) solid var(--hr-today-color); pointer-events: none; }
 .cell.sel { outline: 2px solid var(--mud-palette-text-primary); position: relative; z-index: 1; }
 .cell:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 1px; position: relative; z-index: 1; }
-.cell.year { margin: 0 0 0 4px; font-size: 0.75rem; border-radius: 3px; cursor: default; display: flex; align-items: center; justify-content: center; }
+.cell.year { margin: 0 0 0 4px; font-size: 0.75rem; cursor: default; display: flex; align-items: center; justify-content: center; }
 .cell.me { font-weight: 700; }
 
 /* The bands of the Schedule load bars, so a colour means the same on both pages. */

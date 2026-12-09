@@ -3,7 +3,11 @@ using Headroom.Client.Schedule;
 
 namespace Headroom.Client.TimeOff;
 
-public record CalendarCell(DateOnly Date, bool InMonth, bool Weekend, ScheduleDayOff? DayOff);
+public record CalendarCell(DateOnly Date, bool InMonth, bool Weekend, ScheduleDayOff? DayOff)
+{
+    /// <summary>Days outside the shown month are never today.</summary>
+    public bool IsToday(DateOnly today) => InMonth && Date == today;
+}
 
 /// <summary>Columns count from 0 (Monday). A half edge is at the middle of its column.</summary>
 public record CalendarBar(string Name, int FirstColumn, int LastColumn, bool StartsHalf, bool EndsHalf, bool ContinuesBefore, bool ContinuesAfter, int Lane);

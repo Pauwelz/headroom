@@ -96,9 +96,9 @@
 .sub .label { grid-row: 1; grid-column: 1; }
 .sub .cell { grid-row: 1; }
 
-/* A gap above each Person group: the page grey shows through.  The top padding keeps a full bar apart from the row above. Time off is hatched. */
+/* A gap above each Person group: the page grey shows through. A day at 100% fills the whole cell, as the shading does. Time off is hatched. */
 .group { margin-top: 10px; border-top: 1px solid var(--mud-palette-lines-default); border-bottom-width: 2px; }
-.group .cell { border-left-color: transparent; padding-top: 6px; }
+.group .cell { border-left-color: transparent; }
 .b-off { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--mud-palette-secondary) 70%, transparent) 0 2px, transparent 2px 5px); }
 /* From 46 days: the day number only. */
 .narrow .header .head { font-size: 0.6rem; }
@@ -109,6 +109,6 @@
 .months .label { min-height: 0; }
 
 /* Today: a solid header day and two lines through every row, under the sticky label. In a sub-row the lines sit under the bars, so a % label stays readable. */
-.header .head.today, .header .head.today .weekday { background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); font-weight: 700; }
-.cell.today::after { content: ""; position: absolute; inset: 0 -1px; z-index: 2; border-left: 2px solid var(--mud-palette-primary); border-right: 2px solid var(--mud-palette-primary); pointer-events: none; }
+.header .head.today, .header .head.today .weekday { background: var(--hr-today-color); color: var(--mud-palette-primary-text); font-weight: 700; }
+.cell.today::after { content: ""; position: absolute; inset: 0 -1px; z-index: 2; border-left: var(--hr-today-width) solid var(--hr-today-color); border-right: var(--hr-today-width) solid var(--hr-today-color); pointer-events: none; }
 .sub .cell.today::after { z-index: 0; }

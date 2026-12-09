@@ -36,7 +36,7 @@ else
                 {
                     @* A fixed column, or the grid moves day cells around the placed bars. *@
                     <div class="day @(cell.InMonth ? "" : "outside") @(cell.Weekend ? "weekend" : "") @cell.DayOff?.ShadeClass" style="grid-column: @column">
-                        <div class="number">@cell.Date.Day</div>
+                        <div class="number @(cell.IsToday(Today) ? "today" : "")">@cell.Date.Day</div>
                         @if (cell.DayOff is { } off)
                         {
                             <div class="day-off">@off.Name</div>

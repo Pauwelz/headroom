@@ -26,7 +26,12 @@
                         }
                     </td>
                     <td>@(token.CanChange ? "Yes" : "No")</td>
-                    <td><MudButton Color="Color.Error" OnClick="() => RevokeTokenAsync(token)">Revoke</MudButton></td>
+                    <td>
+                        <MudTooltip Text="@($"Revoke {token.Name}")">
+                            <MudIconButton Icon="@Icons.Material.Filled.Block" Color="Color.Error" Size="Size.Small" aria-label="@($"Revoke {token.Name}")"
+                                           OnClick="() => RevokeTokenAsync(token)" />
+                        </MudTooltip>
+                    </td>
                 </tr>
             }
         </tbody>

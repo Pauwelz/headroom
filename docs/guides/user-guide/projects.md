@@ -4,8 +4,7 @@ The page lists Clients with their Projects on the left. The detail panel for the
 
 ![The Projects page with the Website Project selected](images/projects.png)
 
-- Each Project row shows a status swatch, the name and when its last Allocation ends: "until 23 Jan" or "ended 3 Nov".
-  The year shows when it is not this year.
+- Each Project row shows a status swatch, the name and when its last Allocation ends: "until 2027-01-23" or "ended 2026-11-03".
 - A Client group collapses. A search match opens its group.
   When a filter hides Projects of a Client, the group shows how many are left, for example "2 of 5".
 - Search finds a Client or a Project name.

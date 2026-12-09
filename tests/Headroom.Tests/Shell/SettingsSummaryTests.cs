@@ -21,12 +21,12 @@ public class SettingsSummaryTests
     {
         var days = new[] { Holiday(1, 1), Company(3, 2, "Spring day"), Company(12, 24, "Christmas Eve"), Company(11, 23, "Team day") };
 
-        Assert.Equal("3 Company days off in 2026. Next: Team day, 23/11/2026", SettingsSummary.DaysOff(days, 2026, Today));
+        Assert.Equal("3 Company days off in 2026. Next: Team day, 2026-11-23", SettingsSummary.DaysOff(days, 2026, Today));
     }
 
     [Fact]
     public void DaysOffTodayIsTheNextOne() =>
-        Assert.Equal("1 Company day off in 2026. Next: Bridge day, 05/11/2026", SettingsSummary.DaysOff([Company(11, 5, "Bridge day")], 2026, Today));
+        Assert.Equal("1 Company day off in 2026. Next: Bridge day, 2026-11-05", SettingsSummary.DaysOff([Company(11, 5, "Bridge day")], 2026, Today));
 
     [Fact]
     public void DaysOffWithoutANextOneGivesOnlyTheCount() =>

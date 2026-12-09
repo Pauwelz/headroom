@@ -16,14 +16,6 @@
 .help ::deep ol,
 .help ::deep table { max-width: var(--measure); }
 
-.back {
-    display: inline-block;
-    margin-bottom: 24px;
-    color: var(--mud-palette-text-secondary);
-    text-decoration: none;
-}
-.back:hover, .back:focus-visible { color: var(--mud-palette-primary); text-decoration: underline; }
-
 .help ::deep h1,
 .help ::deep h2,
 .help ::deep h3 {

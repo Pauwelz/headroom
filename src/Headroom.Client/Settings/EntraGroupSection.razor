@@ -19,7 +19,9 @@
                 <MudListItem T="string">
                     <div class="d-flex align-center gap-2">
                         <span class="flex-grow-1">@group.Name</span>
-                        <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="() => ChooseAsync(group.Id)">Choose</MudButton>
+                        <MudTooltip Text="@($"Choose {group.Name}")">
+                            <MudIconButton Icon="@Icons.Material.Filled.Check" Size="Size.Small" aria-label="@($"Choose {group.Name}")" OnClick="() => ChooseAsync(group.Id)" />
+                        </MudTooltip>
                     </div>
                 </MudListItem>
             }

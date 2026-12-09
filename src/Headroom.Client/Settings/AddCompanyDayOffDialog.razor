@@ -1,0 +1,45 @@
+@inject SettingsApi Api
+
+@* Adds a Company day off. The dialog closes with the picked date, or shows the server error and keeps the input.
+   Days is the section's list of days. The warning needs it. *@
+<MudDialog>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2">@_error</MudAlert>
+        }
+        <ValidatedForm @bind-IsValid="_valid">
+            <DateField @bind-Date="_date" Label="Date" Variant="Variant.Text" Required="true" />
+            @if (_date is { } d)
+            {
+                var date = DateOnly.FromDateTime(d);
+                <MudText Typo="Typo.body2">@CompanyDaysOffSection.Weekday(date)</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Warning">@DayOffNotes.ForCompanyDay(date, Days)</MudText>
+            }
+            <MudTextField @bind-Value="_name" Label="Name, for example Bridge day" MaxLength="200" Immediate="true"
+                          Required="true" RequiredError="Enter a name." />
+        </ValidatedForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!_valid)" OnClick="SubmitAsync">Add</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public IReadOnlyList<DayOffResponse> Days { get; set; } = [];
+
+    private bool _valid;
+    private DateTime? _date;
+    private string _name = "";
+    private string? _error;
+
+    private async Task SubmitAsync()
+    {
+        if (_date is not { } picked) return;
+        var date = DateOnly.FromDateTime(picked);
+        _error = await Api.AddAsync(date, _name);
+        if (_error is null) MudDialog.Close(DialogResult.Ok(date));
+    }
+}

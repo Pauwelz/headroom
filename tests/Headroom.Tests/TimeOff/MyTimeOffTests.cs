@@ -93,27 +93,27 @@ public class MyTimeOffTests
     [Fact]
     public void DescribeAWholeDay()
     {
-        Assert.Equal("23 Jan", MyTimeOff.Describe(Whole(new(2026, 1, 23), new(2026, 1, 23)), Today));
+        Assert.Equal("2026-01-23", MyTimeOff.Describe(Whole(new(2026, 1, 23), new(2026, 1, 23))));
     }
 
     [Fact]
     public void DescribeAMorningAndAnAfternoon()
     {
-        Assert.Equal("23 Jan morning", MyTimeOff.Describe(Off(new(2026, 1, 23), Am, new(2026, 1, 23), Am), Today));
-        Assert.Equal("23 Jan afternoon", MyTimeOff.Describe(Off(new(2026, 1, 23), Pm, new(2026, 1, 23), Pm), Today));
+        Assert.Equal("2026-01-23 morning", MyTimeOff.Describe(Off(new(2026, 1, 23), Am, new(2026, 1, 23), Am)));
+        Assert.Equal("2026-01-23 afternoon", MyTimeOff.Describe(Off(new(2026, 1, 23), Pm, new(2026, 1, 23), Pm)));
     }
 
     [Fact]
     public void DescribeARangeWithHalfEdges()
     {
-        Assert.Equal("23 Jan – 27 Jan", MyTimeOff.Describe(Whole(new(2026, 1, 23), new(2026, 1, 27)), Today));
-        Assert.Equal("23 Jan afternoon – 27 Jan morning", MyTimeOff.Describe(Off(new(2026, 1, 23), Pm, new(2026, 1, 27), Am), Today));
+        Assert.Equal("2026-01-23 – 2026-01-27", MyTimeOff.Describe(Whole(new(2026, 1, 23), new(2026, 1, 27))));
+        Assert.Equal("2026-01-23 afternoon – 2026-01-27 morning", MyTimeOff.Describe(Off(new(2026, 1, 23), Pm, new(2026, 1, 27), Am)));
     }
 
     [Fact]
     public void DescribeShowsTheYearWhenItIsNotThisYear()
     {
-        Assert.Equal("30 Dec – 5 Jan 2027", MyTimeOff.Describe(Whole(new(2026, 12, 30), new(2027, 1, 5)), Today));
+        Assert.Equal("2026-12-30 – 2027-01-05", MyTimeOff.Describe(Whole(new(2026, 12, 30), new(2027, 1, 5))));
     }
 
     [Fact]

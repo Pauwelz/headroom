@@ -1,7 +1,5 @@
-@using Microsoft.AspNetCore.Components.WebAssembly.Hosting
 @inject SettingsApi Api
 @inject IDialogService Dialogs
-@inject IWebAssemblyHostEnvironment Env
 
 <SettingsSection Id="webhooks" Title="Webhooks" Summary="@SettingsSummary.Names(_hooks.Select(h => h.Name))">
     <MudText Typo="Typo.body2" Class="mb-2">
@@ -20,7 +18,7 @@
         </SettingsAlert>
     }
 
-    <ValidatedForm @ref="_form" @bind-IsValid="_valid">
+    <MudButton StartIcon="@Icons.Material.Filled.Add" Variant="Variant.Filled" Color="Color.Primary" Class="mb-2" OnClick="AddHookAsync">Add Webhook</MudButton>
     <MudSimpleTable Dense="true">
         <thead>
             <tr><th>Name</th><th>URL</th><th></th></tr>
@@ -45,23 +43,17 @@
                         <td><b>@hook.Name</b></td>
                         <td>@hook.Url</td>
                         <td>
-                            <MudButton OnClick="() => StartRenameHook(hook)">Rename</MudButton>
-                            <MudButton OnClick="() => RotateHookSecretAsync(hook)">New secret</MudButton>
-                            <MudButton Color="Color.Error" OnClick="() => DeleteHookAsync(hook)">Delete</MudButton>
+                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" AriaLabel="@($"More for {hook.Name}")" Dense="true">
+                                <MudMenuItem OnClick="() => StartRenameHook(hook)">Rename</MudMenuItem>
+                                <MudMenuItem OnClick="() => RotateHookSecretAsync(hook)">New secret</MudMenuItem>
+                                <MudMenuItem Class="mud-error-text" OnClick="() => DeleteHookAsync(hook)">Delete</MudMenuItem>
+                            </MudMenu>
                         </td>
                     </tr>
                 }
             }
-            <tr>
-                <td><MudTextField @bind-Value="_addName" Label="Name, for example Teams flow" MaxLength="200" Immediate="true"
-                                  Required="true" RequiredError="Enter a name." /></td>
-                <td><MudTextField @bind-Value="_addUrl" Label="URL" MaxLength="2000" Immediate="true"
-                                  Required="true" RequiredError="Enter a URL." Validation="@(new Func<string?, string?>(WebhookUrlError))" /></td>
-                <td><MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="AddHookAsync" Disabled="@(!_valid)">Add</MudButton></td>
-            </tr>
         </tbody>
     </MudSimpleTable>
-    </ValidatedForm>
 
     @foreach (var hook in _hooks)
     {
@@ -100,13 +92,6 @@
     private string? _error;
     private Guid? _editId;
     private string _name = "";
-    // Development allows http, as the server does.
-    private string? WebhookUrlError(string? value) => UrlRules.WebhookUrl(value, Env.IsDevelopment());
-
-    private ValidatedForm? _form;
-    private bool _valid;
-    private string _addName = "";
-    private string _addUrl = "";
 
     protected override async Task OnInitializedAsync() => await LoadHooksAsync();
 
@@ -127,11 +112,9 @@
 
     private async Task AddHookAsync()
     {
-        var (hook, error) = await Api.AddWebhookAsync(_addName, _addUrl);
-        _error = error;
-        if (hook is null) return;
-        (_newHook, _addName, _addUrl) = (hook, "", "");
-        _form?.ResetValidation();
+        var dialog = await Dialogs.ShowAsync<AddWebhookDialog>("Add Webhook");
+        if ((await dialog.Result) is not { Canceled: false, Data: CreatedWebhookResponse hook }) return;
+        (_newHook, _error) = (hook, null);
         await LoadHooksAsync();
     }
 

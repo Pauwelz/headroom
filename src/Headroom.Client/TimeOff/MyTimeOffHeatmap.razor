@@ -17,7 +17,7 @@
                 var date = new DateOnly(Year, m, d);
                 var off = MyTimeOff.On(TimeOff, date);
                 var dayOff = DaysOff.FirstOrDefault(x => x.Date == date);
-                var title = DisplayDate.Day(date, Today) + (dayOff is null ? "" : $", {dayOff.Name}") + (off is null ? "" : $", Time off ({MyTimeOff.Describe(off, Today)})");
+                var title = DisplayDate.Format(date) + (dayOff is null ? "" : $", {dayOff.Name}") + (off is null ? "" : $", Time off ({MyTimeOff.Describe(off)})");
                 <button type="button" role="gridcell"
                         class="@MyTimeOff.CellClass(off, dayOff, date, Picked, Today)"
                         title="@title" aria-label="@title" disabled="@(off is null)"

@@ -21,6 +21,14 @@ h1:focus {
     --hr-shade-co: color-mix(in srgb, var(--mud-palette-tertiary) 28%, transparent);
 }
 
+/* The today marker (side lines or a filled day number) and the chip cells of the day views. */
+:root {
+    --hr-today-color: var(--mud-palette-primary);
+    --hr-today-width: 2px;
+    --hr-cell-radius: 3px;
+    --hr-cell-gap: 3px;
+}
+
 /* Daily load bars of the Schedule and their legend. Stronger than the heatmap: a bar is thin. */
 :root {
     --hr-load-low: color-mix(in srgb, var(--mud-palette-info) 45%, var(--mud-palette-surface));

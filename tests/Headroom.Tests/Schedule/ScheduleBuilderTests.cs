@@ -350,7 +350,7 @@ public class ScheduleRangeTests
     [Fact]
     public void Dates_show_as_dd_mm_yyyy_and_the_Sunday_belongs_to_the_week_before()
     {
-        Assert.Equal("05/03/2026", DisplayDate.Format(new DateOnly(2026, 3, 5)));
+        Assert.Equal("2026-03-05", DisplayDate.Format(new DateOnly(2026, 3, 5)));
         Assert.Equal(new DateOnly(2026, 10, 26), ScheduleRange.MondayOf(new DateOnly(2026, 11, 1)));
     }
 

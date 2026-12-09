@@ -8,18 +8,26 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
-- Every page opens with the same header bar. It shows the page name, then the period, the filters and the actions, and it stays in view when you scroll. Schedule, Time off, Utilisation and Settings use the same arrows to move between periods.
+- The sidebar has two sections. **Planning** holds Schedule, Time off, Projects, Utilisation and People. **Settings** holds **My account** and **Company**. The Settings page is now the Company page. Its URL stays `/settings`.
+- Every page opens with the same header bar. It shows the page name, then the period, the filters and the actions, and it stays in view when you scroll. Schedule, Time off, Utilisation and Company use the same arrows to move between periods.
+- On the Schedule, a day at 100% or more fills the whole cell, as public holidays and Time off do.
 - Time off is purple on every screen: the Schedule, the Time off calendar, the year heatmap and Utilisation.
 - Utilisation uses the band colours of the Schedule, so a colour means the same on both screens. Days without a Contract show as an empty outline. The heatmap is easier to read in light mode.
 - The Time off calendar and the Utilisation grid sit on a white panel, like the Schedule.
 - Hours show as "40 h". The add buttons say **Add Client** and **Add Contract**.
+- Every date shows as ISO 8601, for example 2027-02-22. This replaces 22/02/2027 and "22 Feb". You can type a date in this form in each date field.
+- Webhooks, Connected apps, Company days off and Access tokens have an **Add** button that opens a dialog, instead of a row at the bottom of the table.
+- **Add Person** and **Import from Entra ID** are in the header of the People page. **Add Person** opens a dialog, instead of the Add a Person box.
+- Row actions look the same everywhere. A row with one or two actions has icon buttons with a tooltip. A row with more actions has a ⋮ menu. Delete and Revoke are red.
+- The People page, the menu of the Company page, the Utilisation breakdown and the Contracts table use the standard components of the app.
+- Today has one marker on the Schedule, Utilisation and Time off: lines at the sides of the day. The Time off calendar marks today's date. Day cells have the same corners and gaps.
 - Headroom writes log lines for a failed webhook send, a refused Company login with its reason, app start, a People import and the daily delete. No log line holds a Person id, a name, an email or a webhook URL.
 
 ### Fixed
 
-- Public holidays in **Settings > Company days off** are readable again.
+- Public holidays in **Company > Company days off** are readable again.
 - The hint under the Utilisation grid and the version on the Help page were purple. They are grey now.
-- The browser tab of Account and Settings shows "- Headroom" after the page name.
+- The browser tab of Account and Company shows "- Headroom" after the page name.
 - Account shows a line when you have no Connections, instead of an empty table.
 
 ## [0.8.0] - 2026-12-08

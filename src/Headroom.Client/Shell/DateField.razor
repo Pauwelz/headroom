@@ -1,6 +1,6 @@
-@* The date picker of the app for one day (DateRangeField picks a range): Belgian format and weeks that start on Monday. *@
+@* The date picker of the app for one day (DateRangeField picks a range): ISO 8601 dates that you can type, and weeks that start on Monday. *@
 <MudDatePicker Date="Date" DateChanged="DateChanged" Label="@Label" Variant="Variant"
-               DateFormat="@DisplayDate.Pattern" FirstDayOfWeek="DayOfWeek.Monday"
+               DateFormat="@DisplayDate.Pattern" Editable="true" FirstDayOfWeek="DayOfWeek.Monday"
                Required="Required" RequiredError="Enter a date." />
 
 @code {

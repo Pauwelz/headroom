@@ -1,0 +1,38 @@
+@inject SettingsApi Api
+
+@* Adds a Connected app. The dialog closes with the CreatedConnectedAppResponse, or shows the server error and keeps the input. *@
+@* None: the dialog would take the focus from the AutoFocus field, and the blur shows the Required error. *@
+<MudDialog DefaultFocus="DefaultFocus.None">
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2">@_error</MudAlert>
+        }
+        <ValidatedForm @bind-IsValid="_valid">
+            <MudTextField @bind-Value="_name" Label="Name, for example Claude" MaxLength="200" Immediate="true" AutoFocus="true"
+                          Required="true" RequiredError="Enter a name." />
+            <MudTextField @bind-Value="_urls" Label="Redirect URLs" Lines="2" MaxLength="2000" Immediate="true"
+                          Required="true" RequiredError="@UrlRules.NoRedirectUrl" Validation="@(new Func<string?, string?>(UrlRules.RedirectUrls))" />
+        </ValidatedForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(!_valid)" OnClick="SubmitAsync">Add</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private bool _valid;
+    private string _name = "";
+    private string _urls = "";
+    private string? _error;
+
+    private async Task SubmitAsync()
+    {
+        var (created, error) = await Api.AddConnectedAppAsync(_name, UrlRules.Lines(_urls));
+        _error = error;
+        if (created is not null) MudDialog.Close(DialogResult.Ok(created));
+    }
+}

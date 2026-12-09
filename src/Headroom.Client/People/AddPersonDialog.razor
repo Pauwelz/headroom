@@ -1,0 +1,54 @@
+@inject PeopleApi Api
+
+@* Adds a Person. Hours come from a preset; Edit Contract changes them later.
+   The dialog closes with the name, or shows the server error and keeps the input. *@
+@* None: the dialog would take the focus from the AutoFocus field, and the blur shows the Required error. *@
+<MudDialog DefaultFocus="DefaultFocus.None">
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-2">@_error</MudAlert>
+        }
+        <ValidatedForm @bind-IsValid="_valid">
+            <MudTextField @bind-Value="_name" Label="Name" Required="true" RequiredError="Enter a name." MaxLength="200" Immediate="true" AutoFocus="true" />
+            <DateField @bind-Date="_start" Label="Starts on" Variant="Variant.Text" Required="true" />
+            <MudSelect T="int" @bind-Value="_preset" Label="Hours">
+                @for (var i = 0; i < WeekHours.Presets.Count; i++)
+                {
+                    var index = i;
+                    <MudSelectItem T="int" Value="index">@WeekHours.Presets[index].Label</MudSelectItem>
+                }
+            </MudSelect>
+            <MudCheckBox T="bool" @bind-Value="_isPlanner" Label="Planner" Color="Color.Primary" />
+        </ValidatedForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => MudDialog.Cancel())">Cancel</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_busy || !_valid)" OnClick="AddAsync">Add</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private string _name = "";
+    private string? _error;
+    private bool _isPlanner, _busy, _valid;
+    private DateTime? _start = DateTime.Today;
+    private int _preset;
+
+    private async Task AddAsync()
+    {
+        if (_start is null) { _error = "Enter the start date of the first Contract."; return; }
+        _busy = true;
+        _error = null;
+        try
+        {
+            var name = _name.Trim();
+            await Api.AddAsync(new AddPersonRequest(name, _isPlanner, DateOnly.FromDateTime(_start.Value), WeekHours.Presets[_preset].Hours));
+            MudDialog.Close(DialogResult.Ok(name));
+        }
+        catch (ApiException e) { _error = e.Message; }
+        _busy = false;
+    }
+}
