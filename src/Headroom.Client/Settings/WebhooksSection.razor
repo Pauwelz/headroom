@@ -43,9 +43,11 @@
                         <td><b>@hook.Name</b></td>
                         <td>@hook.Url</td>
                         <td>
-                            <MudButton OnClick="() => StartRenameHook(hook)">Rename</MudButton>
-                            <MudButton OnClick="() => RotateHookSecretAsync(hook)">New secret</MudButton>
-                            <MudButton Color="Color.Error" OnClick="() => DeleteHookAsync(hook)">Delete</MudButton>
+                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" AriaLabel="@($"More for {hook.Name}")" Dense="true">
+                                <MudMenuItem OnClick="() => StartRenameHook(hook)">Rename</MudMenuItem>
+                                <MudMenuItem OnClick="() => RotateHookSecretAsync(hook)">New secret</MudMenuItem>
+                                <MudMenuItem Class="mud-error-text" OnClick="() => DeleteHookAsync(hook)">Delete</MudMenuItem>
+                            </MudMenu>
                         </td>
                     </tr>
                 }

@@ -48,9 +48,11 @@
                         <td><code>@connected.ClientId</code></td>
                         <td>@foreach (var url in connected.RedirectUrls) { <div>@url</div> }</td>
                         <td>
-                            <MudButton OnClick="() => StartEditApp(connected)">Edit</MudButton>
-                            <MudButton OnClick="() => NewAppSecretAsync(connected)">New secret</MudButton>
-                            <MudButton Color="Color.Error" OnClick="() => DeleteAppAsync(connected)">Delete</MudButton>
+                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" AriaLabel="@($"More for {connected.Name}")" Dense="true">
+                                <MudMenuItem OnClick="() => StartEditApp(connected)">Edit</MudMenuItem>
+                                <MudMenuItem OnClick="() => NewAppSecretAsync(connected)">New secret</MudMenuItem>
+                                <MudMenuItem Class="mud-error-text" OnClick="() => DeleteAppAsync(connected)">Delete</MudMenuItem>
+                            </MudMenu>
                         </td>
                     </tr>
                 }
