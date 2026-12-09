@@ -37,9 +37,9 @@ public class AccessTokenExpiryTests
     [InlineData(null, "Never", false)]
     [InlineData("2026-11-02T09:00:00+00:00", "Expired", false)]
     [InlineData("2026-11-01T09:00:00+00:00", "Expired", false)]
-    [InlineData("2026-11-02T09:00:01+00:00", "02/11/2026", true)]
-    [InlineData("2026-11-09T09:00:00+00:00", "09/11/2026", true)]
-    [InlineData("2026-11-09T09:00:01+00:00", "09/11/2026", false)]
+    [InlineData("2026-11-02T09:00:01+00:00", "2026-11-02", true)]
+    [InlineData("2026-11-09T09:00:00+00:00", "2026-11-09", true)]
+    [InlineData("2026-11-09T09:00:01+00:00", "2026-11-09", false)]
     public void TheTextAndTheSoonMarkFollowTheSevenDayWindow(string? expiresAt, string text, bool soon)
     {
         var moment = expiresAt is null ? (DateTimeOffset?)null : DateTimeOffset.Parse(expiresAt);

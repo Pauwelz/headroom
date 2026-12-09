@@ -39,8 +39,8 @@ public static class MyTimeOff
     public static string Days(decimal n) =>
         $"{n.ToString("0.#", CultureInfo.InvariantCulture)} working {(n == 1 ? "day" : "days")}";
 
-    /// <summary>"23 Jan", "23 Jan morning", "23 Jan afternoon – 27 Jan".</summary>
-    public static string Describe(ScheduleTimeOff t, DateOnly today)
+    /// <summary>"2026-01-23", "2026-01-23 morning", "2026-01-23 afternoon – 2026-01-27".</summary>
+    public static string Describe(ScheduleTimeOff t)
     {
         if (t.StartDate == t.EndDate)
         {
@@ -50,10 +50,10 @@ public static class MyTimeOff
                 (DayPartName.Afternoon, DayPartName.Afternoon) => " afternoon",
                 _ => "",
             };
-            return DisplayDate.Day(t.StartDate, today) + part;
+            return DisplayDate.Format(t.StartDate) + part;
         }
-        var start = DisplayDate.Day(t.StartDate, today) + (t.StartPart == DayPartName.Afternoon ? " afternoon" : "");
-        var end = DisplayDate.Day(t.EndDate, today) + (t.EndPart == DayPartName.Morning ? " morning" : "");
+        var start = DisplayDate.Format(t.StartDate) + (t.StartPart == DayPartName.Afternoon ? " afternoon" : "");
+        var end = DisplayDate.Format(t.EndDate) + (t.EndPart == DayPartName.Morning ? " morning" : "");
         return $"{start} – {end}";
     }
 

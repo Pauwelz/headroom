@@ -53,9 +53,9 @@ public class ProjectTimelineTests
     }
 
     [Theory]
-    [InlineData(2026, 12, 23, "until 23 Dec")]
-    [InlineData(2026, 11, 3, "ended 3 Nov")]
-    [InlineData(2027, 1, 23, "until 23 Jan 2027")]
+    [InlineData(2026, 12, 23, "until 2026-12-23")]
+    [InlineData(2026, 11, 3, "ended 2026-11-03")]
+    [InlineData(2027, 1, 23, "until 2027-01-23")]
     public void TheEndLabelSaysUntilOrEndedAndAddsAnotherYear(int year, int month, int day, string expected) =>
         Assert.Equal(expected, ProjectTimeline.EndLabel(new DateOnly(year, month, day), new DateOnly(2026, 11, 30)));
 

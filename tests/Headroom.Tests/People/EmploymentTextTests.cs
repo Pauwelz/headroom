@@ -11,7 +11,7 @@ public class EmploymentTextTests
 
     [Fact]
     public void LeavingNamesTheLastWorkingDayAndTheDayTheLoginStops() =>
-        Assert.Equal("Leaving. The last working day is 13/11/2026. The login stops on 14/11/2026.",
+        Assert.Equal("Leaving. The last working day is 2026-11-13. The login stops on 2026-11-14.",
             EmploymentText.Sentence(Person(PersonStatus.Leaving, new(2026, 11, 13))));
 
     [Fact]

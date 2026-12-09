@@ -46,9 +46,9 @@ public static class ProjectTimeline
             .ThenBy(p => p.Name, StringComparer.CurrentCulture)
             .ToList();
 
-    // The end of a Project in the list: "until 23 Jan" or "ended 3 Nov". The year shows when it is not this year.
+    // The end of a Project in the list: "until 2027-01-23" or "ended 2026-11-03".
     public static string EndLabel(DateOnly? end, DateOnly today) => end is not { } e ? "no Allocations"
-        : $"{(e < today ? "ended" : "until")} {DisplayDate.Day(e, today)}";
+        : $"{(e < today ? "ended" : "until")} {DisplayDate.Format(e)}";
 
     // Below this share of the span, "November 2026" does not fit.
     private const double NarrowMonth = 15;

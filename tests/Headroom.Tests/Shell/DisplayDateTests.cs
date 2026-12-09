@@ -6,11 +6,11 @@ namespace Headroom.Tests.Shell;
 public class DisplayDateTests
 {
     [Fact]
-    public void ADateShowsAsDdMmYyyyInAnyCulture()
+    public void ADateShowsAsYyyyMmDdInAnyCulture()
     {
         var previous = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = new CultureInfo("en-US");
-        try { Assert.Equal("02/11/2026", DisplayDate.Format(new DateOnly(2026, 11, 2))); }
+        try { Assert.Equal("2026-11-02", DisplayDate.Format(new DateOnly(2026, 11, 2))); }
         finally { CultureInfo.CurrentCulture = previous; }
     }
 
