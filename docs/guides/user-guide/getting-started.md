@@ -16,7 +16,7 @@ It comes with no warranty. Support is best effort.
 
 ## General rules
 
-- All dates use the Belgian format `dd/mm/yyyy`. Weeks start on Monday. The language is English.
+- All dates use the ISO format `yyyy-mm-dd`. Weeks start on Monday. The language is English.
 - The time zone is Europe/Brussels. It is fixed. It defines "today" in every rule.
 - Public holidays are Belgian public holidays.
 - If two Planners change the same record, the last change wins. Headroom does not check for conflicts.

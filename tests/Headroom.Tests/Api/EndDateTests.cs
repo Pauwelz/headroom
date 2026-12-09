@@ -103,8 +103,8 @@ public class EndDateTests : IClassFixture<ClockedHeadroomApp>, IAsyncLifetime
 
         Assert.Equal((End, new DateOnly(2026, 11, 14)), (impact!.LastWorkingDay, impact.LoginStopsOn));
         Assert.Collection(impact.Records,
-            r => Assert.Equal(new CutRecord("Allocation", $"{clientName} / Closed, 09/11/2026 to 27/11/2026, 50%", false), r),
-            r => Assert.Equal(new CutRecord("Allocation", $"{clientName} / Live, 16/11/2026 to 20/11/2026, 25%", true), r));
+            r => Assert.Equal(new CutRecord("Allocation", $"{clientName} / Closed, 2026-11-09 to 2026-11-27, 50%", false), r),
+            r => Assert.Equal(new CutRecord("Allocation", $"{clientName} / Live, 2026-11-16 to 2026-11-20, 25%", true), r));
         using var scope = _factory.Services.CreateScope();
         Assert.Null((await scope.ServiceProvider.GetRequiredService<HeadroomDbContext>().People.FindAsync(new object?[] { zed }, TestContext.Current.CancellationToken))!.EndDate);
     }
