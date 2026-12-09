@@ -61,11 +61,13 @@ else
                     @if (Me.IsPlanner)
                     {
                         <span class="client-actions">
-                            <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small" title="New Project for this Client"
-                                           aria-label="New Project for this Client" OnClick="@(() => AddProject(group.Client))" />
+                            <MudTooltip Text="New Project for this Client">
+                                <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small"
+                                               aria-label="New Project for this Client" OnClick="@(() => AddProject(group.Client))" />
+                            </MudTooltip>
                             <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" AriaLabel="Client menu">
                                 <MudMenuItem OnClick="@(() => RenameClient(group.Client))">Rename</MudMenuItem>
-                                <MudMenuItem OnClick="@(() => DeleteClient(group.Client))" Disabled="@(group.Total > 0)">
+                                <MudMenuItem Class="mud-error-text" OnClick="@(() => DeleteClient(group.Client))" Disabled="@(group.Total > 0)">
                                     @(group.Total > 0 ? "Delete (only without Projects)" : "Delete")
                                 </MudMenuItem>
                             </MudMenu>
@@ -107,7 +109,7 @@ else
                             <MudMenu Icon="@Icons.Material.Filled.MoreVert" AriaLabel="Project menu">
                                 <MudMenuItem OnClick="@(() => RenameProject(client, project))">Rename</MudMenuItem>
                                 <MudMenuItem OnClick="@(() => MoveProject(client, project))">Move to another Client</MudMenuItem>
-                                <MudMenuItem OnClick="@(() => DeleteProject(project))">Delete</MudMenuItem>
+                                <MudMenuItem Class="mud-error-text" OnClick="@(() => DeleteProject(project))">Delete</MudMenuItem>
                             </MudMenu>
                         }
                     </span>

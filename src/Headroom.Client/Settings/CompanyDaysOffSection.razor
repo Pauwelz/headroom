@@ -57,8 +57,14 @@
                             <td><b>@day.Name</b></td>
                             <td><MudText Typo="Typo.caption" Color="Color.Warning">@DayOffNotes.ForCompanyDay(day.Date, _days)</MudText></td>
                             <td>
-                                <MudButton OnClick="() => StartEdit(day)">Edit</MudButton>
-                                <MudButton Color="Color.Error" OnClick="() => DeleteAsync(day)">Delete</MudButton>
+                                <MudTooltip Text="Edit Company day off">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" aria-label="Edit Company day off"
+                                                   OnClick="() => StartEdit(day)" />
+                                </MudTooltip>
+                                <MudTooltip Text="Delete Company day off">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" Size="Size.Small" aria-label="Delete Company day off"
+                                                   OnClick="() => DeleteAsync(day)" />
+                                </MudTooltip>
                             </td>
                         </tr>
                     }

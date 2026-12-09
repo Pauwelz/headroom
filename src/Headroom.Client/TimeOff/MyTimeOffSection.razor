@@ -39,7 +39,10 @@
                 <span class="when">@MyTimeOff.Describe(t, Today)</span>
                 <span class="days">@MyTimeOff.Days(MyTimeOff.WorkingDays(t, _daysOff, _year))</span>
                 <span class="soon">@MyTimeOff.Status(t, Today)</span>
-                <MudButton Size="Size.Small" OnClick="() => OpenAsync(t)" aria-label="@($"Change {MyTimeOff.Describe(t, Today)}")">Change</MudButton>
+                <MudTooltip Text="Change">
+                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="() => OpenAsync(t)"
+                                   aria-label="@($"Change {MyTimeOff.Describe(t, Today)}")" />
+                </MudTooltip>
             </div>
         }
     }
