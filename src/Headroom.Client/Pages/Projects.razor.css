@@ -5,8 +5,12 @@
 .list, .detail { background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
 
 .list { padding-bottom: 4px; }
-.client-row { display: flex; align-items: center; gap: 4px; padding: 10px 8px 2px 4px; }
-.client-row .name { font-family: var(--hr-display); font-size: 1.05rem; font-weight: 600; }
+.item-body { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.client-name-label { font-family: var(--hr-display); font-size: 1.05rem; font-weight: 600; }
+.count { font-size: 0.75rem; color: var(--mud-palette-text-secondary); white-space: nowrap; }
+.client-actions { display: inline-flex; opacity: .55; }
+.item-body:hover .client-actions, .client-actions:focus-within { opacity: 1; }
+.name { font-family: var(--hr-display); font-size: 1.05rem; font-weight: 600; }
 .count { font-size: 0.75rem; color: var(--mud-palette-text-secondary); white-space: nowrap; }
 .client-actions { display: inline-flex; opacity: .55; }
 .client-row:hover .client-actions, .client-actions:focus-within { opacity: 1; }

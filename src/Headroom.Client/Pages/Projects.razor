@@ -42,52 +42,57 @@ else
 {
     <div class="split">
         <nav class="list" aria-label="Clients and Projects">
-            @foreach (var group in _groups)
-            {
-                var open = IsOpen(group.Client.Id);
-                <div class="client-row">
-                    <MudIconButton Icon="@(open ? Icons.Material.Filled.ExpandMore : Icons.Material.Filled.ChevronRight)"
-                                   Size="Size.Small" aria-label="@(open ? "Collapse" : "Expand")"
-                                   OnClick="@(() => Toggle(group.Client.Id))" />
-                    <span class="name">@group.Client.Name</span>
-                    @if (group.Projects.Count < group.Total)
-                    {
-                        <span class="count" title="The filter hides the other Projects">@group.Projects.Count of @group.Total</span>
-                    }
-                    else if (group.Total == 0)
-                    {
-                        <span class="count">no Projects</span>
-                    }
-                    @if (Me.IsPlanner)
-                    {
-                        <span class="client-actions">
-                            <MudTooltip Text="New Project for this Client">
-                                <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small"
-                                               aria-label="New Project for this Client" OnClick="@(() => AddProject(group.Client))" />
-                            </MudTooltip>
-                            <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" AriaLabel="Client menu">
-                                <MudMenuItem OnClick="@(() => RenameClient(group.Client))">Rename</MudMenuItem>
-                                <MudMenuItem Class="mud-error-text" OnClick="@(() => DeleteClient(group.Client))" Disabled="@(group.Total > 0)">
-                                    @(group.Total > 0 ? "Delete (only without Projects)" : "Delete")
-                                </MudMenuItem>
-                            </MudMenu>
-                        </span>
-                    }
-                </div>
-                @if (open)
+            @* Only a Project has a Value, so a Client never becomes the selected value. *@
+            <MudTreeView T="Guid?" SelectedValue="_selectedId" SelectedValueChanged="SelectAsync" ExpandOnClick="true" Hover="true" Dense="true">
+                @foreach (var group in _groups)
                 {
-                    @foreach (var listed in group.Projects)
-                    {
-                        <div class="project-row @(listed.Id == _selectedId ? "selected" : null)" role="button" tabindex="0"
-                             aria-current="@(listed.Id == _selectedId ? "true" : null)"
-                             @onclick="@(() => SelectAsync(listed.Id))" @onkeydown="@(e => SelectOnKey(e, listed.Id))">
-                            <span class="swatch @listed.Status" title="@Label(listed.Status)"></span>
-                            <span class="name">@listed.Name</span>
-                            <span class="until">@ProjectTimeline.EndLabel(listed.EndDate, Today)</span>
-                        </div>
-                    }
+                    <MudTreeViewItem T="Guid?" Expanded="@IsOpen(group.Client.Id)" ExpandedChanged="@(open => SetOpen(group.Client.Id, open))" ReadOnly="true">
+                        <BodyContent>
+                            <div class="item-body">
+                                <span class="name client-name-label">@group.Client.Name</span>
+                                @if (group.Projects.Count < group.Total)
+                                {
+                                    <span class="count" title="The filter hides the other Projects">@group.Projects.Count of @group.Total</span>
+                                }
+                                else if (group.Total == 0)
+                                {
+                                    <span class="count">no Projects</span>
+                                }
+                                @if (Me.IsPlanner)
+                                {
+                                    @* The stop keeps a click here from expanding the Client. *@
+                                    <span class="client-actions" @onclick:stopPropagation="true">
+                                        <MudTooltip Text="New Project for this Client">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Add" Size="Size.Small"
+                                                           aria-label="New Project for this Client" OnClick="@(() => AddProject(group.Client))" />
+                                        </MudTooltip>
+                                        <MudMenu Icon="@Icons.Material.Filled.MoreVert" Size="Size.Small" AriaLabel="Client menu">
+                                            <MudMenuItem OnClick="@(() => RenameClient(group.Client))">Rename</MudMenuItem>
+                                            <MudMenuItem Class="mud-error-text" OnClick="@(() => DeleteClient(group.Client))" Disabled="@(group.Total > 0)">
+                                                @(group.Total > 0 ? "Delete (only without Projects)" : "Delete")
+                                            </MudMenuItem>
+                                        </MudMenu>
+                                    </span>
+                                }
+                            </div>
+                        </BodyContent>
+                        <ChildContent>
+                            @foreach (var listed in group.Projects)
+                            {
+                                <MudTreeViewItem T="Guid?" Value="@((Guid?)listed.Id)">
+                                    <BodyContent>
+                                        <div class="item-body">
+                                            <span class="swatch @listed.Status" title="@Label(listed.Status)"></span>
+                                            <span class="name">@listed.Name</span>
+                                            <span class="until">@ProjectTimeline.EndLabel(listed.EndDate, Today)</span>
+                                        </div>
+                                    </BodyContent>
+                                </MudTreeViewItem>
+                            }
+                        </ChildContent>
+                    </MudTreeViewItem>
                 }
-            }
+            </MudTreeView>
             @if (_groups.Count == 0)
             {
                 <MudText Class="pa-3 mud-text-secondary">No Clients or Projects match.</MudText>
@@ -203,7 +208,7 @@ else
 
     private static string Css(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
-    private async Task SelectAsync(Guid id)
+    private async Task SelectAsync(Guid? id)
     {
         _selectedId = id;
         await LoadPeople();
@@ -220,20 +225,16 @@ else
     // A search match opens its group, whatever the collapse state.
     private bool IsOpen(Guid clientId) => _search.Trim().Length > 0 || !_collapsed.Contains(clientId);
 
-    private void Toggle(Guid clientId)
+    private void SetOpen(Guid clientId, bool open)
     {
-        if (!_collapsed.Remove(clientId)) _collapsed.Add(clientId);
+        if (open) _collapsed.Remove(clientId);
+        else _collapsed.Add(clientId);
     }
 
     // The line under the Project name: its dates and the number of People.
     private string Summary(ProjectResponse p) =>
         (p.StartDate is { } start && p.EndDate is { } end ? $"{DisplayDate.Format(start)} → {DisplayDate.Format(end)}" : "No Allocations yet")
         + (_people is { Count: > 0 } people ? $", {people.Count} {(people.Count == 1 ? "Person" : "People")}" : "");
-
-    private async Task SelectOnKey(KeyboardEventArgs e, Guid id)
-    {
-        if (e.Key is "Enter" or " ") await SelectAsync(id);
-    }
 
     private static string Label(string status) => char.ToUpperInvariant(status[0]) + status[1..];
 
