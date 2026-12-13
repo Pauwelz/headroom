@@ -29,6 +29,8 @@ public static class HeadroomTelemetry
 
     // Span attributes that hold values: the path has the Person id, the query has the values, the SQL text has the data.
     // Upstream instrumentation adds some of them by default, so this list removes them whatever the version does.
+    private const string ClientAddressProperty = "headroom.client.address";
+
     internal static readonly string[] ForbiddenTags =
         ["url.path", "url.query", "url.full", "http.url", "http.target", "db.statement", "db.query.text"];
 
@@ -94,7 +96,8 @@ public static class HeadroomTelemetry
                 var (endUserId, clientAddress) = await http.RequestServices.GetRequiredService<TelemetryPrivacy>().GetAsync(http.RequestServices.GetRequiredService<HeadroomDbContext>(), http.RequestAborted);
                 if (endUserId && http.User.PersonId() is { } id) activity.SetTag("enduser.id", id.ToString());
                 // The forwarded headers middleware sets RemoteIpAddress to the real client behind the proxy.
-                if (clientAddress) activity.SetTag("client.address", http.Connection.RemoteIpAddress?.ToString());
+                // ASP.NET Core 11 sets client.address itself when the request ends. StripPersonalData writes this value over it.
+                activity.SetCustomProperty(ClientAddressProperty, clientAddress ? http.Connection.RemoteIpAddress?.ToString() : null);
             }
             await next(http);
         });
@@ -105,6 +108,7 @@ public static class HeadroomTelemetry
         public override void OnEnd(Activity activity)
         {
             foreach (var tag in ForbiddenTags) activity.SetTag(tag, null);
+            if (activity.Kind == ActivityKind.Server) activity.SetTag("client.address", activity.GetCustomProperty(ClientAddressProperty) as string);
         }
     }
 }

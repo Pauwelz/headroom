@@ -19,7 +19,7 @@ public class UtilisationClientTests
     [InlineData(1.00, "high")]
     [InlineData(1.01, "over")]
     public void Bands_are_fixed(double? utilisation, string band) =>
-        Assert.Equal(band, UtilisationBand.Of(Cell(utilisation is { } u ? (decimal)u : null)));
+        Assert.Equal(band, UtilisationBand.Of(Cell(utilisation is { } u ? decimal.Parse(u.ToString(System.Globalization.CultureInfo.InvariantCulture), System.Globalization.CultureInfo.InvariantCulture) : null)));
 
     [Fact]
     public void No_Capacity_shows_a_dash_and_Tentative_shows_its_share()
