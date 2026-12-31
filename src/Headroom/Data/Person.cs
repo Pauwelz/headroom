@@ -19,9 +19,6 @@ public class Person : Record
     // Linked to an Entra ID account. Entra ID then owns the name and email. Every other Person is an Unlinked Person.
     public bool IsLinked => CompanyLoginIssuer is not null && CompanyLoginSubject is not null;
 
-    // Unused since Delete replaced Erase. A later release drops the column.
-    public int? ErasedNumber { get; set; }
-
     // Login stops the day after the end date.
     public bool CanLogIn(DateOnly today) => EndDate is null || EndDate >= today;
 }

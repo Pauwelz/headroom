@@ -103,6 +103,32 @@ public sealed class MigrationUpgradeTests
         }
     }
 
+    // 0.9.0 still maps these columns, so they stay for a rollback. The default lets an insert leave out ErasedCount.
+    [Fact]
+    public async Task UpgradeKeepsTheUnmappedColumnsForARollback()
+    {
+        var connectionString = await TestSql.NewDatabaseAsync();
+        var options = new DbContextOptionsBuilder<HeadroomDbContext>().UseNpgsql(connectionString).Options;
+        var ct = TestContext.Current.CancellationToken;
+        try
+        {
+            await using var db = new HeadroomDbContext(options, TimeProvider.System);
+            await db.GetService<IMigrator>().MigrateAsync(cancellationToken: ct);
+
+            var columns = await db.Database.SqlQueryRaw<string>("""
+                SELECT concat_ws(' ', table_name || '.' || column_name, is_nullable, column_default) AS "Value" FROM information_schema.columns
+                WHERE column_name IN ('ErasedCount', 'ErasedNumber', 'TelemetryClientAddress', 'TelemetryEndUserId')
+                """).ToListAsync(ct);
+            Assert.Equal(
+                ["InstanceSettings.ErasedCount NO 0", "InstanceSettings.TelemetryClientAddress YES", "InstanceSettings.TelemetryEndUserId YES", "People.ErasedNumber YES"],
+                columns.Order(StringComparer.Ordinal));
+        }
+        finally
+        {
+            await TestSql.DropDatabaseAsync(connectionString);
+        }
+    }
+
     private static async Task Upgrade(DbContextOptions<HeadroomDbContext> options)
     {
         await using var db = new HeadroomDbContext(options, TimeProvider.System);

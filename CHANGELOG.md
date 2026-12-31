@@ -9,6 +9,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - Headroom runs on .NET 11. The host CPU must support x86-64-v2 or better.
+- The database keeps four unused columns, so you can roll back to 0.9.0. A later release drops them.
 
 ## [0.9.0] - 2026-12-31
 
