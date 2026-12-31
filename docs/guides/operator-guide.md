@@ -16,6 +16,7 @@ Headroom is one container image. It does not depend on a cloud. You choose how t
 
 - A container host that runs one Linux container. The app listens on port 8080.
   Put HTTPS termination in front of it, for example a reverse proxy or the ingress of your platform.
+- A host CPU that supports x86-64-v2 or better. .NET 11 does not run on an older CPU.
 - PostgreSQL 17 or later, or Azure Database for PostgreSQL Flexible Server. The app creates and migrates its schema at start.
 - A Microsoft Entra ID tenant. Every login goes through it (see [Microsoft Entra ID](#microsoft-entra-id)).
 - Optional telemetry: any OTLP backend or collector, or Azure Monitor through Application Insights, or both (see [Telemetry](#telemetry)).
@@ -237,7 +238,7 @@ The Person keeps their Contracts. A Person with no Contract from today still log
 ## Move from SQL Server
 
 Release 0.1.0 used SQL Server. Databases of that release cannot upgrade to PostgreSQL.
-A one-time script copies the data. It needs the .NET 10 SDK.
+A one-time script copies the data. It needs the .NET 11 SDK.
 The script empties the target tables, except `__EFMigrationsHistory`.
 It copies every table in foreign-key order in one transaction, and converts times to UTC.
 

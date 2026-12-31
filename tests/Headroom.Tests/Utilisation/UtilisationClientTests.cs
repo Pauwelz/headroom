@@ -19,7 +19,8 @@ public class UtilisationClientTests
     [InlineData(1.00, "high")]
     [InlineData(1.01, "over")]
     public void Bands_are_fixed(double? utilisation, string band) =>
-        Assert.Equal(band, UtilisationBand.Of(Cell(utilisation is { } u ? (decimal)u : null)));
+        // Since .NET 11 a double to decimal cast is exact, so 0.90 lands just above the 0.9 limit. Round it.
+        Assert.Equal(band, UtilisationBand.Of(Cell(utilisation is { } u ? Math.Round((decimal)u, 2) : null)));
 
     [Fact]
     public void No_Capacity_shows_a_dash_and_Tentative_shows_its_share()
