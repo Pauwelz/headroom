@@ -93,16 +93,16 @@ public class TelemetryTests : IAsyncLifetime
         AssertNothingLeaks(true, Email, "Zebulon", "Quillfeather", QueryValue);
     }
 
-    // A false that an older release stored has no effect (ADR 0024).
+    // No setting turns these two tags off (ADR 0024).
     [Fact]
-    public async Task TheRequestSpanCarriesThePersonIdAndTheClientAddressAlsoWithAStoredFalse()
+    public async Task TheRequestSpanCarriesThePersonIdAndTheClientAddress()
     {
         var factory = StartFactory();
         var person = new Person { Name = Name, Email = Email, IsPlanner = true };
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
-            db.InstanceSettings.Add(new InstanceSettings { CompanyName = "Acme", TelemetryEndUserId = false, TelemetryClientAddress = false, LastChangedBy = person.Id });
+            db.InstanceSettings.Add(new InstanceSettings { CompanyName = "Acme", LastChangedBy = person.Id });
             db.People.Add(person);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }

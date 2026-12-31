@@ -16,7 +16,7 @@ partial class HeadroomDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129220156_EntraGroupImport";
+    public override string LastMigrationId => "20261231114135_UnmapUnusedColumns";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -290,17 +290,8 @@ partial class HeadroomDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(256)
                     .HasColumnType("character varying(256)");
 
-                b.Property<int>("ErasedCount")
-                    .HasColumnType("integer");
-
                 b.Property<Guid?>("LastChangedBy")
                     .HasColumnType("uuid");
-
-                b.Property<bool?>("TelemetryClientAddress")
-                    .HasColumnType("boolean");
-
-                b.Property<bool?>("TelemetryEndUserId")
-                    .HasColumnType("boolean");
 
                 b.HasKey("Id");
 
@@ -328,9 +319,6 @@ partial class HeadroomDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateOnly?>("EndDate")
                     .HasColumnType("date");
-
-                b.Property<int?>("ErasedNumber")
-                    .HasColumnType("integer");
 
                 b.Property<bool>("IsPlanner")
                     .HasColumnType("boolean");
