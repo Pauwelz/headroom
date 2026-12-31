@@ -46,6 +46,7 @@ public class LoginTests : IClassFixture<ClockedHeadroomApp>, IAsyncLifetime
         var page = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.Contains("Privacy notice", page);
         Assert.Contains("stored Webhook Events", page);
+        Assert.Contains("sends your Person id and your IP address", page);
         Assert.Contains("Acme &lt;Co&gt; is the controller", page);
 
         // The email matches without case. The login then stores the email that Entra ID sends.

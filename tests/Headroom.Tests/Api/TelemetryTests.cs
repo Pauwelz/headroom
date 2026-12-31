@@ -27,6 +27,7 @@ public class TelemetryTests : IAsyncLifetime
     private const string Name = "Zebulon Quillfeather";
     private const string Email = "telemetry-zq@example.com";
     private const string QueryValue = "q-marker-7f3a";
+    private const string ClientAddress = "203.0.113.7";
 
     private readonly HeadroomApp _app = new();
     private readonly LockedList<Activity> _spans = new();
@@ -44,14 +45,12 @@ public class TelemetryTests : IAsyncLifetime
     private const string AzureMonitor = "InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=http://localhost:1/";
     private const string Otlp = "http://localhost:1";
 
-    private WebApplicationFactory<Program> StartFactory(string? connectionString = AzureMonitor, string? otlpKey = null, bool endUserId = true, bool clientAddress = true) =>
+    private WebApplicationFactory<Program> StartFactory(string? connectionString = AzureMonitor, string? otlpKey = null) =>
         _app.Factory.WithWebHostBuilder(builder =>
         {
             // UseSetting, not ConfigureAppConfiguration: Program reads the keys before the host builds.
             if (connectionString is not null) builder.UseSetting(HeadroomTelemetry.ConnectionStringKey, connectionString);
             if (otlpKey is not null) builder.UseSetting(otlpKey, Otlp);
-            if (!endUserId) builder.UseSetting(HeadroomTelemetry.EndUserIdKey, "false");
-            if (!clientAddress) builder.UseSetting(HeadroomTelemetry.ClientAddressKey, "false");
             builder.ConfigureServices(services =>
             {
                 // The test server has no client address, so give each request one.
@@ -89,33 +88,26 @@ public class TelemetryTests : IAsyncLifetime
         await client.GetAsync($"/api/schedule?from=2026-03-01&to=2026-03-31&secret={QueryValue}", TestContext.Current.CancellationToken);
 
         await FlushAndStopAsync(factory);
-        // The Person id is the one personal value that telemetry holds (ADR 0016), as enduser.id on the request span.
+        // The Person id is on the request span, as enduser.id (ADR 0016).
         Assert.Contains(_spans.Snapshot(), s => s.Kind == ActivityKind.Server && s.GetTagItem("enduser.id") as string == me.Id.ToString());
         AssertNothingLeaks(true, Email, "Zebulon", "Quillfeather", QueryValue);
     }
 
-    // The order is the stored value, then Telemetry__*, then on. A save applies to the next request.
-    [Theory]
-    [InlineData(null, true, true)]
-    [InlineData(null, false, false)]
-    [InlineData(false, true, false)]
-    [InlineData(true, false, true)]
-    public async Task TheClientTagsFollowTheStoredValueThenTheEnvironment(bool? stored, bool environment, bool expected)
+    // A false that an older release stored has no effect (ADR 0024).
+    [Fact]
+    public async Task TheRequestSpanCarriesThePersonIdAndTheClientAddressAlsoWithAStoredFalse()
     {
-        var factory = StartFactory(endUserId: environment, clientAddress: environment);
+        var factory = StartFactory();
         var person = new Person { Name = Name, Email = Email, IsPlanner = true };
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
-            db.InstanceSettings.Add(new InstanceSettings { CompanyName = "Acme", LastChangedBy = person.Id });
+            db.InstanceSettings.Add(new InstanceSettings { CompanyName = "Acme", TelemetryEndUserId = false, TelemetryClientAddress = false, LastChangedBy = person.Id });
             db.People.Add(person);
             await db.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
         var client = await TestLogin.SignInAsync(factory, Email);
-        client.DefaultRequestHeaders.Add(AntiforgeryToken.HeaderName, await TestLogin.ApiTokenAsync(client));
-        if (stored is { } value)
-            (await client.PutAsJsonAsync("/api/settings/telemetry", new TelemetrySettingsRequest(value, value), TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();
         // Other test hosts in this process also make /api/people spans. The own trace id picks this request.
         var traceId = ActivityTraceId.CreateRandom();
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/people");
@@ -124,18 +116,48 @@ public class TelemetryTests : IAsyncLifetime
 
         await FlushAndStopAsync(factory);
         var span = _spans.Snapshot().Single(s => s.Kind == ActivityKind.Server && s.TraceId == traceId);
-        Assert.Equal(expected, span.GetTagItem("enduser.id") is not null);
-        Assert.Equal(expected, span.GetTagItem("client.address") is not null);
+        Assert.Equal(person.Id.ToString(), span.GetTagItem("enduser.id"));
+        Assert.Equal(ClientAddress, span.GetTagItem("client.address"));
     }
 
-    // Telemetry:EndUserId=false keeps the Person id out of telemetry.
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task AnMcpToolCallExportsTheToolNameAndThePersonIdWhenSwitchedOn(bool endUserId)
+    // Authorization ends these requests early. Their spans carry the tags too.
+    [Fact]
+    public async Task ARefusedRequestCarriesTheClientTags()
+    {
+        var factory = StartFactory();
+        var person = new Person { Name = Name, Email = Email };
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HeadroomDbContext>();
+            db.InstanceSettings.Add(new InstanceSettings { CompanyName = "Acme", LastChangedBy = person.Id });
+            db.People.Add(person);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        async Task<ActivityTraceId> SendAsync(HttpClient client, System.Net.HttpStatusCode expected)
+        {
+            var traceId = ActivityTraceId.CreateRandom();
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/api/settings/webhooks");
+            request.Headers.Add("traceparent", $"00-{traceId}-{ActivitySpanId.CreateRandom()}-01");
+            Assert.Equal(expected, (await client.SendAsync(request, TestContext.Current.CancellationToken)).StatusCode);
+            return traceId;
+        }
+        var anonymous = await SendAsync(TestLogin.NewClient(factory), System.Net.HttpStatusCode.Unauthorized);
+        var forbidden = await SendAsync(await TestLogin.SignInAsync(factory, Email), System.Net.HttpStatusCode.Forbidden);
+
+        await FlushAndStopAsync(factory);
+        Activity Span(ActivityTraceId id) => _spans.Snapshot().Single(s => s.Kind == ActivityKind.Server && s.TraceId == id);
+        Assert.Equal(ClientAddress, Span(anonymous).GetTagItem("client.address"));
+        Assert.Null(Span(anonymous).GetTagItem("enduser.id"));
+        Assert.Equal(ClientAddress, Span(forbidden).GetTagItem("client.address"));
+        Assert.Equal(person.Id.ToString(), Span(forbidden).GetTagItem("enduser.id"));
+    }
+
+    [Fact]
+    public async Task AnMcpToolCallExportsTheToolNameAndThePersonId()
     {
         const string secret = "hr_telemetry-mcp-secret";
-        var factory = StartFactory(endUserId: endUserId);
+        var factory = StartFactory();
         var person = new Person { Name = Name, Email = Email, IsPlanner = true };
         using (var scope = factory.Services.CreateScope())
         {
@@ -165,8 +187,8 @@ public class TelemetryTests : IAsyncLifetime
         var spans = _spans.Snapshot();
         // The in-process test client emits client spans on the same source, so only server spans count.
         Assert.Contains(spans, s => s.Kind == ActivityKind.Server && s.GetTagItem("gen_ai.tool.name") as string == "get_me");
-        Assert.Equal(endUserId, spans.Any(s => s.Kind == ActivityKind.Server && s.GetTagItem("enduser.id") as string == person.Id.ToString()));
-        AssertNothingLeaks(true, [Email, "Zebulon", "Quillfeather", secret, .. endUserId ? Array.Empty<string>() : [person.Id.ToString()]]);
+        Assert.Contains(spans, s => s.Kind == ActivityKind.Server && s.GetTagItem("enduser.id") as string == person.Id.ToString());
+        AssertNothingLeaks(true, Email, "Zebulon", "Quillfeather", secret);
     }
 
     [Theory]
@@ -373,7 +395,7 @@ public class TelemetryTests : IAsyncLifetime
         {
             app.Use((http, nextMiddleware) =>
             {
-                http.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.7");
+                http.Connection.RemoteIpAddress = System.Net.IPAddress.Parse(ClientAddress);
                 return nextMiddleware(http);
             });
             next(app);

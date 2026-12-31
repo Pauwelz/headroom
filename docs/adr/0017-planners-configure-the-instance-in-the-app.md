@@ -20,3 +20,5 @@ Planners set the company name, the email server (SMTP) and the two telemetry pri
 ## Update
 
 [ADR 0020](0020-entra-id-is-the-only-login.md) removes the Email server. A Planner no longer sets SMTP or the Company login in Settings. The first-run screen is gone.
+
+[ADR 0024](0024-telemetry-always-holds-the-person-id-and-the-ip-address.md) removes the two telemetry privacy switches and the `Telemetry__*` variables.

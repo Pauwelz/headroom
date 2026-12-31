@@ -20,3 +20,5 @@ Request spans also carry the client IP address as `client.address`. Azure Monito
 - Log lines hold no Person id. The switch covers request spans only, and a log line links to its request span through the operation id. So the Operator finds the Person only when the switch is on.
 
 Superseded in part by [ADR 0017](0017-planners-configure-the-instance-in-the-app.md): a Planner switches each value off in Settings.
+
+Superseded in part by [ADR 0024](0024-telemetry-always-holds-the-person-id-and-the-ip-address.md): no setting switches the values off, so the request span of a logged-in Person always leads to the Person.

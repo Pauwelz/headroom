@@ -13,7 +13,6 @@ public static class ApiEndpoints
         api.MapEntraIdEndpoints();
         api.MapAccessTokenEndpoints();
         api.MapWebhookEndpoints();
-        api.MapTelemetrySettingsEndpoints();
         api.MapConnectedAppEndpoints();
         api.MapConnectionEndpoints();
         api.MapProjectEndpoints();
