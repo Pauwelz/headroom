@@ -47,17 +47,20 @@
     <EmbeddedResource Include="..\..\docs\guides\user-guide\images\*.png" LogicalName="help/images/%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <!-- The framework and MudBlazor ship .map files as static web assets, and the SDK has no property to leave them out.
-       Removing them before the manifest is written keeps the endpoints manifest equal to the files. -->
+  <!-- The framework and MudBlazor ship source maps as static web assets, and the SDK has no property to leave them out.
+       This target runs before the SDK writes the endpoints manifest, so the manifest lists only files that exist. -->
   <Target Name="RemoveSourceMapsFromPublish" BeforeTargets="GenerateStaticWebAssetsPublishManifest">
+    <PropertyGroup>
+      <_SourceMapPattern>[.]map([.]br|[.]gz)?$</_SourceMapPattern>
+    </PropertyGroup>
     <ItemGroup>
-      <_SourceMapAsset Include="@(StaticWebAsset)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(RelativePath)', '\.map(\.br|\.gz)?$'))" />
+      <_SourceMapAsset Include="@(StaticWebAsset)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(RelativePath)', '$(_SourceMapPattern)'))" />
       <StaticWebAsset Remove="@(_SourceMapAsset)" />
-      <StaticWebAssetEndpoint Remove="@(StaticWebAssetEndpoint)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '\.map(\.br|\.gz)?$'))" />
+      <StaticWebAssetEndpoint Remove="@(StaticWebAssetEndpoint)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '$(_SourceMapPattern)'))" />
     </ItemGroup>
   </Target>
 
-  <!-- AfterTargets Publish: the static web assets are copied late. dotnet publish runs this before it builds a container. -->
+  <!-- AfterTargets Publish: the SDK copies the static web assets late. dotnet publish runs this before it builds a container. -->
   <Target Name="FailOnSourceMapsInPublish" AfterTargets="Publish">
     <ItemGroup>
       <_PublishedSourceMap Include="$(PublishDir)**\*.map;$(PublishDir)**\*.map.br;$(PublishDir)**\*.map.gz" />
