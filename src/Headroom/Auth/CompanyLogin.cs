@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using Azure.Core;
-using Azure.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
@@ -35,10 +34,6 @@ public interface IClientAssertionProvider
 
 public sealed class ManagedIdentityAssertion(TokenCredential credential) : IClientAssertionProvider
 {
-    // The identity of AZURE_CLIENT_ID. Empty: the system-assigned identity.
-    public static ManagedIdentityId Identity(string? clientId) => string.IsNullOrWhiteSpace(clientId)
-        ? ManagedIdentityId.SystemAssigned : ManagedIdentityId.FromUserAssignedClientId(clientId);
-
     public async Task<string> GetAsync(CancellationToken ct) =>
         (await credential.GetTokenAsync(new TokenRequestContext(["api://AzureADTokenExchange/.default"]), ct)).Token;
 }

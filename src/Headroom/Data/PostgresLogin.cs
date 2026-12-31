@@ -7,7 +7,7 @@ namespace Headroom.Data;
 // How the app logs in to PostgreSQL: with the password of the connection string, or else with a managed identity (ADR 0023).
 public sealed class PostgresLogin
 {
-    public const string Scope = "https://ossrdbms-aad.database.windows.net/.default";
+    private const string Scope = "https://ossrdbms-aad.database.windows.net/.default";
 
     public bool ManagedIdentity { get; }
 

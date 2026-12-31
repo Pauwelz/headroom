@@ -125,14 +125,17 @@ public class FailingPostgresLoginTests(FailingPostgresLoginApp app) : IClassFixt
 
 public class ManagedIdentityChoiceTests
 {
+    private static IConfiguration Settings(string? clientId) =>
+        new ConfigurationBuilder().AddInMemoryCollection([new("AZURE_CLIENT_ID", clientId)]).Build();
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("  ")]
     public void WithoutAClientIdTheIdentityIsSystemAssigned(string? clientId) =>
-        Assert.Equal(ManagedIdentityId.SystemAssigned.ToString(), ManagedIdentityAssertion.Identity(clientId).ToString());
+        Assert.Equal(ManagedIdentityId.SystemAssigned.ToString(), AzureIdentity.From(Settings(clientId)).ToString());
 
     [Fact]
     public void AClientIdSelectsTheUserAssignedIdentity() =>
-        Assert.Equal(ManagedIdentityId.FromUserAssignedClientId("abc").ToString(), ManagedIdentityAssertion.Identity("abc").ToString());
+        Assert.Equal(ManagedIdentityId.FromUserAssignedClientId("abc").ToString(), AzureIdentity.From(Settings("abc")).ToString());
 }

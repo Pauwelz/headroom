@@ -15,7 +15,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 // One identity for PostgreSQL and for the Company login. A test replaces it.
 builder.Services.AddSingleton<TokenCredential>(services =>
-    new ManagedIdentityCredential(ManagedIdentityAssertion.Identity(services.GetRequiredService<IConfiguration>()["AZURE_CLIENT_ID"])));
+    new ManagedIdentityCredential(AzureIdentity.From(services.GetRequiredService<IConfiguration>())));
 builder.Services.AddSingleton<PostgresLogin>();
 builder.Services.AddDbContext<HeadroomDbContext>((services, options) =>
     options.UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Headroom"),
