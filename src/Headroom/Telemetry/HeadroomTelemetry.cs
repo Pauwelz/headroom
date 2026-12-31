@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Headroom.Auth;
-using Headroom.Data;
 using Npgsql;
 using OpenTelemetry;
 using OpenTelemetry.Instrumentation.AspNetCore;
@@ -17,8 +16,6 @@ public static class HeadroomTelemetry
 
     public const string ConnectionStringKey = "APPLICATIONINSIGHTS_CONNECTION_STRING";
     public const string OtlpEndpointKey = "OTEL_EXPORTER_OTLP_ENDPOINT";
-    public const string EndUserIdKey = "Telemetry:EndUserId";
-    public const string ClientAddressKey = "Telemetry:ClientAddress";
 
     // The MCP SDK's own source: one span per MCP call, with the tool name. TelemetryTests fails if the SDK renames it.
     internal const string McpSourceName = "Experimental.ModelContextProtocol";
@@ -31,9 +28,6 @@ public static class HeadroomTelemetry
     // Upstream instrumentation adds some of them by default, so this list removes them whatever the version does.
     internal static readonly string[] ForbiddenTags =
         ["url.path", "url.query", "url.full", "http.url", "http.target", "db.statement", "db.query.text"];
-
-    // True when an exporter is set. The settings page and the registration use this one check.
-    public static bool ExporterSet(IConfiguration configuration) => AzureMonitorOn(configuration) || OtlpOn(configuration);
 
     public static bool AzureMonitorOn(IConfiguration configuration) => !string.IsNullOrEmpty(configuration[ConnectionStringKey]);
 
@@ -51,9 +45,9 @@ public static class HeadroomTelemetry
     // Both may be on together. The personal-data filter runs before every exporter.
     public static IServiceCollection AddHeadroomTelemetry(this IServiceCollection services, IConfiguration configuration)
     {
-        if (!ExporterSet(configuration)) return services;
         var azureMonitor = AzureMonitorOn(configuration);
         var otlp = OtlpOn(configuration);
+        if (!azureMonitor && !otlp) return services;
 
         // Registered before the exporters, so the processor runs before they see the span.
         services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(Name).AddSource("Npgsql").AddSource(McpSourceName).AddProcessor(new StripPersonalData()));
@@ -80,23 +74,25 @@ public static class HeadroomTelemetry
         return services;
     }
 
-    // Runs after authorization, which sets the user of the access token and MCP schemes too.
+    // Runs before authentication, so a refused request gets its tags too. The user is known only when the rest of the pipeline is done.
     // Azure Monitor maps enduser.id to user_AuthenticatedId and client.address to client_IP.
-    // The Person id and the client IP address are the only personal values in telemetry (ADR 0016).
-    // Each tag follows TelemetryPrivacy: the Planner's setting, then Telemetry__*, then on.
+    // The Person id and the client IP address are the only personal values in telemetry (ADR 0016). No setting changes this (ADR 0024).
     public static IApplicationBuilder UseClientTags(this IApplicationBuilder app)
     {
         return app.Use(async (http, next) =>
         {
-            // No recorded Activity means no exporter or a filtered request, so there is nothing to tag and no need to read.
-            if (Activity.Current is { Recorded: true } activity)
+            // No recorded Activity means no exporter or a filtered request, so there is nothing to tag.
+            var activity = Activity.Current is { Recorded: true } current ? current : null;
+            // The forwarded headers middleware sets RemoteIpAddress to the real client behind the proxy.
+            activity?.SetTag("client.address", http.Connection.RemoteIpAddress?.ToString());
+            try
             {
-                var (endUserId, clientAddress) = await http.RequestServices.GetRequiredService<TelemetryPrivacy>().GetAsync(http.RequestServices.GetRequiredService<HeadroomDbContext>(), http.RequestAborted);
-                if (endUserId && http.User.PersonId() is { } id) activity.SetTag("enduser.id", id.ToString());
-                // The forwarded headers middleware sets RemoteIpAddress to the real client behind the proxy.
-                if (clientAddress) activity.SetTag("client.address", http.Connection.RemoteIpAddress?.ToString());
+                await next(http);
             }
-            await next(http);
+            finally
+            {
+                if (http.User.PersonId() is { } id) activity?.SetTag("enduser.id", id.ToString());
+            }
         });
     }
 

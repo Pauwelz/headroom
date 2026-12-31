@@ -41,6 +41,8 @@ A person who is disabled at Microsoft can keep an open session for up to 12 hour
 
 The login screen has a "Privacy notice" link. Click it to show the notice below the link. It names the company that controls your data.
 It says what Headroom stores: your name, email, Contracts, Allocations and Time off.
+If your company has telemetry on, Headroom also sends your Person id and your IP address with requests to the monitoring service of your company.
+Your company sets how long that service keeps them.
 Headroom deletes you, with your Contracts, Allocations and Time off, 12 months after your end date.
 The database host of your company sets how long backups keep data.
 

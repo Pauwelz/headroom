@@ -8,7 +8,7 @@ public class InstanceSettings : Record
     // Unused since Delete replaced Erase. A later release drops the column.
     public int ErasedCount { get; set; }
 
-    // The telemetry privacy values a Planner sets. Null means nothing is stored, and Telemetry__* applies.
+    // Unused since telemetry always holds both values (ADR 0024). Release 0.8.0 reads the columns. A later release drops them.
     public bool? TelemetryEndUserId { get; set; }
     public bool? TelemetryClientAddress { get; set; }
 

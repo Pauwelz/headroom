@@ -22,6 +22,12 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The People page, the menu of the Company page, the Utilisation breakdown and the Contracts table use the standard components of the app.
 - Today has one marker on the Schedule, Utilisation and Time off: lines at the sides of the day. The Time off calendar marks today's date. Day cells have the same corners and gaps.
 - Headroom writes log lines for a failed webhook send, a refused Company login with its reason, app start, a People import and the daily delete. No log line holds a Person id, a name, an email or a webhook URL.
+- Telemetry: when an exporter is set, each request carries the client IP address, and each request of a logged-in Person carries the Person id. A switch-off from an older release has no effect. The Operator still sets the retention in the monitoring service. See ADR 0024.
+- The privacy notice on the login screen names the Person id and the IP address in telemetry.
+
+### Removed
+
+- The Telemetry section of the Company page, its endpoint `/api/settings/telemetry`, and the variables `Telemetry__EndUserId` and `Telemetry__ClientAddress`. The columns `InstanceSettings.TelemetryEndUserId` and `InstanceSettings.TelemetryClientAddress` stay unused. A later release drops them.
 
 ### Fixed
 

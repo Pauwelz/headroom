@@ -1,8 +1,8 @@
 # Company page (Planners only)
 
-![The Company page with the nav on the left, and the Company, Instance and Access and integrations groups on the right](images/settings.png)
+![The Company page with the nav on the left, and the Company and Access and integrations groups on the right](images/settings.png)
 
-The page has three groups: **Company**, **Instance** and **Access and integrations**.
+The page has two groups: **Company** and **Access and integrations**.
 - The nav on the left lists each area. Click an area to jump to it. On a phone, the nav shows above the page.
 - A number in the nav shows that an area needs action:
   at **Access tokens**, the number of tokens that expire within 7 days, and at **Webhooks**, the number of failed Events.
@@ -26,11 +26,6 @@ The page has three groups: **Company**, **Instance** and **Access and integratio
 - **Entra ID group.** The import on the [People page](people.md) adds the members of this group.
   Enter a part of the group name and select **Search**. Headroom may send you to Microsoft for a moment.
   Select **Choose** next to the group. Ask the Operator which group to choose.
-- **Telemetry.** This section sets which personal data Headroom adds to the telemetry of the Operator.
-  - **Send Person id** lets the Operator count active users and trace a fault of one Person.
-  - **Send client IP address** shows the real client address instead of the proxy.
-  - Click **Save**. The change applies to the next request.
-  - If the page says "Headroom sends no telemetry: the Operator has not set an exporter.", the switches have no effect yet. You can still set them.
 - **Access tokens.** This list shows the Access tokens of all People, with the owner of each token.
   It shows the expiry date and the **Can change** state of each token. It never shows a secret. **Revoke** stops one token at once. The other tokens keep working.
   Each Person creates their own tokens on the [Account page](account.md).
