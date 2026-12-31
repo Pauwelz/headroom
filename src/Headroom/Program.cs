@@ -52,7 +52,6 @@ if (!EF.IsDesignTime)
 
 if (app.Environment.IsDevelopment())
 {
-    app.UseWebAssemblyDebugging();
     app.MapOpenApi();
 }
 else

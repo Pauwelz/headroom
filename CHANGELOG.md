@@ -6,6 +6,10 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Headroom runs on .NET 11. The host CPU must support x86-64-v2 or better.
+
 ## [0.9.0] - 2026-12-31
 
 ### Changed

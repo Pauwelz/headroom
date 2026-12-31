@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
@@ -22,16 +22,16 @@
     <!-- Microsoft.IdentityModel.Tokens pulls 10.0.2, which has GHSA-jhxf-6qff-p2jg. Remove the pin when it asks for a fixed version. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageReference Include="Markdig" Version="1.6.0" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
-    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="10.0.16" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <!-- Npgsql pulls an older Relational. Design lifts it here, but Design does not flow to the tests, which then fail to load it. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="11.0.1" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="Microsoft.Security.AntiSSRF" Version="1.0.1" />
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.1" />
     <PackageReference Include="OpenIddict.AspNetCore" Version="8.0.0-preview.8.3250" />
@@ -39,12 +39,30 @@
     <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageReference Include="PublicHoliday" Version="4.1.0" />
     <ProjectReference Include="..\Headroom.Client\Headroom.Client.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.16" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\docs\guides\user-guide\*.md" LogicalName="help/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\docs\guides\user-guide\images\*.png" LogicalName="help/images/%(Filename)%(Extension)" />
   </ItemGroup>
+
+  <!-- The framework and MudBlazor ship .map files as static web assets, and the SDK has no property to leave them out.
+       Removing them before the manifest is written keeps the endpoints manifest equal to the files. -->
+  <Target Name="RemoveSourceMapsFromPublish" BeforeTargets="GenerateStaticWebAssetsPublishManifest">
+    <ItemGroup>
+      <_SourceMapAsset Include="@(StaticWebAsset)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(RelativePath)', '\.map(\.br|\.gz)?$'))" />
+      <StaticWebAsset Remove="@(_SourceMapAsset)" />
+      <StaticWebAssetEndpoint Remove="@(StaticWebAssetEndpoint)" Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('%(Identity)', '\.map(\.br|\.gz)?$'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- AfterTargets Publish: the static web assets are copied late. dotnet publish runs this before it builds a container. -->
+  <Target Name="FailOnSourceMapsInPublish" AfterTargets="Publish">
+    <ItemGroup>
+      <_PublishedSourceMap Include="$(PublishDir)**\*.map;$(PublishDir)**\*.map.br;$(PublishDir)**\*.map.gz" />
+    </ItemGroup>
+    <Error Condition="'@(_PublishedSourceMap)' != ''" Text="The publish output has source maps: @(_PublishedSourceMap)" />
+  </Target>
 
 </Project>

@@ -19,7 +19,7 @@ public class UtilisationClientTests
     [InlineData(1.00, "high")]
     [InlineData(1.01, "over")]
     public void Bands_are_fixed(double? utilisation, string band) =>
-        Assert.Equal(band, UtilisationBand.Of(Cell(utilisation is { } u ? (decimal)u : null)));
+        Assert.Equal(band, UtilisationBand.Of(Cell(utilisation is { } u ? Math.Round((decimal)u, 2) : null))); // the cast is exact: 0.90 is 0.9000000000000000222...
 
     [Fact]
     public void No_Capacity_shows_a_dash_and_Tentative_shows_its_share()
