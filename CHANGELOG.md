@@ -6,8 +6,13 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Headroom logs in to PostgreSQL with a managed identity when the connection string has no `Password`. A connection string with a `Password` works as before. At start, Headroom logs which login it uses. See the Operator guide.
+
 ### Changed
 
+- **Breaking:** `AZURE_CLIENT_ID` replaces `EntraId__ManagedIdentityClientId`. It selects the managed identity for the Company login and for PostgreSQL. If you set the old name, set `AZURE_CLIENT_ID` to the same value.
 - Headroom runs on .NET 11. The host CPU must support x86-64-v2 or better.
 - The database keeps four unused columns, so you can roll back to 0.9.0. A later release drops them.
 

@@ -11,7 +11,7 @@ Instances run on Azure, and companies that use Headroom use Microsoft Entra ID. 
 
 ## Consequences
 
-- The Operator sets `EntraId__TenantId` and `EntraId__ClientId`. Both are required. The app does not start without them. `EntraId__ManagedIdentityClientId` is optional: empty means the system-assigned managed identity. `EntraId__ClientSecret` is optional: when set, Headroom uses it and not the managed identity. `EntraId__Authority` is optional and only a local provider needs it.
+- The Operator sets `EntraId__TenantId` and `EntraId__ClientId`. Both are required. The app does not start without them. `AZURE_CLIENT_ID` is optional: empty means the system-assigned managed identity. `EntraId__ClientSecret` is optional: when set, Headroom uses it and not the managed identity. `EntraId__Authority` is optional and only a local provider needs it.
 - Without a client secret, the code exchange sends a client assertion. Headroom gets it from the managed identity, with the scope `api://AzureADTokenExchange/.default`. The app registration has a federated credential for that identity.
 - The identity rule stays: match on `tid` and `oid`, then on `preferred_username` without case. Headroom never trusts the `email` claim. Headroom refuses a `tid` that differs from `EntraId__TenantId`.
 - A Planner still creates People. The Person's email must be the `preferred_username` of the account in Entra ID.

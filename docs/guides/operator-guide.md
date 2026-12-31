@@ -49,10 +49,10 @@ ASP.NET Core reads `__` in an environment variable name as `:`.
 
 | Setting | Value |
 | --- | --- |
-| `ConnectionStrings__Headroom` | The Npgsql connection string, for example `Host=<server>.postgres.database.azure.com;Database=<database>;Username=<user>;Password=<password>;SSL Mode=Require;Maximum Pool Size=20`. Keep `Maximum Pool Size` below the connection limit of the server: the Burstable B1ms tier allows 50, and Azure uses some of them. Use letters and digits only in the password: a `;` breaks the string |
+| `ConnectionStrings__Headroom` | The Npgsql connection string. Recommended: `Host=<server>.postgres.database.azure.com;Database=<database>;Username=<identity name>;SSL Mode=Require;Maximum Pool Size=20`, without `Password`. Headroom then logs in with a managed identity (see [PostgreSQL login](#postgresql-login)). For local use, add `Password=<password>`. Use letters and digits only in the password: a `;` breaks the string. Keep `Maximum Pool Size` below the connection limit of the server: the Burstable B1ms tier allows 50, and Azure uses some of them |
+| `AZURE_CLIENT_ID` | Optional. The client ID of a user-assigned managed identity, for PostgreSQL and for the Company login. Empty means the system-assigned identity. That works only on hosts that have one: Container Apps Express has none |
 | `EntraId__TenantId` | Required. The tenant (directory) ID, a GUID. Headroom refuses a login from another tenant. The app does not start without it |
 | `EntraId__ClientId` | Required. The application (client) ID of the app registration |
-| `EntraId__ManagedIdentityClientId` | Optional. The client ID of a user-assigned managed identity. Empty means the system-assigned managed identity |
 | `EntraId__ClientSecret` | Optional. When set, Headroom sends this secret and does not use the managed identity. Use it when the Instance runs in another Entra tenant than the app registration, and for local development. Store it in Key Vault |
 | `EntraId__Authority` | Optional. The default is `https://login.microsoftonline.com/{TenantId}/v2.0`. Only a local mock provider needs another value |
 | `BaseUri` | The public URL of the Instance, with `https://` and without a path |
@@ -64,6 +64,24 @@ ASP.NET Core reads `__` in an environment variable name as `:`.
 
 The Instance uses one URL. A custom domain is your choice, as long as `BaseUri` matches it.
 If you change the domain, change the redirect URI of the app registration too (see [Microsoft Entra ID](#microsoft-entra-id)).
+
+### PostgreSQL login
+
+Without a `Password` in the connection string, Headroom logs in to PostgreSQL with an Entra token of the managed identity.
+At start, it logs `PostgreSQL login: managed identity` or `PostgreSQL login: password`.
+The start fails when Headroom cannot get a token.
+
+1. Make the identity of the app a Microsoft Entra admin of the PostgreSQL server. Its PostgreSQL role then has the identity name.
+2. Set that name as `Username` in the connection string.
+3. If the database already has tables, run this once as the current table owner:
+
+   ```sql
+   GRANT <current table owner> TO "<identity name>";
+   ```
+
+The app runs the migrations at start, so the identity must own the tables or be a member of the owner role.
+Tables from later migrations belong to the identity. A rollback to password login cannot migrate those tables.
+Turn off password login on the server only when you need no rollback to password login.
 
 ### Health probe
 
@@ -108,7 +126,7 @@ Entra ID is the only login. Set it up before the first start.
    Set them as `EntraId__ClientId` and `EntraId__TenantId`.
 4. Choose how Headroom proves itself to Entra ID:
    - **Managed identity (no secret).** Use this only when the subscription of the Instance is in the same Entra tenant as the app registration. Entra ID refuses a managed identity from another tenant.
-     1. Give the Container App a user-assigned managed identity. Set its client ID as `EntraId__ManagedIdentityClientId`.
+     1. Give the Container App a user-assigned managed identity. Set its client ID as `AZURE_CLIENT_ID`.
      2. In the app registration, open **Certificates & secrets**, then **Federated credentials**, and select **Add credential**. Choose **Other issuer** and enter:
         - Issuer: `https://login.microsoftonline.com/{tenant id}/v2.0`
         - Subject identifier: the principal ID (object ID) of the managed identity
