@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-31
+
 ### Changed
 
 - The sidebar has two sections. **Planning** holds Schedule, Time off, Projects, Utilisation and People. **Settings** holds **My account** and **Company**. The Settings page is now the Company page. Its URL stays `/settings`.
