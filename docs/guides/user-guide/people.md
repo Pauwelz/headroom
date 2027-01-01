@@ -35,7 +35,7 @@ Status values:
 
 ## Import from Entra ID
 
-The import adds the members of the Entra ID group that a Planner chose in [Settings](settings.md).
+The import adds the members of the Entra ID group that a Planner chose on the [Company page](settings.md).
 
 1. Select **Import from Entra ID** in the page header. Headroom may send you to Microsoft for a moment, then shows the import page.
 2. The page lists each member who is not a linked Person yet.
