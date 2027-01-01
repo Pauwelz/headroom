@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.0] - 2027-01-01
+
 ### Added
 
 - Headroom logs in to PostgreSQL with a managed identity when the connection string has no `Password`. A connection string with a `Password` works as before. At start, Headroom logs which login it uses. See the Operator guide.
