@@ -11,7 +11,7 @@ The page has up to three boxes. A box shows only when it has People.
 - **Everyone** lists all People who have not left, with their photo or initials, hours and notes.
   Search finds a name or email. **Show the N who left** adds the People who left.
 
-![The People page with the Add a Person and Everyone boxes](images/people.png)
+![The People page with the Everyone box](images/people.png)
 
 Each row of **New and starting soon** and **Leaving soon** has:
 
@@ -35,7 +35,7 @@ Status values:
 
 ## Import from Entra ID
 
-The import adds the members of the Entra ID group that a Planner chose in [Settings](settings.md).
+The import adds the members of the Entra ID group that a Planner chose on the [Company page](settings.md).
 
 1. Select **Import from Entra ID** in the page header. Headroom may send you to Microsoft for a moment, then shows the import page.
 2. The page lists each member who is not a linked Person yet.
@@ -53,7 +53,7 @@ The import adds the members of the Entra ID group that a Planner chose in [Setti
 
 Select **Add Person** in the page header. A dialog opens.
 
-1. Enter the name. You do not enter an email. The Person is an Unlinked Person, for example a future hire.
+1. Enter the name. The dialog does not ask for an email: the new Person is an Unlinked Person, for example a future hire.
    They cannot log in until the import links them to their Microsoft account.
 2. Enter **Starts on**, the start date of the first Contract. The default is today.
 3. Choose the **Hours**: 8 h Monday to Friday (the default), 4 days, half time or 0 h.
@@ -73,7 +73,7 @@ Select **Add Person** in the page header. A dialog opens.
 ## Contracts card
 
 - The table shows From, To, the hours from Monday to Sunday, and the hours each week.
-- The **Edit Contract** and **Delete Contract** icons change a row. **+ Contract** adds a Contract from a date.
+- The **Edit Contract** and **Delete Contract** icons change a row. **Add Contract** adds a Contract from a date.
 - You can change Contracts in the past.
 - Two Contracts of one Person cannot start on the same day.
 - A Contract cannot start after the end date. Use Rehire for that.

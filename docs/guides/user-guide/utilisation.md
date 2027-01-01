@@ -21,7 +21,7 @@ Everyone sees the whole report, read-only. Your own row is in bold.
 - A week belongs to the month of its Thursday. A line marks the start of each month.
   The first and last week of the year count all seven days, also when some days are in the next or the previous year.
 - Hover over a cell for the Person, the day, week or month, the hours, the Capacity and the Utilisation.
-- Select a cell for its breakdown under the grid. The title names the Person and the day, the week or the month. The cell gets an outline. The data is already loaded, so the breakdown shows at once.
+- Select a cell for its breakdown under the grid. The title names the Person and the day, the week or the month. The cell gets an outline.
   The breakdown shows:
   - contract hours, minus public holidays, Company days off and Time off, which gives the Capacity;
   - the hours for each Project, with its Client and status, and the Allocated total;

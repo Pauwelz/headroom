@@ -8,10 +8,8 @@ The Account page holds your own Access tokens and your Connections.
 
 An Access token lets a script or an AI assistant call Headroom for you.
 The token belongs to you and has your rights, and no more.
-A Person who is not a Planner reads what they can read in the app.
-A Planner's token also reads the People list.
-A token is read only by default. A read-only token cannot change anything.
-Every Person can allow a token to change things with **Can change**.
+It reads what you can read in the app. For a Planner, that includes the People list.
+A token is read-only by default. Every Person can allow a token to change things with **Can change**.
 
 - Select **Add Access token**. Enter a name, choose when the token expires, and select **Add**. Headroom shows the token once. Copy it at once.
   Headroom keeps only a hash, so it cannot show the token again.
@@ -23,7 +21,7 @@ Every Person can allow a token to change things with **Can change**.
 - The choices are 30 days, 90 days, 1 year and Never. The default is 90 days. You cannot change the choice later.
 - The list shows the expiry date of each token. A token that expires within 7 days has the mark "Expires soon".
 - An expired token stops working and gets the answer 401. It stays in the list and shows "Expired".
-  Revoke it to remove it. Headroom does not renew or delete tokens by itself. To get a new token, create one.
+  Headroom does not renew or delete tokens by itself. Revoke the old token to remove it, and create a new one if you still need it.
 - Send the token in the header `Authorization: Bearer <token>`.
 - **Revoke** stops one token at once. The other tokens keep working.
 - You see only your own tokens on this page. A Planner sees all tokens on the [Company page](settings.md).
@@ -34,7 +32,7 @@ Every Person can allow a token to change things with **Can change**.
 
 A Connection lets a Connected app, such as Claude, act as you.
 You make a Connection when you allow the app on its consent screen. The Connection has your rights, and no more.
-It is not an Access token. Use an Access token only for a client that cannot use a Connected app.
+Use an Access token only for a client that cannot use a Connected app.
 
 ![The Connections list on the Account page with one Connection to Claude](images/account-connections.png)
 

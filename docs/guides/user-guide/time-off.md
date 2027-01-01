@@ -1,10 +1,10 @@
 # Time off calendar
 
-The Time off calendar shows who is off on each day. Every Person can open it.
-Every Person sees everyone's Time off here and manages their own Time off below the calendar.
+The Time off calendar shows who is off on each day.
+Every Person can see everyone's Time off here, and manages their own Time off below the calendar.
 A Planner changes the Time off of other People in the Schedule. See [Schedule view](schedule.md).
 
-![The Time off calendar for November 2026 with two Time off bars and three days off](images/time-off.png)
+![The Time off calendar for January 2027 with Time off of two People and two days off](images/time-off.png)
 
 ## Read it
 
@@ -29,10 +29,10 @@ Below the calendar, the section **Your Time off in <year>** lists your Time off 
 Each item shows the dates, the working days and a status. Select the arrows next to the year to look back or ahead.
 You need no approval, and you can also change Time off in the past.
 
-1. Select **Add Time off** to add Time off. Select **Change** on an item to change it.
+1. Select **Add Time off**, or select the pencil icon (**Change**) on an existing item.
 2. Choose the days. For one day, choose **Whole day**, **Morning** or **Afternoon**.
 3. For more days, choose if the first day is **Afternoon only** and if the last day is **Morning only**.
-4. Select **Save**. Select **Delete** in the form of an existing Time off to remove it. Select **Cancel** to close the form without a save.
+4. Select **Save**. Select **Delete** in the form of an existing Time off to remove it. Select **Cancel** to close the form without saving.
 
 ## Read the year heatmap
 
@@ -46,5 +46,5 @@ It has one row for each month and one square for each day. The year arrows move 
 - Select a coloured day, or move to it with the Tab key and press Enter, to open the form of that Time off.
   The days of that Time off get an outline while the form is open. Empty days do nothing.
 
-The server applies its rules. Time off that overlaps other Time off merges into one item.
+Time off that overlaps other Time off merges into one item.
 Headroom refuses Time off after your end date and shows the reason. The list and the calendar update after each save.

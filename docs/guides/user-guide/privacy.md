@@ -1,9 +1,8 @@
 # Privacy requests
 
-The company of the Instance is the controller of your data. A Planner answers a request for access by hand.
-A Planner answers a request for erasure with **Delete** on the Employment card of the Person.
-Headroom has no export feature.
+The company of the Instance is the controller of your data. Headroom has no export feature, so a Planner answers a request for access by hand.
 Ask your Operator for a copy of the database.
+A Planner answers a request for erasure with **Delete** on the Employment card of the Person.
 
 Delete removes a Person with their Contracts, Allocations, Time off, Access tokens and Connections.
 This includes the name and email inside stored Webhook Events.

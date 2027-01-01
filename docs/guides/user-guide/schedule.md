@@ -6,8 +6,9 @@ The Schedule view is the main screen.
 
 ## Read it
 
-- Each Person is a group. The group row shows the photo from Microsoft, if the import found one. The group row shows the daily Utilisation as a bar that fills the whole day:
-  allocated hours divided by Capacity. A bar at 100% fills the row. A bar above 100% also fills the row.
+- Each Person is a group. The group row shows the photo from Microsoft, if the import found one.
+  It also shows the Utilisation of each day (allocated hours divided by Capacity) as a bar as wide as the day.
+  At 100% and above, the bar fills the height of the row.
   The colour shows the band: blue under 75%, green from 75 to 90%, amber above 90% up to 100%, red above 100%.
   The legend above the grid names the colours. A day with no Capacity shows a gap.
   Time off on a working day is hatched in the group row.
@@ -42,7 +43,7 @@ The Schedule view is the main screen.
 
 ## People who are not Planners
 
-You see the same view. You cannot change Allocations, and you cannot change the Time off of other People.
+You see the same view, but you cannot change Allocations or the Time off of other People.
 You can add, change and delete your own Time off. See "Change Time off".
 Your own group is highlighted.
 Use the toggle group to select **Only me** (only your group) or **Everyone** (all groups).
@@ -57,7 +58,7 @@ Use the toggle group to select **Only me** (only your group) or **Everyone** (al
   Change the percentage or other fields, then select **Save**. **Cancel** creates nothing.
   The dialog has one **Period** field. To pick a single day, select the same date twice.
   Type in **Project** or **Person** to search. An empty field shows all choices.
-- **Time off.** A Planner does this on every Person. Other People do it on their own row. Select the first day, then the last day, on the **Time off** row.
+- **Time off.** A Planner can add Time off for every Person. Other People can add it only on their own row. Select the first day, then the last day, on the **Time off** row.
   The Time off is created at once, without a dialog.
 
 Start on an empty day. A click on a bar does not start a new Allocation.
@@ -71,7 +72,7 @@ This does not work over the names.
 - Select the percentage to change it, in steps of 5%.
 - Drag the bar to move it. Drag an edge to make it longer or shorter.
   Hold the pointer near the left or right side of the grid to scroll while you drag.
-  The grid scrolls at a fixed speed per second.
+  The grid scrolls at a fixed speed.
 - Open the bar menu: right-click the bar, or focus it with Tab and press the Menu key or Shift+F10:
   - **Edit** opens a form: period, percentage, Project and Person.
   - **Split here** splits the Allocation into two.
@@ -84,7 +85,7 @@ This does not work over the names.
 - An Allocation of an Archived Project is read-only. It has no percentage control, no drag and no menu.
 
 For one Person and Project, only one Allocation covers a day.
-Over-allocation is allowed. Headroom shows it and does not block it.
+Headroom shows over-allocation but does not block it.
 
 ## Change Time off
 

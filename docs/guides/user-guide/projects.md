@@ -9,10 +9,10 @@ The page lists Clients with their Projects on the left. The detail panel for the
   When a filter hides Projects of a Client, the group shows how many are left, for example "2 of 5".
 - Search finds a Client or a Project name.
 - The **Status** filter: Active (Tentative and Confirmed, the default), Tentative, Confirmed, Archived, All.
-- **Hide ended** is on by default. An ended Project is a Project whose last Allocation is before today.
+- **Hide ended** is on by default. A Project has ended when its last Allocation is before today.
 - The detail panel shows the Client, the Project name, the status, the dates and the number of People.
   **Open the Schedule** opens the Schedule view.
-- Under that is a timeline of the Project, from its first to its last Allocation, with the months on top.
+- Below these details is a timeline of the Project, from its first to its last Allocation, with the months on top.
   Each Person has one row, and each Allocation is a bar with its percentage.
   Point at a bar to see its dates. People are in order of their first Allocation.
   A teal line marks today.
@@ -24,7 +24,7 @@ They also get **Only my Projects**, and their own row is highlighted.
 
 ## Planners: manage Clients and Projects
 
-- **+ Client** adds a Client. A Client has only a name.
+- **Add Client** adds a Client. A Client has only a name.
 - **+** on a Client group adds a Project for that Client. Give the name and a status, Tentative or Confirmed.
 - The status control sets Tentative, Confirmed or Archived.
   An Archived Project shows **Unarchive**, which sets it to Confirmed.
