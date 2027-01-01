@@ -24,6 +24,7 @@ public class ProjectTimelineTests
         var months = ProjectTimeline.Months(new DateOnly(2026, 11, 26), new DateOnly(2027, 1, 31));
 
         Assert.Equal(["Nov", "December 2026", "January 2027"], months.Select(m => m.Label));
+        Assert.Equal(["Nov", "Dec", "Jan"], months.Select(m => m.ShortLabel));
         Assert.Equal(0, months[0].Left, 6);
         Assert.Equal(100, months.Sum(m => m.Width), 6);
         Assert.Equal(months[0].Width, months[1].Left, 6);

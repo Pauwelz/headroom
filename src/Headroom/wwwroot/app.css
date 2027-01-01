@@ -77,8 +77,8 @@ body { font-variant-numeric: tabular-nums; }
     .mud-dialog { width: calc(100% - 32px); }
 }
 
-/* Two months side by side do not fit beside their field on a tablet. In landscape there is no height to stack them. */
-@media (max-width: 959.98px) and (orientation: portrait) {
+/* Two months side by side run off a screen of this width. A low window, such as a phone in landscape, has no height to stack them. */
+@media (max-width: 1279.98px) and (min-height: 720px) {
     .mud-picker-calendar-content.mud-picker-calendar-content-2 { grid-template-columns: auto; }
 }
 

@@ -38,6 +38,9 @@
 .person.me { font-weight: 600; }
 .axis { position: relative; height: 44px; }
 .month { position: absolute; top: 0; padding: 2px 6px; border-left: 1px solid var(--mud-palette-lines-default); overflow: clip; white-space: nowrap; font-family: var(--hr-display); font-weight: 600; }
+/* A phone has room for "Jan" only. */
+.month .short { display: none; }
+@media (max-width: 599.98px) { .month .long { display: none; } .month .short { display: inline; } }
 .today-label { position: absolute; bottom: 2px; left: var(--today); transform: translateX(-50%); z-index: 2; padding: 0 5px; border-radius: 3px; background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); font-family: var(--hr-display); font-size: 0.75rem; font-weight: 700; line-height: 1.4; }
 .track.has-today::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--today); border-left: 2px solid var(--mud-palette-primary); }
 /* border-box: a one-day bar stays as narrow as its day and clips its label. */
@@ -48,4 +51,3 @@
 /* Tentative as on the Schedule: a hatch, with the % on a solid chip. */
 .bar.tentative { background: repeating-linear-gradient(45deg, var(--mud-palette-primary) 0 6px, color-mix(in srgb, var(--mud-palette-primary) 55%, transparent) 6px 9px); outline: 1px dashed var(--mud-palette-primary); }
 .bar.tentative .pct { display: inline-block; padding: 0 4px; border-radius: 3px; background: var(--mud-palette-primary); }
-@media (max-width: 599.98px) { .month { text-overflow: ellipsis; } }

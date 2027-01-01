@@ -36,7 +36,7 @@ You need no approval, and you can also change Time off in the past.
 
 ## Read the year heatmap
 
-To the right of the list, the heatmap shows your whole year. On a screen narrower than 1300 pixels, it sits under the list.
+To the right of the list, the heatmap shows your whole year. When the two do not fit side by side, it sits under the list.
 It has one row for each month and one square for each day. The year arrows move the list and the heatmap together.
 
 - A whole day off is filled with the primary colour. A morning off fills the left half of the square. An afternoon off fills the right half.
