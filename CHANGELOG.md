@@ -16,6 +16,10 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Headroom runs on .NET 11. The host CPU must support x86-64-v2 or better.
 - The database keeps four unused columns, so you can roll back to 0.9.0. A later release drops them.
 
+### Fixed
+
+- On the Schedule, the name column scrolls behind the page header. It showed on top of it.
+
 ## [0.9.0] - 2026-12-31
 
 ### Changed

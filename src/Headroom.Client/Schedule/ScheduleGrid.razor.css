@@ -1,5 +1,6 @@
 /* The range fits the width (--visible), with day boxes of at least 14 px. The other loaded days scroll. */
-.schedule { --label: 260px; --day: max(14px, (100cqi - var(--label)) / var(--visible)); font-size: 0.875rem; container-type: inline-size; overflow-x: auto; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; background: var(--mud-palette-background); }
+/* isolation keeps the z-index values of the grid inside it, so the rows scroll behind the sticky page header. */
+.schedule { isolation: isolate; --label: 260px; --day: max(14px, (100cqi - var(--label)) / var(--visible)); font-size: 0.875rem; container-type: inline-size; overflow-x: auto; border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; background: var(--mud-palette-background); }
 
 .row { display: grid; grid-template-columns: var(--label) repeat(var(--cols), var(--day)); min-width: calc(var(--label) + var(--cols) * var(--day)); border-bottom: 1px solid var(--mud-palette-lines-default); background: var(--mud-palette-surface); }
 
