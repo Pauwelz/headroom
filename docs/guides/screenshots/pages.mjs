@@ -39,7 +39,7 @@ const shots = {
   'schedule-bar-menu': async () => {
     const page = await open('planner', '/schedule');
     await expandFirst(page, 2);
-    // The first 50% bar (Ava's) is in view: a click that scrolls the page puts the rows over the sticky header.
+    // The first 50% bar (Ava's) is in view, so the click does not scroll the page.
     await page.locator('.bar.alloc').filter({ hasText: '50%' }).first().click({ button: 'right', position: { x: 300, y: 10 } });
     await settle(page);
     return page;
