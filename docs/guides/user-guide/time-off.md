@@ -4,7 +4,7 @@ The Time off calendar shows who is off on each day. Every Person can open it.
 Every Person sees everyone's Time off here and manages their own Time off below the calendar.
 A Planner changes the Time off of other People in the Schedule. See [Schedule view](schedule.md).
 
-![The Time off calendar for November 2026 with two Time off bars and three days off](images/time-off.png)
+![The Time off calendar for January 2027 with Time off of two People and two days off](images/time-off.png)
 
 ## Read it
 

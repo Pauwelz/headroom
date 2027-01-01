@@ -42,7 +42,7 @@ The page has two groups: **Company** and **Access and integrations**.
   ![The Connected apps section after adding Claude, with the client ID and the client secret](images/settings-connected-apps.png)
 - **Connections.** This list shows the Connections of all People: the Connected app, the Person, the date created, **Last used** and **Can change**.
   The revoke button stops one Connection at once. The other Connections keep working.
-  ![The Connections list in Settings with the Person of each Connection](images/settings-connections.png)
+  ![The Connections list on the Company page with the Person of each Connection](images/settings-connections.png)
   Each Person sees and revokes their own Connections on the [Account page](account.md).
 
 ## Webhooks
@@ -70,7 +70,7 @@ For example, a Power Automate flow can post to Teams.
   `webhook-id`, `webhook-timestamp` and `webhook-signature`.
 - If a send fails, Headroom retries it with a growing delay while the app runs.
   After 24 hours Headroom stops retrying.
-  Settings lists the newest 50 failed Events per Webhook, with the last error.
+  The Company page lists the newest 50 failed Events per Webhook, with the last error.
 - An Event can arrive more than once. Receivers must use `webhook-id` to ignore repeats.
 - Events that Headroom sent before a **Delete** keep the name at the receiver.
   Headroom cannot recall them.

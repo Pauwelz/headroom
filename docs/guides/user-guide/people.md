@@ -11,7 +11,7 @@ The page has up to three boxes. A box shows only when it has People.
 - **Everyone** lists all People who have not left, with their photo or initials, hours and notes.
   Search finds a name or email. **Show the N who left** adds the People who left.
 
-![The People page with the Add a Person and Everyone boxes](images/people.png)
+![The People page with the Everyone box](images/people.png)
 
 Each row of **New and starting soon** and **Leaving soon** has:
 
