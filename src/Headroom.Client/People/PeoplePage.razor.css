@@ -34,7 +34,7 @@
 .panel-head h2 { margin: 0; font-family: var(--hr-display); font-size: 1.5rem; font-weight: 600; }
 
 /* Narrow: each row stacks. The Person on one line, then the date, the Planner switch and the menu. The hours are in Everyone. */
-@media (max-width: 700px) {
+@media (max-width: 959.98px) {
   .rows, .rows tbody { display: block; }
   .rows tr { display: grid; grid-template-columns: 1fr auto auto; align-items: center; padding: 8px 0; border-top: 1px solid var(--mud-palette-lines-default); }
   .rows tr:first-child { border-top: 0; }

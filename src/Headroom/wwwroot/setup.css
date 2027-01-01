@@ -79,7 +79,7 @@ main > form { margin-bottom: 4rem; }
 .privacy p { margin: 0 0 .5rem; }
 
 /* Phone and narrow windows: the panel becomes a band, the steps become "Step n of m". */
-@media (max-width: 760px) {
+@media (max-width: 959.98px) {
     body { display: block; }
     .panel { padding: 1rem; gap: 0; border-top-width: 4px; }
     .mark { width: 1.75rem; height: 1.75rem; }

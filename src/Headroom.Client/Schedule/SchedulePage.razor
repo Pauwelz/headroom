@@ -12,9 +12,8 @@
     <Nav>
         <PeriodNav Unit="period" OnPrevious="@(() => ChangeAsync(_range.Move(-1)))" OnNext="@(() => ChangeAsync(_range.Move(1)))">
             <LabelContent>
-                @* A fixed width: the picker shows two dates, and a narrow one cuts off the calendar. *@
                 <MudDateRangePicker @key="_pickerKey" DateRange="_picked" DateRangeChanged="RangePickedAsync" Label="Range" Editable="true" AutoClose="true"
-                                    DateFormat="@DisplayDate.Pattern" FirstDayOfWeek="DayOfWeek.Monday" ShowToolbar="false" Style="width: 16rem" />
+                                    DateFormat="@DisplayDate.Pattern" FirstDayOfWeek="DayOfWeek.Monday" ShowToolbar="false" />
                 <MudText Typo="Typo.body2" Class="mud-text-secondary ml-2">@_range.Days days</MudText>
             </LabelContent>
         </PeriodNav>

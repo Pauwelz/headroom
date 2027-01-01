@@ -19,6 +19,8 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - On the Schedule, the name column scrolls behind the page header. It showed on top of it.
+- Every page fits a phone and a tablet. No page scrolls sideways, and the page header shows all its controls. Wide grids and tables scroll inside their own box.
+- The calendar of the Schedule range shows whole weeks and both months. It cut off Sunday and the second month.
 
 ## [0.9.0] - 2026-12-31
 

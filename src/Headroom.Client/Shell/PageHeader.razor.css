@@ -11,8 +11,16 @@
 /* Fields lose their outer margins in the bar, so a labelled picker and a dense field are equally tall. */
 .hr-page-head ::deep .mud-input-control { margin-top: 0; margin-bottom: 0; }
 
+/* On the field only: a Style on the picker also sizes its popover, and that cuts off the calendar. */
+.hr-page-head ::deep .mud-picker { width: 16rem; }
+
 /* Narrow screens: the bar grows and wraps instead of scrolling sideways. */
-@media (max-width: 960px) {
+@media (max-width: 959.98px) {
     .hr-page-head { height: auto; min-height: 64px; padding: 8px 24px; flex-wrap: wrap; overflow: visible; }
     .nav, .filters, .actions { flex-wrap: wrap; }
+}
+/* Phones: the side margin follows the smaller padding of MudContainer. The arrows of a range picker move up beside the title. */
+@media (max-width: 599.98px) {
+    .hr-page-head { margin-left: -16px; margin-right: -16px; padding: 8px 16px; }
+    .nav:has(.mud-picker), .nav:has(.mud-picker) ::deep .period-nav { display: contents; }
 }

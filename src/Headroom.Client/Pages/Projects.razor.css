@@ -1,7 +1,7 @@
 
 /* The list on the left, the selected Project on the right. One column on a narrow screen. */
 .split { display: grid; grid-template-columns: minmax(260px, 2fr) 5fr; gap: 16px; align-items: start; }
-@media (max-width: 960px) { .split { grid-template-columns: 1fr; } }
+@media (max-width: 959.98px) { .split { grid-template-columns: 1fr; } }
 .list, .detail { background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default); border-radius: 4px; }
 
 .list { padding-bottom: 4px; }
@@ -48,3 +48,4 @@
 /* Tentative as on the Schedule: a hatch, with the % on a solid chip. */
 .bar.tentative { background: repeating-linear-gradient(45deg, var(--mud-palette-primary) 0 6px, color-mix(in srgb, var(--mud-palette-primary) 55%, transparent) 6px 9px); outline: 1px dashed var(--mud-palette-primary); }
 .bar.tentative .pct { display: inline-block; padding: 0 4px; border-radius: 3px; background: var(--mud-palette-primary); }
+@media (max-width: 599.98px) { .month { text-overflow: ellipsis; } }

@@ -5,7 +5,11 @@
 /* Long URLs and client IDs wrap, so the tables fit beside the nav. */
 .settings-body ::deep td { overflow-wrap: anywhere; }
 
-@media (max-width: 960px) {
+@media (max-width: 959.98px) {
     .settings { flex-direction: column; align-items: stretch; gap: 8px; }
     .settings-nav { position: static; width: auto; }
+    /* A date or a weekday stays on one line. The table scrolls inside its own container. */
+    .settings-body ::deep td:not(:last-child) { min-width: 7.5rem; }
+    /* Room for the date field of a row that you edit. */
+    .settings-body ::deep td:first-child:not(:last-child) { min-width: 8.5rem; }
 }

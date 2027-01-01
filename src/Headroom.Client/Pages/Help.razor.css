@@ -84,7 +84,7 @@
 .help ::deep td { border-bottom: 1px solid var(--mud-palette-lines-default); padding: 6px 12px 6px 0; text-align: left; vertical-align: top; }
 .help ::deep th { font-weight: 600; }
 
-@media (max-width: 600px) {
+@media (max-width: 599.98px) {
     .help ::deep h1 { font-size: 1.75rem; }
     .help ::deep h2 { font-size: 1.3rem; margin-top: 36px; }
 }
