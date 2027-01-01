@@ -71,7 +71,16 @@ body { font-variant-numeric: tabular-nums; }
 
 /* Phone width: the app bar keeps the brand, theme and Sign out on one line. */
 .hr-appbar .mud-button { white-space: nowrap; }
-@media (max-width: 599px) { .hr-company, .hr-user { display: none; } }
+@media (max-width: 599.98px) {
+    .hr-company, .hr-user { display: none; }
+    /* Dialogs use the phone width, so a calendar that opens in one fits. */
+    .mud-dialog { width: calc(100% - 32px); }
+}
+
+/* Two months side by side run off a screen of this width. A low window, such as a phone in landscape, has no height to stack them. */
+@media (max-width: 1279.98px) and (min-height: 720px) {
+    .mud-picker-calendar-content.mud-picker-calendar-content-2 { grid-template-columns: auto; }
+}
 
 /* Text for screen readers only. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

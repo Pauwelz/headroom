@@ -145,7 +145,7 @@ else
                         <div class="axis">
                             @foreach (var month in ProjectTimeline.Months(start, end))
                             {
-                                <span class="month" style="left:@Css(month.Left)%;width:@Css(month.Width)%">@month.Label</span>
+                                <span class="month" style="left:@Css(month.Left)%;width:@Css(month.Width)%"><span class="long">@month.Label</span><span class="short">@month.ShortLabel</span></span>
                             }
                             @if (today is not null)
                             {

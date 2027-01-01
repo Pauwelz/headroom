@@ -6,7 +6,7 @@ namespace Headroom.Client.Projects;
 public record TimelineBar(double Left, double Width, ScheduleAllocation Allocation);
 
 // A month on the axis above the timeline. Left and Width are percentages of the Project span.
-public record TimelineMonth(string Label, double Left, double Width);
+public record TimelineMonth(string Label, string ShortLabel, double Left, double Width);
 
 // The span runs from the first to the last Allocation of the Project, end day included.
 public static class ProjectTimeline
@@ -31,7 +31,7 @@ public static class ProjectTimeline
             var last = first.AddMonths(1).AddDays(-1);
             var to = last > end ? end : last;
             var width = (to.DayNumber - from.DayNumber + 1) / days * 100;
-            months.Add(new TimelineMonth(DisplayDate.Month(first, shortName: width < NarrowMonth), (from.DayNumber - start.DayNumber) / days * 100, width));
+            months.Add(new TimelineMonth(DisplayDate.Month(first, shortName: width < NarrowMonth), DisplayDate.Month(first, shortName: true), (from.DayNumber - start.DayNumber) / days * 100, width));
         }
         return months;
     }
