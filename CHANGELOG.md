@@ -9,6 +9,7 @@ This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - Headroom logs in to PostgreSQL with a managed identity when the connection string has no `Password`. A connection string with a `Password` works as before. At start, Headroom logs which login it uses. See the Operator guide.
+- The endpoint `/alive` is for the liveness probe. It does not use the database, so a short database problem no longer restarts the app. Keep `/health` for the startup and the readiness probe. Change your liveness probe to `/alive`. See the Operator guide.
 
 ### Changed
 

@@ -193,6 +193,7 @@ public class TelemetryTests : IAsyncLifetime
 
     [Theory]
     [InlineData("/health", false)]
+    [InlineData("/alive", false)]
     [InlineData("/_framework/blazor.web.js", false)]
     [InlineData("/fonts/barlow-latin-400-normal.woff2", false)]
     [InlineData("/favicon.ico", false)]
@@ -203,13 +204,15 @@ public class TelemetryTests : IAsyncLifetime
         Assert.Equal(traced, HeadroomTelemetry.Traced(new Microsoft.AspNetCore.Http.DefaultHttpContext { Request = { Path = path } }));
 
     // A probe and an idle Event poll export no span, and no query exports the first-response event.
-    [Fact]
-    public async Task AProbeAndAnIdlePollExportNoSpans()
+    [Theory]
+    [InlineData("/health")]
+    [InlineData("/alive")]
+    public async Task AProbeAndAnIdlePollExportNoSpans(string path)
     {
         var factory = StartFactory();
         var client = factory.CreateClient();
         var probeTrace = ActivityTraceId.CreateRandom();
-        using (var probe = new HttpRequestMessage(HttpMethod.Get, "/health"))
+        using (var probe = new HttpRequestMessage(HttpMethod.Get, path))
         {
             probe.Headers.Add("traceparent", $"00-{probeTrace}-{ActivitySpanId.CreateRandom()}-01");
             (await client.SendAsync(probe, TestContext.Current.CancellationToken)).EnsureSuccessStatusCode();

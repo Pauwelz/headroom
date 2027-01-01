@@ -34,7 +34,7 @@ public static class HeadroomTelemetry
     public static bool OtlpOn(IConfiguration configuration) => OtlpEndpointKeys.Any(key => !string.IsNullOrEmpty(configuration[key]));
 
     // Probes and static files are not operations anyone reads, and they hid the real requests in Application Insights.
-    public static bool Traced(HttpContext http) => http.Request.Path != "/health" && !Path.HasExtension(http.Request.Path.Value);
+    public static bool Traced(HttpContext http) => http.Request.Path != "/health" && http.Request.Path != "/alive" && !Path.HasExtension(http.Request.Path.Value);
 
     // No span inside a request that is not traced, such as the database check of /health.
     // No "received-first-response" event: Azure Monitor exports each one as a trace, one per query.
