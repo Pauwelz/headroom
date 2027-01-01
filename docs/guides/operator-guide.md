@@ -85,12 +85,19 @@ Turn off password login on the server only when you need no rollback to password
 
 ### Health probe
 
-Configure a startup, a liveness and a readiness probe on `/health`.
-Give the startup probe up to 5 minutes: the .NET start can wait for a cold database.
-The endpoint needs no login. It returns `200 Healthy` when the database answers, and `503 Unhealthy` when it does not.
+Configure three probes. The endpoints need no login.
 
-A failed probe means that the app cannot reach the database.
-The readiness probe takes the replica out of traffic. The liveness probe restarts it.
+| Probe | Endpoint | Answer |
+| --- | --- | --- |
+| Startup, readiness | `/health` | `200 Healthy` when the database answers, `503 Unhealthy` when it does not |
+| Liveness | `/alive` | `200 Healthy` when the app can answer a request. It does not use the database |
+
+Give the startup probe up to 5 minutes: the .NET start can wait for a cold database.
+
+Do not use `/health` for the liveness probe. A failed liveness probe restarts the app, and a restart does not repair the database.
+With `/alive`, the app keeps running during a short database problem, and the readiness probe takes the replica out of traffic until the database answers.
+
+When `/health` fails, the app cannot reach the database.
 Check that the PostgreSQL server is up and that the app may connect to it. Then read the logs of your host.
 
 

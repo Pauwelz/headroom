@@ -89,6 +89,8 @@ app.UseAntiforgery();
 // The assets are public. Skipping auth keeps a page load from opening one database connection per file.
 app.MapStaticAssets().ShortCircuit();
 app.MapHealthChecks("/health");
+// No checks, and no middleware: the daily delete would make the liveness probe wait for the database.
+app.MapHealthChecks("/alive", new() { Predicate = _ => false }).ShortCircuit();
 app.MapApi();
 app.MapHeadroomMcp();
 app.MapLoginEndpoints();
