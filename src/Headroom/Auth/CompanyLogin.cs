@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using Azure.Core;
-using Azure.Identity;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
@@ -14,9 +13,6 @@ public class EntraIdOptions
 
     [Required] public string TenantId { get; set; } = "";
     [Required] public string ClientId { get; set; } = "";
-
-    // Empty: the system-assigned managed identity.
-    public string? ManagedIdentityClientId { get; set; }
 
     // When set, the login sends this secret and no managed identity is used.
     public string? ClientSecret { get; set; }
@@ -36,13 +32,10 @@ public interface IClientAssertionProvider
     Task<string> GetAsync(CancellationToken ct);
 }
 
-public sealed class ManagedIdentityAssertion(IOptions<EntraIdOptions> options) : IClientAssertionProvider
+public sealed class ManagedIdentityAssertion(TokenCredential credential) : IClientAssertionProvider
 {
-    private readonly ManagedIdentityCredential _credential = new(string.IsNullOrWhiteSpace(options.Value.ManagedIdentityClientId)
-        ? ManagedIdentityId.SystemAssigned : ManagedIdentityId.FromUserAssignedClientId(options.Value.ManagedIdentityClientId));
-
     public async Task<string> GetAsync(CancellationToken ct) =>
-        (await _credential.GetTokenAsync(new TokenRequestContext(["api://AzureADTokenExchange/.default"]), ct)).Token;
+        (await credential.GetTokenAsync(new TokenRequestContext(["api://AzureADTokenExchange/.default"]), ct)).Token;
 }
 
 // The Company login: Microsoft Entra ID, the only login. The settings come from EntraIdOptions.

@@ -1,3 +1,5 @@
+using Azure.Core;
+using Azure.Identity;
 using Headroom.Auth;
 using Headroom.Components;
 using Headroom.Data;
@@ -11,9 +13,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
-builder.Services.AddDbContext<HeadroomDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Headroom"),
-        npgsql => npgsql.ConfigureDataSource(source => source.ConfigureTracing(HeadroomTelemetry.ConfigureNpgsql))));
+// One identity for PostgreSQL and for the Company login. A test replaces it.
+builder.Services.AddSingleton<TokenCredential>(services =>
+    new ManagedIdentityCredential(AzureIdentity.From(services.GetRequiredService<IConfiguration>())));
+builder.Services.AddSingleton<PostgresLogin>();
+builder.Services.AddDbContext<HeadroomDbContext>((services, options) =>
+    options.UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Headroom"),
+        npgsql => npgsql.ConfigureDataSource(services.GetRequiredService<PostgresLogin>().ConfigureDataSource)));
 if (builder.Environment.IsDevelopment())
     builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks().AddCheck<Headroom.Data.DatabaseHealthCheck>("database");
@@ -42,6 +48,7 @@ var app = builder.Build();
 // "dotnet ef" builds the host at design time without a database. Skip the migration then.
 if (!EF.IsDesignTime)
 {
+    app.Logger.LogInformation("PostgreSQL login: {Mode}", app.Services.GetRequiredService<PostgresLogin>().ManagedIdentity ? "managed identity" : "password");
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<HeadroomDbContext>().Database.Migrate();
     await app.Services.GetRequiredService<DailyDeleteCheck>().RunIfDueAsync();

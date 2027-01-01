@@ -11,6 +11,6 @@ This supersedes the host-neutral part of [ADR 0013](0013-the-public-repo-publish
 
 ## Consequences
 
-- The app logs in to PostgreSQL with a managed identity. If `ConnectionStrings__Headroom` has no `Password`, the app gets an Entra token for the identity in `AZURE_CLIENT_ID`. Empty means the system-assigned identity. The app logs which mode it uses at start.
+- The app logs in to PostgreSQL with a managed identity. If `ConnectionStrings__Headroom` has no `Password`, the app gets an Entra token for the identity in `AZURE_CLIENT_ID`. The same setting selects the identity for the Company login. Empty means the system-assigned identity, only on hosts that have one. Container Apps Express has none. The app logs which mode it uses at start.
 - A connection string with a `Password` still works. Tests, `scripts/preview.sh` and local development use it.
 - The managed identity must own the tables, or be a member of the owner role, because the app runs the migrations at start.
